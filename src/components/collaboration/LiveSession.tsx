@@ -1,4 +1,8 @@
 import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { useAuth } from '@/contexts/AuthContext';
+import { SessionMedia } from './SessionMedia';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -13,10 +17,7 @@ import {
   Calendar,
   MessageSquare,
   Square,
-  Mic,
-  Camera,
   Share,
-  Settings,
   MoreHorizontal,
 } from 'lucide-react';
 
@@ -53,7 +54,37 @@ interface LiveSessionType {
   tags: string[];
 }
 
+// Calendar file (.ics) for a session, so people can add it to their calendar.
+const toIcsDate = (date: Date) => date.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+const escapeIcs = (text: string) => text.replace(/\\/g, '\\\\').replace(/[,;]/g, m => `\\${m}`).replace(/\n/g, '\\n');
+
+const downloadCalendarFile = (session: { id: string; title: string; topic: string; startTime: string; duration: number; hostName: string }) => {
+  const start = new Date(session.startTime);
+  const end = new Date(start.getTime() + session.duration * 60000);
+  const ics = [
+    'BEGIN:VCALENDAR',
+    'VERSION:2.0',
+    'PRODID:-//SkillSphere//Live Sessions//EN',
+    'BEGIN:VEVENT',
+    `UID:${session.id}@skillsphere`,
+    `DTSTAMP:${toIcsDate(new Date())}`,
+    `DTSTART:${toIcsDate(start)}`,
+    `DTEND:${toIcsDate(end)}`,
+    `SUMMARY:${escapeIcs(session.title)}`,
+    `DESCRIPTION:${escapeIcs(`${session.topic} (hosted by ${session.hostName})`)}`,
+    'END:VEVENT',
+    'END:VCALENDAR',
+  ].join('\r\n');
+  const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar' }));
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = `${session.title.replace(/[^a-z0-9]+/gi, '-').toLowerCase() || 'session'}.ics`;
+  link.click();
+  URL.revokeObjectURL(url);
+};
+
 export const LiveSession = () => {
+  const { user } = useAuth();
   const [sessions, setSessions] = useState<LiveSessionType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [, setError] = useState<string | null>(null);
@@ -333,21 +364,12 @@ export const LiveSession = () => {
 
         {/* Session Interface */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Main Video Area */}
-          <div className="lg:col-span-2">
-            <Card className="glass-card">
-              <CardContent className="p-6">
-                <div className="aspect-video bg-muted rounded-lg flex items-center justify-center">
-                  <div className="text-center">
-                    <Video className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
-                    <p className="text-muted-foreground">Video stream will appear here</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
+          {/* Video preview, controls and chat */}
+          <div className="lg:col-span-2 space-y-6">
+            <SessionMedia userName={user?.name || 'You'} />
           </div>
 
-          {/* Participants and Controls */}
+          {/* Participants and Session Info */}
           <div className="space-y-6">
             {/* Participants */}
             <Card className="glass-card">
@@ -378,36 +400,6 @@ export const LiveSession = () => {
                       )}
                     </div>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Session Controls */}
-            <Card className="glass-card">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Settings className="w-5 h-5" />
-                  <span>Session Controls</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-3">
-                  <Button variant="outline" size="sm">
-                    <Mic className="w-4 h-4 mr-2" />
-                    Mute
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Camera className="w-4 h-4 mr-2" />
-                    Video
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <Share className="w-4 h-4 mr-2" />
-                    Screen
-                  </Button>
-                  <Button variant="outline" size="sm">
-                    <MessageSquare className="w-4 h-4 mr-2" />
-                    Chat
-                  </Button>
                 </div>
               </CardContent>
             </Card>
@@ -624,13 +616,35 @@ export const LiveSession = () => {
                   <Button
                     onClick={() => handleJoinSession(session.id)}
                     className="flex-1"
-                    disabled={session.status === 'live'}
+                    disabled={session.status === 'ended' || session.status === 'cancelled'}
                   >
-                    {session.status === 'live' ? 'In Progress' : 'Join Session'}
+                    {session.status === 'live' ? 'Join Live' : 'Join Session'}
                   </Button>
-                  <Button variant="outline" size="sm">
-                    <MoreHorizontal className="w-4 h-4" />
-                  </Button>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="outline" size="sm" aria-label={`More options for ${session.title}`}>
+                        <MoreHorizontal className="w-4 h-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem onSelect={() => downloadCalendarFile(session)}>
+                        Add to calendar
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={async () => {
+                          const details = `${session.title}\n${session.topic}\nStarts: ${new Date(session.startTime).toLocaleString()} (${session.duration} min)\nHost: ${session.hostName}`;
+                          try {
+                            await navigator.clipboard.writeText(details);
+                            toast.success('Session details copied.');
+                          } catch {
+                            toast.error('Could not copy to the clipboard.');
+                          }
+                        }}
+                      >
+                        Copy details
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
               </CardContent>
             </Card>

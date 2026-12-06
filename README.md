@@ -50,6 +50,35 @@ npm run dev
 - Click on "New codespace" to launch a new Codespace environment.
 - Edit files directly within the Codespace and commit and push your changes once you're done.
 
+## Backend setup (Supabase)
+
+Sign-in, profiles, the contact form and profile photos use Supabase. After pulling these
+changes, do the following once in your Supabase project:
+
+1. **Apply the database migrations** in `supabase/migrations/`, in filename order. With the
+   Supabase CLI run `supabase db push`, or paste each file into the dashboard's SQL editor.
+   They add the `contact_messages` table, the profile `bio` and `preferences` columns, the
+   `avatars` storage bucket, and a safer sign-up trigger.
+2. **Allow the redirect URLs** under Authentication → URL Configuration. Set the Site URL to
+   your deployed address and add `<your-site>/dashboard`, `<your-site>/reset-password` and
+   `<your-site>/profile` (plus `http://localhost:8080/...` for local development).
+3. **Turn on GitHub and Google** under Authentication → Providers if you want the
+   "Continue with GitHub/Google" buttons to work. Each needs an OAuth app created with that
+   provider.
+4. **2-step verification** uses Supabase's built-in TOTP support, which is on by default.
+
+Contact form messages are stored in the `contact_messages` table. Only users with the `admin`
+role can read them through the API; you can also view them in the Supabase table editor.
+
+## Scripts
+
+```sh
+npm run dev     # start the dev server on http://localhost:8080
+npm run build   # type-check and build for production
+npm test        # run the Jest test suite
+npm run lint    # run ESLint
+```
+
 ## What technologies are used for this project?
 
 This project is built with:

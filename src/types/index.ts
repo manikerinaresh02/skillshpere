@@ -4,18 +4,57 @@ export interface User {
   name: string;
   email: string;
   role: string;
+  firstName?: string;
+  lastName?: string;
+  username?: string;
   company?: string;
   experience?: string;
   interests?: string[];
   avatar?: string;
+  bio?: string;
+  preferences: UserPreferences;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UserPreferences {
+  emailNotifications: boolean;
+  pushNotifications: boolean;
+  jobMatches: boolean;
+  skillUpdates: boolean;
+  learningReminders: boolean;
+  marketInsights: boolean;
+}
+
+export const DEFAULT_PREFERENCES: UserPreferences = {
+  emailNotifications: true,
+  pushNotifications: false,
+  jobMatches: true,
+  skillUpdates: true,
+  learningReminders: false,
+  marketInsights: false,
+};
+
+// Fields a user can change on their own profile.
+export interface ProfileUpdate {
+  firstName?: string;
+  lastName?: string;
+  username?: string;
+  jobTitle?: string;
+  company?: string;
+  experience?: string;
+  interests?: string[];
+  avatar?: string | null;
+  bio?: string;
+  preferences?: UserPreferences;
 }
 
 // Authentication Types
 export interface LoginCredentials {
   email: string;
   password: string;
+  // When false, the session ends when the browser is closed.
+  rememberMe?: boolean;
 }
 
 export interface RegisterData {
@@ -23,6 +62,8 @@ export interface RegisterData {
   email: string;
   password: string;
   confirmPassword?: string;
+  username?: string;
+  phone?: string;
   role?: string;
   company?: string;
   experience?: string;

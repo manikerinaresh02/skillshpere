@@ -1,4 +1,7 @@
 import { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { toast } from 'sonner';
+import { useStartedItems } from '@/hooks/use-started-items';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -54,6 +57,16 @@ interface LearningPath {
 export const LearningRecommendations = () => {
   const [recommendations, setRecommendations] = useState<SmartRecommendation[]>([]);
   const [learningPaths, setLearningPaths] = useState<LearningPath[]>([]);
+  const navigate = useNavigate();
+  const { started, markStarted } = useStartedItems('skillsphere_started_learning');
+
+  const startItem = (id: string, title: string) => {
+    if (!started.has(id)) {
+      markStarted(id);
+      toast.success(`"${title}" added to your learning path.`);
+    }
+    navigate('/dashboard?tab=learning');
+  };
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedType, setSelectedType] = useState<'all' | 'course' | 'project' | 'assessment' | 'resource' | 'path'>('all');
@@ -307,9 +320,14 @@ export const LearningRecommendations = () => {
                   </div>
                 </div>
 
-                <Button className="w-full" size="sm">
+                <Button
+                  className="w-full"
+                  size="sm"
+                  variant={started.has(recommendation.id) ? 'outline' : 'default'}
+                  onClick={() => startItem(recommendation.id, recommendation.title)}
+                >
                   <BookOpen className="w-4 h-4 mr-2" />
-                  Start Learning
+                  {started.has(recommendation.id) ? 'Continue' : 'Start Learning'}
                 </Button>
               </CardContent>
             </Card>
@@ -369,9 +387,14 @@ export const LearningRecommendations = () => {
                       </div>
                     </div>
 
-                    <Button className="w-full" size="sm">
+                    <Button
+                      className="w-full"
+                      size="sm"
+                      variant={started.has(path.id) ? 'outline' : 'default'}
+                      onClick={() => startItem(path.id, path.title)}
+                    >
                       <PlayCircle className="w-4 h-4 mr-2" />
-                      Start Path
+                      {started.has(path.id) ? 'Continue Path' : 'Start Path'}
                     </Button>
                   </CardContent>
                 </Card>

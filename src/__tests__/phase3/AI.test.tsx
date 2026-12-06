@@ -1,11 +1,12 @@
-import { render, screen, fireEvent } from '@testing-library/react';
+import { screen, fireEvent } from '@testing-library/react';
 import { LearningRecommendations } from '../../components/ai/LearningRecommendations';
+import { renderWithProviders } from '../../test/renderWithProviders';
 
 // LearningRecommendations renders built-in sample recommendations rather than
 // calling the AI service, so these tests check the real rendered output.
 
 const renderLoaded = async () => {
-  render(<LearningRecommendations />);
+  renderWithProviders(<LearningRecommendations />);
   await screen.findByText('Advanced React Patterns');
 };
 

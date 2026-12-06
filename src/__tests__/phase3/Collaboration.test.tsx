@@ -1,6 +1,7 @@
-import { render, screen, fireEvent, within } from '@testing-library/react';
+import { screen, fireEvent, within } from '@testing-library/react';
 import { StudyGroup } from '../../components/collaboration/StudyGroup';
 import { LiveSession } from '../../components/collaboration/LiveSession';
+import { renderWithProviders } from '../../test/renderWithProviders';
 
 // Both components render built-in sample data rather than calling the
 // collaboration service, so these tests drive the real components.
@@ -34,7 +35,7 @@ const chooseOption = async (trigger: HTMLElement, option: string) => {
 
 describe('StudyGroup Component', () => {
   it('renders the study groups list', async () => {
-    render(<StudyGroup />);
+    renderWithProviders(<StudyGroup />);
 
     expect(await screen.findByText('Study Groups')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'React Study Group' })).toBeInTheDocument();
@@ -48,7 +49,7 @@ describe('StudyGroup Component', () => {
   });
 
   it('shows and hides the create group form', async () => {
-    render(<StudyGroup />);
+    renderWithProviders(<StudyGroup />);
     await screen.findByText('Study Groups');
 
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
@@ -61,7 +62,7 @@ describe('StudyGroup Component', () => {
   });
 
   it('requires all fields before creating a group', async () => {
-    render(<StudyGroup />);
+    renderWithProviders(<StudyGroup />);
     await screen.findByText('Study Groups');
 
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
@@ -75,7 +76,7 @@ describe('StudyGroup Component', () => {
   });
 
   it('creates a new study group', async () => {
-    render(<StudyGroup />);
+    renderWithProviders(<StudyGroup />);
     await screen.findByText('Study Groups');
 
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
@@ -97,7 +98,7 @@ describe('StudyGroup Component', () => {
   });
 
   it('filters groups by search term and shows an empty state', async () => {
-    render(<StudyGroup />);
+    renderWithProviders(<StudyGroup />);
     await screen.findByText('Study Groups');
 
     const search = screen.getByPlaceholderText('Search groups...');
@@ -115,7 +116,7 @@ describe('StudyGroup Component', () => {
   });
 
   it('joins a study group', async () => {
-    render(<StudyGroup />);
+    renderWithProviders(<StudyGroup />);
     await screen.findByText('Study Groups');
 
     const react = groupCard('React Study Group');
@@ -129,7 +130,7 @@ describe('StudyGroup Component', () => {
 
 describe('LiveSession Component', () => {
   it('renders the list of sessions', async () => {
-    render(<LiveSession />);
+    renderWithProviders(<LiveSession />);
 
     expect(await screen.findByText('Live Sessions')).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'React Hooks Deep Dive' })).toBeInTheDocument();
@@ -138,15 +139,33 @@ describe('LiveSession Component', () => {
     expect(screen.getAllByRole('button', { name: 'Join Session' })).toHaveLength(2);
   });
 
-  it('disables joining a session that is already live', async () => {
-    render(<LiveSession />);
+  it('lets people join a session that is already live', async () => {
+    renderWithProviders(<LiveSession />);
     await screen.findByText('Live Sessions');
 
-    expect(screen.getByRole('button', { name: 'In Progress' })).toBeDisabled();
+    const liveButton = screen.getByRole('button', { name: 'Join Live' });
+    expect(liveButton).toBeEnabled();
+    fireEvent.click(liveButton);
+    expect(screen.getByText('Live Session in Progress')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Live Coding: Building a Todo App' })).toBeInTheDocument();
+  });
+
+  it('toggles the in-session chat and sends a message', async () => {
+    renderWithProviders(<LiveSession />);
+    await screen.findByText('Live Sessions');
+    fireEvent.click(screen.getAllByRole('button', { name: 'Join Session' })[0]);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
+    expect(screen.getByText('No messages yet. Say hello!')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Chat message'), { target: { value: 'Hi everyone' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+    expect(screen.getByText('Hi everyone')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Chat (1)' })).toBeInTheDocument();
   });
 
   it('joins a session and ends it', async () => {
-    render(<LiveSession />);
+    renderWithProviders(<LiveSession />);
     await screen.findByText('Live Sessions');
 
     fireEvent.click(screen.getAllByRole('button', { name: 'Join Session' })[0]);
@@ -161,7 +180,7 @@ describe('LiveSession Component', () => {
   });
 
   it('creates a new session', async () => {
-    render(<LiveSession />);
+    renderWithProviders(<LiveSession />);
     await screen.findByText('Live Sessions');
 
     fireEvent.click(screen.getByRole('button', { name: 'Create Session' }));

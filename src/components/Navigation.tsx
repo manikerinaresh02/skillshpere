@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { LogOut, Menu, X } from 'lucide-react';
 import { useState } from 'react';
@@ -8,6 +8,11 @@ import { useState } from 'react';
 export const Navigation = () => {
   const location = useLocation();
   const { isAuthenticated, logout } = useAuth();
+  const navigate = useNavigate();
+  const handleLogout = async () => {
+    await logout();
+    navigate('/', { replace: true });
+  };
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   const navItems = [
@@ -80,15 +85,15 @@ export const Navigation = () => {
           >
             {isAuthenticated ? (
               <>
-                <Link to="/profile">
-                  <Button variant="outline" className="glass-card">
+                <Button asChild variant="outline" className="glass-card">
+                  <Link to="/profile">
                     Profile
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
                 <Button 
                   variant="outline" 
                   className="glass-card text-destructive hover:text-destructive"
-                  onClick={logout}
+                  onClick={handleLogout}
                 >
                   <LogOut className="w-4 h-4 mr-2" />
                   Logout
@@ -96,16 +101,16 @@ export const Navigation = () => {
               </>
             ) : (
               <>
-                <Link to="/login">
-                  <Button variant="outline" className="glass-card">
+                <Button asChild variant="outline" className="glass-card">
+                  <Link to="/login">
                     Sign In
-                  </Button>
-                </Link>
-                <Link to="/register">
-                  <Button className="btn-primary">
+                  </Link>
+                </Button>
+                <Button asChild className="btn-primary">
+                  <Link to="/register">
                     Get Started
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </>
             )}
           </motion.div>
@@ -117,6 +122,8 @@ export const Navigation = () => {
               size="sm"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               className="glass-card"
+              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
+              aria-expanded={isMobileMenuOpen}
             >
               {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
             </Button>
@@ -153,17 +160,17 @@ export const Navigation = () => {
             <div className="space-y-2">
               {isAuthenticated ? (
                 <>
-                  <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button variant="outline" className="glass-card w-full">
+                  <Button asChild variant="outline" className="glass-card w-full">
+                    <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
                       Profile
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                   <Button 
                     variant="outline" 
                     className="glass-card text-destructive hover:text-destructive w-full"
                     onClick={() => {
-                      logout();
                       setIsMobileMenuOpen(false);
+                      handleLogout();
                     }}
                   >
                     <LogOut className="w-4 h-4 mr-2" />
@@ -172,16 +179,16 @@ export const Navigation = () => {
                 </>
               ) : (
                 <>
-                  <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button variant="outline" className="glass-card w-full">
+                  <Button asChild variant="outline" className="glass-card w-full">
+                    <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
                       Sign In
-                    </Button>
-                  </Link>
-                  <Link to="/register" onClick={() => setIsMobileMenuOpen(false)}>
-                    <Button className="btn-primary w-full">
+                    </Link>
+                  </Button>
+                  <Button asChild className="btn-primary w-full">
+                    <Link to="/register" onClick={() => setIsMobileMenuOpen(false)}>
                       Get Started
-                    </Button>
-                  </Link>
+                    </Link>
+                  </Button>
                 </>
               )}
             </div>

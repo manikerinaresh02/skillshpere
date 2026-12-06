@@ -59,16 +59,17 @@ export const Hero = () => {
               transition={{ duration: 0.8, delay: 1.1 }}
               className="flex flex-col sm:flex-row gap-4 justify-center lg:justify-start"
             >
-              <Link to="/dashboard">
-                <Button className="btn-primary rounded-xl px-8 py-4 text-lg font-semibold">
+              <Button asChild className="btn-primary rounded-xl px-8 py-4 text-lg font-semibold">
+                <Link to="/dashboard">
                   Explore Dashboard
-                </Button>
-              </Link>
+                </Link>
+              </Button>
               <Button 
                 variant="outline" 
+                onClick={() => document.getElementById('skills')?.scrollIntoView({ behavior: 'smooth' })}
                 className="rounded-xl px-8 py-4 text-lg font-semibold border-glass-border bg-glass/20 backdrop-blur-sm hover:bg-glass/30 transition-all duration-300"
               >
-                Watch Demo
+                See It in Action
               </Button>
             </motion.div>
 

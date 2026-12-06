@@ -14,9 +14,46 @@ export type Database = {
   }
   public: {
     Tables: {
+      contact_messages: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          message: string
+          subject: string
+          user_id: string | null
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          last_name: string
+          message: string
+          subject?: string
+          user_id?: string | null
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          message?: string
+          subject?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar: string | null
+          bio: string | null
           company: string | null
           created_at: string
           experience: string | null
@@ -25,11 +62,13 @@ export type Database = {
           interests: string | null
           job_title: string | null
           last_name: string | null
+          preferences: Json
           updated_at: string
           username: string | null
         }
         Insert: {
           avatar?: string | null
+          bio?: string | null
           company?: string | null
           created_at?: string
           experience?: string | null
@@ -38,11 +77,13 @@ export type Database = {
           interests?: string | null
           job_title?: string | null
           last_name?: string | null
+          preferences?: Json
           updated_at?: string
           username?: string | null
         }
         Update: {
           avatar?: string | null
+          bio?: string | null
           company?: string | null
           created_at?: string
           experience?: string | null
@@ -51,6 +92,7 @@ export type Database = {
           interests?: string | null
           job_title?: string | null
           last_name?: string | null
+          preferences?: Json
           updated_at?: string
           username?: string | null
         }

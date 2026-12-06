@@ -3,7 +3,7 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import {} from '@/components/ui/badge';
+import { Link } from 'react-router-dom';
 import { 
   TrendingUp, 
   Target, 
@@ -244,11 +244,11 @@ const Features = () => {
               Join thousands of professionals who are already using SkillSphere to accelerate their career growth.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button className="btn-primary text-lg px-8 py-4">
-                Start Free Trial
+              <Button asChild className="btn-primary text-lg px-8 py-4">
+                <Link to="/register">Start Free Trial</Link>
               </Button>
-              <Button variant="outline" className="glass-card text-lg px-8 py-4">
-                View Demo
+              <Button asChild variant="outline" className="glass-card text-lg px-8 py-4">
+                <Link to="/dashboard">View Demo</Link>
               </Button>
             </div>
           </Card>

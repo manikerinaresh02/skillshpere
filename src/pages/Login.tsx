@@ -11,25 +11,25 @@ import { useAuth } from '../contexts/AuthContext';
 
 const Login = () => {
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const navigate = useNavigate();
   const location = useLocation();
-  const { login, isLoading, error, clearError, isAuthenticated, setError } = useAuth();
+  const { login, loginWithProvider, isLoading, error, clearError, isAuthenticated, setError, mfaRequired, verifyMfa, logout } = useAuth();
+  const [mfaCode, setMfaCode] = useState('');
 
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      const from = location.state?.from?.pathname || '/dashboard';
+      const fromLocation = location.state?.from;
+      const from = fromLocation ? `${fromLocation.pathname}${fromLocation.search || ''}` : '/dashboard';
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, location]);
 
-  // Debug error state
+  // Start with a clean slate when arriving on the page.
   useEffect(() => {
-    if (error) {
-      console.log('Error state in Login component:', error);
-    }
-  }, [error]);
+    clearError();
+  }, [clearError]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -39,6 +39,7 @@ const Login = () => {
     const credentials = {
       email: formData.get('email') as string,
       password: formData.get('password') as string,
+      rememberMe,
     };
 
     // Email validation
@@ -52,9 +53,18 @@ const Login = () => {
     try {
       await login(credentials);
       // Navigation will be handled by useEffect when isAuthenticated changes
-    } catch (error) {
-      // Error is handled by the auth context and will be displayed
-      console.error('Login error:', error);
+    } catch {
+      // The auth context stores a user-facing message in `error`, shown below.
+    }
+  };
+
+  const handleMfaSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    try {
+      await verifyMfa(mfaCode);
+      // The redirect effect takes over once verified.
+    } catch {
+      setMfaCode('');
     }
   };
 
@@ -99,6 +109,48 @@ const Login = () => {
             </p>
           </CardHeader>
           <CardContent>
+            {mfaRequired ? (
+              <form onSubmit={handleMfaSubmit} className="space-y-4">
+                <div className="text-center space-y-1">
+                  <h3 className="text-lg font-semibold text-foreground">2-step verification</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Enter the 6-digit code from your authenticator app.
+                  </p>
+                </div>
+                {error && (
+                  <div role="alert" className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                    <p className="text-sm text-destructive">{error}</p>
+                  </div>
+                )}
+                <div className="space-y-2">
+                  <Label htmlFor="mfaCode">Verification code</Label>
+                  <Input
+                    id="mfaCode"
+                    inputMode="numeric"
+                    autoComplete="one-time-code"
+                    pattern="[0-9]{6}"
+                    maxLength={6}
+                    placeholder="123456"
+                    required
+                    autoFocus
+                    disabled={isLoading}
+                    value={mfaCode}
+                    onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
+                  />
+                </div>
+                <Button type="submit" className="w-full btn-primary" disabled={isLoading || mfaCode.length !== 6}>
+                  {isLoading ? 'Verifying...' : 'Verify'}
+                </Button>
+                <button
+                  type="button"
+                  onClick={() => logout()}
+                  className="w-full text-sm text-muted-foreground hover:text-foreground"
+                >
+                  Use a different account
+                </button>
+              </form>
+            ) : (
+            <>
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Error Message */}
               {error && (
@@ -145,6 +197,7 @@ const Login = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
+                    aria-label={showPassword ? 'Hide password' : 'Show password'}
                     className="absolute right-3 top-3 text-muted-foreground hover:text-foreground"
                   >
                     {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -192,16 +245,30 @@ const Login = () => {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <Button variant="outline" className="glass-card" disabled={isLoading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="glass-card"
+                  disabled={isLoading}
+                  onClick={() => loginWithProvider('github').catch(() => {})}
+                >
                   <Github className="w-4 h-4 mr-2" />
                   GitHub
                 </Button>
-                <Button variant="outline" className="glass-card" disabled={isLoading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="glass-card"
+                  disabled={isLoading}
+                  onClick={() => loginWithProvider('google').catch(() => {})}
+                >
                   <Chrome className="w-4 h-4 mr-2" />
                   Google
                 </Button>
               </div>
             </form>
+            </>
+            )}
 
             <div className="mt-6 text-center">
               <p className="text-sm text-muted-foreground">

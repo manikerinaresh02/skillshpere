@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -214,13 +215,26 @@ const Pricing = () => {
 
                     {/* CTA Button */}
                     <Button 
+                      asChild
                       className={`w-full ${
                         plan.popular 
                           ? 'btn-primary' 
                           : 'glass-card hover:bg-glass/30'
                       }`}
                     >
-                      {plan.price.monthly === 0 ? 'Get Started Free' : 'Choose Plan'}
+                      <Link
+                        to={
+                          plan.name === 'Enterprise'
+                            ? '/contact?subject=sales'
+                            : `/register?plan=${plan.name.toLowerCase()}&billing=${isAnnual ? 'annual' : 'monthly'}`
+                        }
+                      >
+                        {plan.price.monthly === 0
+                          ? 'Get Started Free'
+                          : plan.name === 'Enterprise'
+                            ? 'Contact Sales'
+                            : 'Choose Plan'}
+                      </Link>
                     </Button>
                   </CardContent>
                 </Card>
@@ -304,11 +318,11 @@ const Pricing = () => {
               Join thousands of professionals who are already using SkillSphere to accelerate their career growth.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button className="btn-primary text-lg px-8 py-4">
-                Start Free Trial
+              <Button asChild className="btn-primary text-lg px-8 py-4">
+                <Link to="/register">Start Free Trial</Link>
               </Button>
-              <Button variant="outline" className="glass-card text-lg px-8 py-4">
-                Contact Sales
+              <Button asChild variant="outline" className="glass-card text-lg px-8 py-4">
+                <Link to="/contact?subject=sales">Contact Sales</Link>
               </Button>
             </div>
           </Card>

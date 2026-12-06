@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Navigation } from '../components/Navigation';
 import { DashboardHeader } from '../components/dashboard/DashboardHeader';
@@ -26,7 +26,7 @@ import {
 
 const Dashboard = () => {
   const { user } = useAuth();
-  const [activeTab, setActiveTab] = useState('overview');
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const tabs = [
     {
@@ -89,6 +89,13 @@ const Dashboard = () => {
       component: (<ErrorBoundary><LearningPath /></ErrorBoundary>)
     }
   ];
+
+  // The active tab lives in the URL (?tab=...) so it can be linked to and survives reloads.
+  const requestedTab = searchParams.get('tab');
+  const activeTab = tabs.some(tab => tab.id === requestedTab) ? requestedTab! : 'overview';
+  const setActiveTab = (tabId: string) => {
+    setSearchParams(tabId === 'overview' ? {} : { tab: tabId }, { replace: true });
+  };
 
   const activeComponent = tabs.find(tab => tab.id === activeTab)?.component;
 
