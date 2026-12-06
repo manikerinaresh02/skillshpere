@@ -1,213 +1,178 @@
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, within } from '@testing-library/react';
 import { StudyGroup } from '../../components/collaboration/StudyGroup';
 import { LiveSession } from '../../components/collaboration/LiveSession';
-import { collaborationService } from '../../services/collaboration';
 
-jest.mock('../../services/collaboration', () => ({
-  collaborationService: {
-    getStudyGroups: jest.fn(),
-    createStudyGroup: jest.fn(),
-    joinStudyGroup: jest.fn(),
-  },
-}));
+// Both components render built-in sample data rather than calling the
+// collaboration service, so these tests drive the real components.
 
-const mockedCollaborationService = collaborationService as jest.Mocked<typeof collaborationService>;
+// Radix Select relies on browser APIs that jsdom does not implement.
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture || (() => false);
+  Element.prototype.releasePointerCapture = Element.prototype.releasePointerCapture || (() => {});
+  Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
+});
+
+beforeEach(() => {
+  jest.spyOn(console, 'log').mockImplementation(() => {});
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const groupCard = (name: string) => {
+  const card = screen.getByRole('heading', { name }).closest('.glass-card');
+  if (!card) throw new Error(`No card for "${name}"`);
+  return within(card as HTMLElement);
+};
+
+const chooseOption = async (trigger: HTMLElement, option: string) => {
+  trigger.focus();
+  fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+  fireEvent.click(await screen.findByRole('option', { name: option }));
+};
 
 describe('StudyGroup Component', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
-  });
-
-  it('should render study groups list', async () => {
-    const mockGroups = [
-      {
-        id: 'group-1',
-        name: 'React Study Group',
-        description: 'A group for learning React development',
-        category: 'Frontend Development',
-        members: [
-          {
-            userId: 'user-1',
-            name: 'John Doe',
-            role: 'admin' as const,
-            joinedAt: new Date().toISOString(),
-            contributionScore: 100,
-            lastActive: new Date().toISOString()
-          }
-        ],
-        maxMembers: 10,
-        createdAt: new Date().toISOString(),
-        isActive: true,
-        tags: ['react', 'javascript', 'frontend']
-      }
-    ];
-
-    mockedCollaborationService.getStudyGroups.mockResolvedValue(mockGroups);
-
+  it('renders the study groups list', async () => {
     render(<StudyGroup />);
 
-    await waitFor(() => {
-      expect(screen.getByText('React Study Group')).toBeInTheDocument();
-    });
+    expect(await screen.findByText('Study Groups')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'React Study Group' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Python Data Science' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Cloud Computing Basics' })).toBeInTheDocument();
 
-    expect(screen.getByText('A group for learning React development')).toBeInTheDocument();
-    expect(screen.getByText('Frontend Development')).toBeInTheDocument();
-    expect(screen.getByText('Join Group')).toBeInTheDocument();
+    const react = groupCard('React Study Group');
+    expect(react.getByText('4/10')).toBeInTheDocument();
+    expect(react.getByText('+1 more')).toBeInTheDocument();
+    expect(react.getByText('Created by John Doe')).toBeInTheDocument();
   });
 
-  it('should show create group form when button is clicked', async () => {
-    mockedCollaborationService.getStudyGroups.mockResolvedValue([]);
-
+  it('shows and hides the create group form', async () => {
     render(<StudyGroup />);
+    await screen.findByText('Study Groups');
 
-    fireEvent.click(screen.getByText('Create Group'));
-
-    await waitFor(() => {
-      expect(screen.getByText('Create New Study Group')).toBeInTheDocument();
-    });
-
+    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
+    expect(screen.getByText('Create New Study Group')).toBeInTheDocument();
     expect(screen.getByPlaceholderText('Enter group name')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Describe your study group')).toBeInTheDocument();
+    expect(screen.getByPlaceholderText('Describe your group')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByText('Create New Study Group')).not.toBeInTheDocument();
   });
 
-  it('should create a new study group', async () => {
-    const mockCreatedGroup = {
-      id: 'new-group',
-      name: 'New Study Group',
-      description: 'A new study group',
-      category: 'Backend Development',
-      members: [],
-      maxMembers: 15,
-      createdAt: new Date().toISOString(),
-      isActive: true,
-      tags: ['nodejs', 'backend']
-    };
-
-    mockedCollaborationService.getStudyGroups.mockResolvedValue([]);
-    mockedCollaborationService.createStudyGroup.mockResolvedValue(mockCreatedGroup);
-
+  it('requires all fields before creating a group', async () => {
     render(<StudyGroup />);
+    await screen.findByText('Study Groups');
 
-    fireEvent.click(screen.getByText('Create Group'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
+    fireEvent.change(screen.getByPlaceholderText('Enter group name'), { target: { value: 'TypeScript Club' } });
 
-    await waitFor(() => {
-      expect(screen.getByText('Create New Study Group')).toBeInTheDocument();
-    });
+    const submit = screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!;
+    fireEvent.click(submit);
 
-    fireEvent.change(screen.getByPlaceholderText('Enter group name'), {
-      target: { value: 'New Study Group' }
-    });
-
-    fireEvent.change(screen.getByPlaceholderText('Describe your study group'), {
-      target: { value: 'A new study group' }
-    });
-
-    fireEvent.click(screen.getByText('Create Group'));
-
-    await waitFor(() => {
-      expect(mockedCollaborationService.createStudyGroup).toHaveBeenCalledWith({
-        name: 'New Study Group',
-        description: 'A new study group',
-        category: '',
-        maxMembers: 10,
-        tags: []
-      });
-    });
+    expect(screen.getByText('Please fill in all required fields.')).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'TypeScript Club' })).not.toBeInTheDocument();
   });
 
-  it('should filter groups by search term', async () => {
-    const mockGroups = [
-      {
-        id: 'group-1',
-        name: 'React Study Group',
-        description: 'A group for learning React development',
-        category: 'Frontend Development',
-        members: [],
-        maxMembers: 10,
-        createdAt: new Date().toISOString(),
-        isActive: true,
-        tags: ['react', 'javascript', 'frontend']
-      },
-      {
-        id: 'group-2',
-        name: 'Python Data Science',
-        description: 'Learn Python for data science',
-        category: 'Data Science',
-        members: [],
-        maxMembers: 15,
-        createdAt: new Date().toISOString(),
-        isActive: true,
-        tags: ['python', 'data-science']
-      }
-    ];
-
-    mockedCollaborationService.getStudyGroups.mockResolvedValue(mockGroups);
-
+  it('creates a new study group', async () => {
     render(<StudyGroup />);
+    await screen.findByText('Study Groups');
 
-    await waitFor(() => {
-      expect(screen.getByText('React Study Group')).toBeInTheDocument();
-      expect(screen.getByText('Python Data Science')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
+    fireEvent.change(screen.getByPlaceholderText('Enter group name'), { target: { value: 'TypeScript Club' } });
+    fireEvent.change(screen.getByPlaceholderText('Describe your group'), {
+      target: { value: 'Weekly sessions on advanced TypeScript.' },
     });
+    const categoryTrigger = screen.getByText('Select category').closest('button') as HTMLElement;
+    await chooseOption(categoryTrigger, 'Frontend Development');
 
-    fireEvent.change(screen.getByPlaceholderText('Search groups...'), {
-      target: { value: 'React' }
-    });
+    const submit = screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!;
+    fireEvent.click(submit);
 
-    await waitFor(() => {
-      expect(screen.getByText('React Study Group')).toBeInTheDocument();
-      expect(screen.queryByText('Python Data Science')).not.toBeInTheDocument();
-    });
+    expect(screen.queryByText('Create New Study Group')).not.toBeInTheDocument();
+    const created = groupCard('TypeScript Club');
+    expect(created.getByText('1/10')).toBeInTheDocument();
+    expect(created.getByText('Member')).toBeInTheDocument();
+    expect(created.getByText('Created by You')).toBeInTheDocument();
   });
 
-  it('should join a study group', async () => {
-    const mockGroups = [
-      {
-        id: 'group-1',
-        name: 'React Study Group',
-        description: 'A group for learning React development',
-        category: 'Frontend Development',
-        members: [],
-        maxMembers: 10,
-        createdAt: new Date().toISOString(),
-        isActive: true,
-        tags: ['react', 'javascript', 'frontend']
-      }
-    ];
-
-    mockedCollaborationService.getStudyGroups.mockResolvedValue(mockGroups);
-    mockedCollaborationService.joinStudyGroup.mockResolvedValue();
-
+  it('filters groups by search term and shows an empty state', async () => {
     render(<StudyGroup />);
+    await screen.findByText('Study Groups');
 
-    await waitFor(() => {
-      expect(screen.getByText('Join Group')).toBeInTheDocument();
-    });
+    const search = screen.getByPlaceholderText('Search groups...');
+    fireEvent.change(search, { target: { value: 'python' } });
+    expect(screen.getByRole('heading', { name: 'Python Data Science' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'React Study Group' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Cloud Computing Basics' })).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getByText('Join Group'));
+    // Tags are searched too.
+    fireEvent.change(search, { target: { value: 'aws' } });
+    expect(screen.getByRole('heading', { name: 'Cloud Computing Basics' })).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(mockedCollaborationService.joinStudyGroup).toHaveBeenCalledWith('group-1', 'current-user');
-    });
+    fireEvent.change(search, { target: { value: 'no-such-group' } });
+    expect(screen.getByText('No groups found')).toBeInTheDocument();
   });
 
-  it('should show loading state', () => {
-    mockedCollaborationService.getStudyGroups.mockImplementation(() => new Promise(() => {}));
-
+  it('joins a study group', async () => {
     render(<StudyGroup />);
+    await screen.findByText('Study Groups');
 
-    expect(screen.getAllByRole('generic', { name: /loading/i })).toHaveLength(6);
+    const react = groupCard('React Study Group');
+    fireEvent.click(react.getByRole('button', { name: 'Join Group' }));
+
+    expect(react.getByText('5/10')).toBeInTheDocument();
+    expect(react.getByText('Member')).toBeInTheDocument();
+    expect(react.queryByRole('button', { name: 'Join Group' })).not.toBeInTheDocument();
+  });
+});
+
+describe('LiveSession Component', () => {
+  it('renders the list of sessions', async () => {
+    render(<LiveSession />);
+
+    expect(await screen.findByText('Live Sessions')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'React Hooks Deep Dive' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'JavaScript Best Practices' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Live Coding: Building a Todo App' })).toBeInTheDocument();
+    expect(screen.getAllByRole('button', { name: 'Join Session' })).toHaveLength(2);
   });
 
-  it('should show empty state when no groups', async () => {
-    mockedCollaborationService.getStudyGroups.mockResolvedValue([]);
+  it('disables joining a session that is already live', async () => {
+    render(<LiveSession />);
+    await screen.findByText('Live Sessions');
 
-    render(<StudyGroup />);
+    expect(screen.getByRole('button', { name: 'In Progress' })).toBeDisabled();
+  });
 
-    await waitFor(() => {
-      expect(screen.getByText('No study groups found')).toBeInTheDocument();
+  it('joins a session and ends it', async () => {
+    render(<LiveSession />);
+    await screen.findByText('Live Sessions');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Join Session' })[0]);
+    expect(screen.getByText('Live Session in Progress')).toBeInTheDocument();
+    expect(screen.getByText('LIVE')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'End Session' }));
+    expect(screen.queryByText('Live Session in Progress')).not.toBeInTheDocument();
+    // Ending a session removes it from the list.
+    expect(screen.queryByRole('heading', { name: 'React Hooks Deep Dive' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'JavaScript Best Practices' })).toBeInTheDocument();
+  });
+
+  it('creates a new session', async () => {
+    render(<LiveSession />);
+    await screen.findByText('Live Sessions');
+
+    fireEvent.click(screen.getByRole('button', { name: 'Create Session' }));
+    fireEvent.change(screen.getByPlaceholderText('Enter session title'), { target: { value: 'Testing Workshop' } });
+    fireEvent.change(screen.getByPlaceholderText('Describe the session topic'), {
+      target: { value: 'Writing reliable tests' },
     });
+    fireEvent.click(screen.getAllByRole('button', { name: /create session/i }).at(-1)!);
 
-    expect(screen.getByText('Create the first study group to get started')).toBeInTheDocument();
+    expect(screen.queryByPlaceholderText('Enter session title')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Testing Workshop' })).toBeInTheDocument();
+    expect(screen.getByText('Writing reliable tests')).toBeInTheDocument();
   });
-}); 
+});

@@ -1,7 +1,8 @@
 import { marketService, JobTrend, SalaryData, SkillDemand } from '../../services/marketData';
 import { apiClient } from '../../utils/api';
 
-// Mock the API client
+// The market service currently serves built-in sample data rather than calling
+// a backend. Mock the API client anyway so a test can never hit the network.
 jest.mock('../../utils/api', () => ({
   apiClient: {
     get: jest.fn(),
@@ -13,147 +14,71 @@ const mockedApiClient = apiClient as jest.Mocked<typeof apiClient>;
 describe('Market Data Service', () => {
   beforeEach(() => {
     jest.clearAllMocks();
+    jest.restoreAllMocks();
   });
 
   describe('getJobTrends', () => {
-    it('should fetch job trends successfully', async () => {
-      const mockJobTrends: JobTrend[] = [
-        {
-          id: '1',
-          title: 'Senior React Developer',
-          category: 'Frontend Development',
-          growth: 15.2,
-          demand: 92,
-          salary: { min: 80000, max: 150000, median: 115000 },
-          skills: ['React', 'TypeScript', 'Node.js'],
-          location: 'San Francisco, CA',
-          postedDate: '2024-01-15',
-          company: 'TechCorp'
-        }
-      ];
-
-      mockedApiClient.get.mockResolvedValueOnce({ data: mockJobTrends });
-
+    it('returns job trends with the expected shape', async () => {
       const result = await marketService.getJobTrends();
 
-      expect(mockedApiClient.get).toHaveBeenCalledWith('/market/job-trends');
-      expect(result).toEqual(mockJobTrends);
+      expect(result.length).toBeGreaterThan(0);
+      for (const trend of result) {
+        expect(trend).toHaveProperty('id');
+        expect(trend).toHaveProperty('title');
+        expect(trend).toHaveProperty('category');
+        expect(typeof trend.growth).toBe('number');
+        expect(typeof trend.demand).toBe('number');
+        expect(trend.salary.min).toBeLessThanOrEqual(trend.salary.median);
+        expect(trend.salary.median).toBeLessThanOrEqual(trend.salary.max);
+        expect(Array.isArray(trend.skills)).toBe(true);
+      }
     });
 
-    it('should return fallback data when API fails', async () => {
-      mockedApiClient.get.mockRejectedValueOnce(new Error('Network error'));
-
-      const result = await marketService.getJobTrends();
-
-      expect(result).toHaveLength(3);
-      expect(result[0]).toHaveProperty('id');
-      expect(result[0]).toHaveProperty('title');
-      expect(result[0]).toHaveProperty('category');
-      expect(result[0]).toHaveProperty('growth');
-      expect(result[0]).toHaveProperty('demand');
-      expect(result[0]).toHaveProperty('salary');
+    it('does not call the backend', async () => {
+      await marketService.getJobTrends();
+      expect(mockedApiClient.get).not.toHaveBeenCalled();
     });
   });
 
   describe('getSalaryData', () => {
-    it('should fetch salary data with filters', async () => {
-      const mockSalaryData: SalaryData[] = [
-        {
-          skill: 'React',
-          experience: '3-5 years',
-          location: 'San Francisco, CA',
-          salary: {
-            min: 80000,
-            max: 150000,
-            median: 115000,
-            percentiles: {
-              p25: 95000,
-              p50: 115000,
-              p75: 135000,
-              p90: 150000
-            }
-          },
-          demand: 92,
-          growth: 15.2,
-          lastUpdated: '2024-01-15'
-        }
-      ];
-
-      mockedApiClient.get.mockResolvedValueOnce({ data: mockSalaryData });
-
-      const result = await marketService.getSalaryData('React', 'San Francisco, CA');
-
-      expect(mockedApiClient.get).toHaveBeenCalledWith('/market/salary-data?skill=React&location=San Francisco, CA');
-      expect(result).toEqual(mockSalaryData);
-    });
-
-    it('should fetch salary data without filters', async () => {
-      const mockSalaryData: SalaryData[] = [];
-      mockedApiClient.get.mockResolvedValueOnce({ data: mockSalaryData });
-
+    it('returns salary data with the expected shape', async () => {
       const result = await marketService.getSalaryData();
 
-      expect(mockedApiClient.get).toHaveBeenCalledWith('/market/salary-data');
-      expect(result).toEqual(mockSalaryData);
+      expect(result).toHaveLength(5);
+      for (const entry of result) {
+        expect(entry).toHaveProperty('skill');
+        expect(entry).toHaveProperty('experience');
+        expect(entry).toHaveProperty('location');
+        expect(entry.salary).toHaveProperty('min');
+        expect(entry.salary).toHaveProperty('max');
+        expect(entry.salary).toHaveProperty('median');
+        expect(entry.salary).toHaveProperty('percentiles');
+        expect(entry.salary.min).toBeLessThanOrEqual(entry.salary.max);
+      }
     });
 
-    it('should return fallback data when API fails', async () => {
-      mockedApiClient.get.mockRejectedValueOnce(new Error('Network error'));
-
-      const result = await marketService.getSalaryData();
-
-      expect(result).toHaveLength(3);
-      expect(result[0]).toHaveProperty('skill');
-      expect(result[0]).toHaveProperty('experience');
-      expect(result[0]).toHaveProperty('location');
-      expect(result[0]).toHaveProperty('salary');
-      expect(result[0].salary).toHaveProperty('min');
-      expect(result[0].salary).toHaveProperty('max');
-      expect(result[0].salary).toHaveProperty('median');
-      expect(result[0].salary).toHaveProperty('percentiles');
+    it('does not call the backend', async () => {
+      await marketService.getSalaryData();
+      expect(mockedApiClient.get).not.toHaveBeenCalled();
     });
   });
 
   describe('getSkillDemand', () => {
-    it('should fetch skill demand data successfully', async () => {
-      const mockSkillDemand: SkillDemand[] = [
-        {
-          skill: 'React',
-          category: 'Frontend Development',
-          demand: 92,
-          growth: 15.2,
-          marketValue: 115000,
-          jobCount: 15420,
-          averageSalary: 115000,
-          topCompanies: ['Google', 'Meta', 'Netflix', 'Airbnb'],
-          trending: true,
-          lastUpdated: '2024-01-15'
-        }
-      ];
-
-      mockedApiClient.get.mockResolvedValueOnce({ data: mockSkillDemand });
-
-      const result = await marketService.getSkillDemand();
-
-      expect(mockedApiClient.get).toHaveBeenCalledWith('/market/skill-demand');
-      expect(result).toEqual(mockSkillDemand);
-    });
-
-    it('should return fallback data when API fails', async () => {
-      mockedApiClient.get.mockRejectedValueOnce(new Error('Network error'));
-
+    it('returns skill demand data with the expected shape', async () => {
       const result = await marketService.getSkillDemand();
 
       expect(result).toHaveLength(5);
-      expect(result[0]).toHaveProperty('skill');
-      expect(result[0]).toHaveProperty('category');
-      expect(result[0]).toHaveProperty('demand');
-      expect(result[0]).toHaveProperty('growth');
-      expect(result[0]).toHaveProperty('marketValue');
-      expect(result[0]).toHaveProperty('jobCount');
-      expect(result[0]).toHaveProperty('averageSalary');
-      expect(result[0]).toHaveProperty('topCompanies');
-      expect(result[0]).toHaveProperty('trending');
+      expect(result.map((s) => s.skill)).toEqual(['React', 'Python', 'AWS', 'TypeScript', 'Node.js']);
+      for (const entry of result) {
+        expect(entry).toHaveProperty('category');
+        expect(typeof entry.demand).toBe('number');
+        expect(typeof entry.growth).toBe('number');
+        expect(typeof entry.marketValue).toBe('number');
+        expect(typeof entry.jobCount).toBe('number');
+        expect(typeof entry.averageSalary).toBe('number');
+        expect(Array.isArray(entry.topCompanies)).toBe(true);
+        expect(typeof entry.trending).toBe('boolean');
+      }
     });
   });
 
