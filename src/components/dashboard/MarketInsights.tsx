@@ -547,7 +547,7 @@ export const MarketInsights = () => {
             {/* Chart Container */}
             <div className="h-80">
               <ResponsiveContainer width="100%" height="100%">
-                {selectedChart === 'jobs' && (
+                {selectedChart === 'jobs' ? (
                   <BarChart data={jobMarketTrendsData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                     <XAxis dataKey="month" stroke="#9CA3AF" />
@@ -564,9 +564,7 @@ export const MarketInsights = () => {
                     <Bar dataKey="activeJobs" fill="#EF4444" name="Active Jobs" />
                     <Bar dataKey="newJobs" fill="#10B981" name="New Jobs" />
                   </BarChart>
-                )}
-
-                {selectedChart === 'salary' && (
+                ) : selectedChart === 'salary' ? (
                   <AreaChart data={salaryTrendData}>
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                     <XAxis dataKey="month" stroke="#9CA3AF" />
@@ -584,9 +582,7 @@ export const MarketInsights = () => {
                     <Area type="monotone" dataKey="entryLevel" stackId="2" stroke="#F59E0B" fill="#F59E0B" fillOpacity={0.6} name="Entry Level" />
                     <Area type="monotone" dataKey="seniorLevel" stackId="3" stroke="#10B981" fill="#10B981" fillOpacity={0.6} name="Senior Level" />
                   </AreaChart>
-                )}
-
-                {selectedChart === 'skills' && (
+                ) : (
                   <BarChart data={filteredSkillDemandData} layout="horizontal">
                     <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
                     <XAxis type="number" stroke="#9CA3AF" />

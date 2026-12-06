@@ -2,7 +2,6 @@ import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Clock, Award, BookOpen, Target, TrendingUp, Users, Building } from 'lucide-react';
 
 export const RecentActivity = () => {
@@ -231,7 +230,7 @@ export const RecentActivity = () => {
           { label: 'Skills Mastered', value: '12', icon: Target, color: 'text-secondary' },
           { label: 'Achievements', value: '3', icon: Award, color: 'text-accent' },
           { label: 'Network Size', value: '45', icon: Users, color: 'text-muted-foreground' },
-        ].map((stat, index) => (
+        ].map((stat) => (
           <Card key={stat.label} className="glass-card">
             <CardContent className="p-4">
               <div className="flex items-center space-x-3">
@@ -271,7 +270,7 @@ export const RecentActivity = () => {
                 { title: 'Update Profile', description: 'Add new skills and experience', action: 'Update' },
                 { title: 'Find Jobs', description: 'Browse matching opportunities', action: 'Search' },
                 { title: 'Start Learning', description: 'Continue your learning path', action: 'Continue' },
-              ].map((action, index) => (
+              ].map((action) => (
                 <Button
                   key={action.title}
                   variant="outline"

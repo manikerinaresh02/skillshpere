@@ -4,7 +4,6 @@ import {
   LiveSession,
   PeerLearningRequest,
   ProgressData,
-  CollaborationFilters,
   StudyGroupFilters
 } from '../types/phase3';
 

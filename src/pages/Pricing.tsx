@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Switch } from '@/components/ui/switch';
-import { Check, Star, Zap, Crown, Users, Building } from 'lucide-react';
+import { Check, Star, Zap, Crown, Users} from 'lucide-react';
 
 const Pricing = () => {
   const [isAnnual, setIsAnnual] = useState(true);
@@ -71,13 +71,6 @@ const Pricing = () => {
 
   const getCurrentPrice = (plan: any) => {
     return isAnnual ? plan.price.annual : plan.price.monthly;
-  };
-
-  const getSavings = (plan: any) => {
-    if (plan.price.monthly === 0) return 0;
-    const annualCost = plan.price.monthly * 12;
-    const annualPrice = plan.price.annual;
-    return Math.round(((annualCost - annualPrice) / annualCost) * 100);
   };
 
   return (

@@ -10,11 +10,9 @@ interface SkillGaugeProps {
 
 export const SkillGauge = ({ value, label, maxValue = 100 }: SkillGaugeProps) => {
   const svgRef = useRef<SVGSVGElement>(null);
-  const needleRef = useRef<SVGLineElement>(null);
 
   useEffect(() => {
     const svg = d3.select(svgRef.current);
-    const needle = d3.select(needleRef.current);
     
     // Set up the gauge arc
     const width = 200;

@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users, Calendar, MessageSquare, BookOpen, Plus, Search, Filter, MoreHorizontal, AlertCircle, Send, X, CheckCircle, Paperclip, File, Image, Video, Crown, Star, Clock, MapPin } from 'lucide-react';
+import { Users, Calendar, MessageSquare, BookOpen, Plus, Search, MoreHorizontal, AlertCircle, Send, X, CheckCircle, Paperclip, File, Image, Video, Crown, Clock, MapPin } from 'lucide-react';
 
 // Define types locally to avoid import issues
 interface GroupMember {
@@ -440,7 +440,7 @@ export const StudyGroup = () => {
     }
   };
   const getMemberAvatars = (members: GroupMember[]) => {
-    return members.slice(0, 3).map((member, index) => <Avatar key={member.userId} className="w-8 h-8 -ml-2 first:ml-0 border-2 border-background">
+    return members.slice(0, 3).map((member) => <Avatar key={member.userId} className="w-8 h-8 -ml-2 first:ml-0 border-2 border-background">
         <AvatarImage src={member.avatar} />
         <AvatarFallback className="text-xs">
           {member.name.split(' ').map(n => n[0]).join('')}

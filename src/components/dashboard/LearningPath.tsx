@@ -4,7 +4,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Badge } from '@/components/ui/badge';
-import { CheckCircle, PlayCircle, Clock, Award, BookOpen, Target, TrendingUp, Calendar, Users, AlertCircle } from 'lucide-react';
+import { CheckCircle, PlayCircle, Clock, Award, BookOpen, Target, AlertCircle } from 'lucide-react';
 
 // Define types locally to avoid import issues
 interface LearningStep {

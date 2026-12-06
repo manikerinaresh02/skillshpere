@@ -30,7 +30,7 @@ export const SkillCard = ({ skill, demand, growth, trendData, delay = 0 }: Skill
       .range([height, 0]);
 
     const line = d3.line<number>()
-      .x((d, i) => x(i))
+      .x((_d, i) => x(i))
       .y(d => y(d))
       .curve(d3.curveCardinal);
 

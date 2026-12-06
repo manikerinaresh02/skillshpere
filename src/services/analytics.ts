@@ -1,21 +1,10 @@
 import { apiClient } from '../utils/api';
 import {
   LearningAnalytics,
-  SkillProgress,
   PerformanceTrend,
   SkillCorrelation,
   CareerPath,
   PerformancePrediction,
-  WeeklyGoal,
-  SkillGap,
-  TimeDistribution,
-  CategoryTime,
-  DailyPattern,
-  WeeklyPattern,
-  CorrelatedSkill,
-  SalaryRange,
-  PredictionTimeline,
-  AnalyticsFilters
 } from '../types/phase3';
 
 export const analyticsService = {

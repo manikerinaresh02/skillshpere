@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -8,14 +8,11 @@ import {
   Brain,
   Clock,
   Target,
-  Star,
   BookOpen,
-  Code,
   Award,
   AlertCircle,
   PlayCircle,
   CheckCircle,
-  XCircle
 } from 'lucide-react';
 
 // Define types locally to avoid import issues

@@ -10,20 +10,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import {
   Video,
   Users,
-  Clock,
   Calendar,
   MessageSquare,
-  Play,
-  Pause,
   Square,
   Mic,
-  MicOff,
   Camera,
-  CameraOff,
   Share,
   Settings,
   MoreHorizontal,
-  AlertCircle
 } from 'lucide-react';
 
 // Define types locally to avoid import issues
@@ -62,7 +56,7 @@ interface LiveSessionType {
 export const LiveSession = () => {
   const [sessions, setSessions] = useState<LiveSessionType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [currentSession, setCurrentSession] = useState<LiveSessionType | null>(null);
   const [isInSession, setIsInSession] = useState(false);

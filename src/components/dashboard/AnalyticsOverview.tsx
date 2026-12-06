@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Progress } from '@/components/ui/progress';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, AreaChart, Area } from 'recharts';
 
 export const AnalyticsOverview = () => {
   const skillTrendData = [
@@ -94,7 +94,7 @@ export const AnalyticsOverview = () => {
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
-              {marketData.map((item, index) => (
+              {marketData.map((item) => (
                 <div key={item.name} className="space-y-2">
                   <div className="flex justify-between items-center">
                     <span className="text-sm font-medium">{item.name}</span>
@@ -131,7 +131,7 @@ export const AnalyticsOverview = () => {
                 { label: 'Job Openings', value: '2.3K', description: 'in your area' },
                 { label: 'Skill Gap', value: '3', description: 'skills to learn' },
                 { label: 'Market Score', value: '87%', description: 'above average' },
-              ].map((insight, index) => (
+              ].map((insight) => (
                 <div key={insight.label} className="flex items-center justify-between p-3 rounded-lg bg-glass/20">
                   <div>
                     <div className="font-semibold text-foreground">{insight.label}</div>
@@ -156,7 +156,7 @@ export const AnalyticsOverview = () => {
           { title: 'Update Skills', description: 'Add new skills to your profile', action: 'Update' },
           { title: 'View Matches', description: 'See job opportunities', action: 'View' },
           { title: 'Learning Path', description: 'Continue your learning journey', action: 'Continue' },
-        ].map((action, index) => (
+        ].map((action) => (
           <Card key={action.title} className="glass-card hover:bg-glass/30 transition-all duration-300 cursor-pointer">
             <CardContent className="p-6">
               <h3 className="font-semibold text-foreground mb-2">{action.title}</h3>

@@ -11,7 +11,6 @@ import {
   Star,
   BookOpen,
   Code,
-  Award,
   ThumbsUp,
   ThumbsDown,
   AlertCircle,

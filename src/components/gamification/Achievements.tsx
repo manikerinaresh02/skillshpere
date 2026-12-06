@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import {} from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import {
@@ -10,8 +10,6 @@ import {
   Target,
   TrendingUp,
   Award,
-  Calendar,
-  AlertCircle,
   BookOpen,
   Users,
   Zap,
@@ -61,7 +59,7 @@ export const Achievements = () => {
   const [achievements, setAchievements] = useState<Achievement[]>([]);
   const [userStats, setUserStats] = useState<UserStats | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [, setError] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'learning' | 'social' | 'skill' | 'streak' | 'milestone'>('all');
 
   useEffect(() => {

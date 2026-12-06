@@ -1,22 +1,16 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Button } from '@/components/ui/button';
+import {} from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   TrendingUp,
   Target,
-  Star,
-  BookOpen,
   Clock,
-  Calendar,
   BarChart3,
   PieChart,
-  Activity,
-  Users,
-  BookOpen as BookOpenIcon,
   AlertCircle
 } from 'lucide-react';
 import { LearningAnalytics as LearningAnalyticsType } from '../../types/phase3';
@@ -78,7 +72,6 @@ export const LearningAnalytics = () => {
   const [analytics, setAnalytics] = useState<LearningAnalyticsType | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [timeFrame, setTimeFrame] = useState('30');
-  const [selectedSkills, setSelectedSkills] = useState<string[]>([]);
 
   useEffect(() => {
     const fetchAnalytics = async () => {

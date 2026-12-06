@@ -4,10 +4,6 @@ import {
   SmartRecommendation,
   PredictionResult,
   CareerPrediction,
-  LearningStep,
-  LearningResource,
-  PerformanceMetric,
-  PredictionFactor,
 } from '../types/phase3';
 
 export const aiService = {
@@ -40,7 +36,7 @@ export const aiService = {
               {
                 id: 'res-1',
                 title: 'React Complete Guide',
-                type: 'course',
+                type: 'tutorial',
                 url: 'https://example.com/react-course',
                 duration: 15,
                 rating: 4.8,
@@ -62,7 +58,7 @@ export const aiService = {
               {
                 id: 'res-2',
                 title: 'E-commerce Project',
-                type: 'project',
+                type: 'exercise',
                 url: 'https://example.com/ecommerce-project',
                 duration: 25,
                 rating: 4.9,
