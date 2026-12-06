@@ -5,11 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Mic, MicOff, Camera, CameraOff, Share, MessageSquare, Settings, Video, Send } from 'lucide-react';
 
-interface ChatMessage {
-  id: number;
+export interface ChatMessage {
+  id: string;
   author: string;
   text: string;
   at: Date;
+  mine?: boolean;
 }
 
 const stopStream = (stream: MediaStream | null) => stream?.getTracks().forEach(track => track.stop());
@@ -22,19 +23,22 @@ const mediaErrorMessage = (err: unknown, device: string) => {
 };
 
 interface SessionMediaProps {
-  userName: string;
+  // The session chat is stored in Supabase by the parent and arrives live.
+  messages: ChatMessage[];
+  onSend: (text: string) => Promise<boolean>;
+  chatDisabledReason?: string | null;
 }
 
 // Local camera, microphone, screen sharing and chat for a live session.
 // Streams to other participants need a media server, which isn't connected,
 // so the video area is a preview that only the current user sees.
-export const SessionMedia = ({ userName }: SessionMediaProps) => {
+export const SessionMedia = ({ messages, onSend, chatDisabledReason }: SessionMediaProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [camera, setCamera] = useState<MediaStream | null>(null);
   const [microphone, setMicrophone] = useState<MediaStream | null>(null);
   const [screen, setScreen] = useState<MediaStream | null>(null);
   const [isChatOpen, setIsChatOpen] = useState(false);
-  const [messages, setMessages] = useState<ChatMessage[]>([]);
+  const [isSending, setIsSending] = useState(false);
   const [draft, setDraft] = useState('');
 
   // Keep the latest streams in a ref so they can be stopped on unmount.
@@ -99,12 +103,16 @@ export const SessionMedia = ({ userName }: SessionMediaProps) => {
     }
   };
 
-  const sendMessage = (e: React.FormEvent) => {
+  const sendMessage = async (e: React.FormEvent) => {
     e.preventDefault();
     const text = draft.trim();
-    if (!text) return;
-    setMessages(prev => [...prev, { id: Date.now(), author: userName, text, at: new Date() }]);
-    setDraft('');
+    if (!text || isSending) return;
+    setIsSending(true);
+    try {
+      if (await onSend(text)) setDraft('');
+    } finally {
+      setIsSending(false);
+    }
   };
 
   return (
@@ -182,25 +190,29 @@ export const SessionMedia = ({ userName }: SessionMediaProps) => {
               ) : (
                 messages.map(message => (
                   <div key={message.id} className="text-sm">
-                    <span className="font-semibold">{message.author}</span>{' '}
+                    <span className="font-semibold">{message.mine ? 'You' : message.author}</span>{' '}
                     <span className="text-xs text-muted-foreground">{message.at.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</span>
                     <p className="break-words">{message.text}</p>
                   </div>
                 ))
               )}
             </div>
-            <form onSubmit={sendMessage} className="flex gap-2">
-              <Input
-                placeholder="Type a message..."
-                value={draft}
-                onChange={(e) => setDraft(e.target.value)}
-                maxLength={500}
-                aria-label="Chat message"
-              />
-              <Button type="submit" size="sm" disabled={!draft.trim()} aria-label="Send message">
-                <Send className="w-4 h-4" />
-              </Button>
-            </form>
+            {chatDisabledReason ? (
+              <p className="text-sm text-muted-foreground">{chatDisabledReason}</p>
+            ) : (
+              <form onSubmit={sendMessage} className="flex gap-2">
+                <Input
+                  placeholder="Type a message..."
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  maxLength={1000}
+                  aria-label="Chat message"
+                />
+                <Button type="submit" size="sm" disabled={!draft.trim() || isSending} aria-label="Send message">
+                  <Send className="w-4 h-4" />
+                </Button>
+              </form>
+            )}
           </CardContent>
         </Card>
       )}

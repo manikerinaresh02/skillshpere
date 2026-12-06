@@ -60,7 +60,10 @@ changes, do the following once in your Supabase project:
    They add the `contact_messages` table, the profile `bio` and `preferences` columns, the
    `avatars` storage bucket, a safer sign-up trigger, and the tables behind the dashboard
    (job-market cache, learning-resource catalog, learning path, activity log, assessment
-   results and recommendation feedback).
+   results and recommendation feedback), plus study groups, group chat and files, live
+   sessions with chat, and achievements. The last migration also turns on **Realtime** for
+   these tables, so chat messages, new groups, sessions and profile edits appear for
+   everyone without reloading.
 2. **Allow the redirect URLs** under Authentication → URL Configuration. Set the Site URL to
    your deployed address and add `<your-site>/dashboard`, `<your-site>/reset-password` and
    `<your-site>/profile` (plus `http://localhost:8080/...` for local development).
@@ -112,6 +115,24 @@ These use only your own Supabase data, so they need no extra setup:
 - **Learning path** lists the resources a user has started, with progress and logged time.
 - **Skill assessments** are scored from the answers given and saved to `skill_assessment_results`.
 - **Learning analytics** are computed from the activity log, assessment results and completed items.
+
+### Study groups, live sessions and achievements (Realtime)
+
+- **Study groups** (`study_groups`, `study_group_members`, `study_group_messages`): anyone
+  signed in can browse and join (up to the group's size limit); only members read and post
+  messages. Shared files go to the private `group-files` storage bucket and open through
+  short-lived signed links. Joins and leaves post a note in the chat.
+- **Live sessions** (`live_sessions`, `live_session_participants`, `live_session_messages`):
+  hosts schedule, start, end or cancel; others register or join while live. The chat is
+  open to participants while the session is live. "In the room now" uses Realtime presence.
+  Video and screen sharing are a local preview: sending them to others would need a media
+  server (for example LiveKit or Daily), which isn't set up.
+- **Achievements** are worked out from your own activity (learning time, completed items,
+  streaks, assessment scores, groups, sessions, messages); the first time one is reached it
+  is saved in `user_achievements` with the date.
+
+If Realtime is off for your project, everything still works but updates appear on the next
+load. Check Database → Publications → `supabase_realtime` includes the tables above.
 
 ### Contact form
 

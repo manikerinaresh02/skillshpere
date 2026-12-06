@@ -9,6 +9,7 @@ type AuthCallback = (event: string, session: unknown) => void;
 const listeners = new Set<AuthCallback>();
 
 const tables = new Map<string, unknown[]>();
+let insertCount = 0;
 let currentSession: unknown = null;
 
 export interface RecordedWrite {
@@ -27,6 +28,75 @@ export const resetMockData = () => {
   tables.clear();
   writes.length = 0;
   currentSession = null;
+  channels.clear();
+  presence.clear();
+};
+
+// Realtime: channels record their listeners; tests push events with
+// emitChange() and set who is online with setPresence().
+type Listener = { type: string; filter: Record<string, string>; callback: (payload: unknown) => void };
+interface MockChannel {
+  name: string;
+  listeners: Listener[];
+  on: jest.Mock;
+  subscribe: jest.Mock;
+  track: jest.Mock;
+  presenceState: () => Record<string, unknown[]>;
+}
+const channels = new Map<string, MockChannel>();
+const presence = new Map<string, string[]>();
+
+const makeChannel = (name: string): MockChannel => {
+  const channel: MockChannel = {
+    name,
+    listeners: [],
+    on: jest.fn((type: string, filter: Record<string, string>, callback: (payload: unknown) => void) => {
+      channel.listeners.push({ type, filter, callback });
+      return channel;
+    }),
+    subscribe: jest.fn((callback?: (status: string) => void) => {
+      setTimeout(() => callback?.('SUBSCRIBED'), 0);
+      return channel;
+    }),
+    track: jest.fn(async () => 'ok'),
+    presenceState: () => Object.fromEntries((presence.get(name) ?? []).map(id => [id, [{ userId: id }]])),
+  };
+  channels.set(name, channel);
+  return channel;
+};
+
+export const activeChannels = () => [...channels.keys()];
+
+const matchesFilter = (filter: string | undefined, row: Record<string, unknown> | undefined) => {
+  if (!filter) return true;
+  const [column, rest] = filter.split('=');
+  const value = rest?.replace(/^eq\./, '');
+  return String(row?.[column]) === value;
+};
+
+// Delivers a database change to every channel listening for it.
+export const emitChange = (
+  table: string,
+  eventType: 'INSERT' | 'UPDATE' | 'DELETE',
+  record: Record<string, unknown>,
+  old: Record<string, unknown> = {},
+) => {
+  for (const channel of channels.values()) {
+    for (const listener of channel.listeners) {
+      if (listener.type !== 'postgres_changes') continue;
+      const { table: t, event, filter } = listener.filter;
+      if (t !== table || (event !== '*' && event !== eventType)) continue;
+      if (!matchesFilter(filter, eventType === 'DELETE' ? old : record)) continue;
+      listener.callback({ schema: 'public', table, eventType, new: eventType === 'DELETE' ? {} : record, old });
+    }
+  }
+};
+
+export const setPresence = (room: string, userIds: string[]) => {
+  const name = `presence:${room}`;
+  presence.set(name, userIds);
+  const channel = channels.get(name);
+  channel?.listeners.filter(l => l.type === 'presence').forEach(l => l.callback({}));
 };
 
 // Makes the next AuthProvider start signed in, with a profile row.
@@ -86,6 +156,12 @@ const query = (table: string) => {
   };
   const result = () => (write ? { data: null, error: null } : { data: tables.get(table) ?? [], error: null });
   const first = () => {
+    // An insert of one row returns that row, with generated columns filled in.
+    if (write?.method === 'insert' && write.payload && typeof write.payload === 'object' && !Array.isArray(write.payload)) {
+      const row = { id: `${table}-${++insertCount}`, created_at: new Date().toISOString(), ...(write.payload as object) };
+      tables.set(table, [...(tables.get(table) ?? []), row]);
+      return { data: row, error: null };
+    }
     applyWrite();
     return { data: (tables.get(table) ?? [])[0] ?? null, error: null };
   };
@@ -126,7 +202,14 @@ export const supabase = {
   storage: {
     from: jest.fn(() => ({
       upload: jest.fn(async () => ({ data: {}, error: null })),
+      remove: jest.fn(async () => ({ data: [], error: null })),
       getPublicUrl: jest.fn(() => ({ data: { publicUrl: '' } })),
+      createSignedUrl: jest.fn(async (path: string) => ({ data: { signedUrl: `https://files.example/${path}` }, error: null })),
     })),
   },
+  channel: jest.fn((name: string) => makeChannel(name)),
+  removeChannel: jest.fn(async (channel: MockChannel) => {
+    channels.delete(channel.name);
+    return 'ok';
+  }),
 };

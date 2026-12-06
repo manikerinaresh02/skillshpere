@@ -1,5 +1,6 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { subscribeToChanges } from '@/hooks/use-realtime';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { User, LoginCredentials, RegisterData, ProfileUpdate, UserPreferences, DEFAULT_PREFERENCES } from '@/types';
@@ -296,6 +297,20 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
       setIsSubmitting(false);
     }
   }, [fail]);
+
+  // Profile edits made in another tab or on another device appear here too.
+  const sessionUser = session?.user ?? null;
+  useEffect(() => {
+    if (!sessionUser) return;
+    return subscribeToChanges(
+      `profile:${sessionUser.id}`,
+      [{ table: 'profiles', event: 'UPDATE', filter: `id=eq.${sessionUser.id}` }],
+      payload => {
+        const profile = payload.new as Database['public']['Tables']['profiles']['Row'];
+        setUser(current => (current && current.id === profile.id ? buildUser(sessionUser, profile) : current));
+      },
+    );
+  }, [sessionUser]);
 
   const updateProfile = useCallback(async (changes: ProfileUpdate) => {
     if (!session?.user) throw new Error('You need to be signed in to update your profile.');

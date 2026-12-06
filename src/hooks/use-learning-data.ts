@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
+import { useLiveRefresh } from '@/hooks/use-realtime';
 import {
   fetchActivity,
   fetchAssessmentResults,
@@ -62,6 +63,19 @@ export const useLearningData = () => {
   }, [userId, reloadToken, isInitializing]);
 
   const reload = useCallback(() => setReloadToken(token => token + 1), []);
+
+  // Changes made in another tab or on another device show up here too.
+  useLiveRefresh(
+    userId ? `learning:${userId}` : null,
+    userId
+      ? [
+          { table: 'user_learning_items', filter: `user_id=eq.${userId}` },
+          { table: 'learning_activity', filter: `user_id=eq.${userId}` },
+          { table: 'skill_assessment_results', filter: `user_id=eq.${userId}` },
+        ]
+      : [],
+    reload,
+  );
 
   return { ...data, userId, isLoading, error, reload, setData };
 };

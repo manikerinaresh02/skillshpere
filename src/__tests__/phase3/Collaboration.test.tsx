@@ -1,10 +1,11 @@
-import { screen, fireEvent, within } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { StudyGroup } from '../../components/collaboration/StudyGroup';
 import { LiveSession } from '../../components/collaboration/LiveSession';
+import { supabase } from '@/integrations/supabase/client';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { emitChange, resetMockData, setPresence, setTableRows, signInTestUser, writes } from '../../test/supabaseMock';
 
-// Both components render built-in sample data rather than calling the
-// collaboration service, so these tests drive the real components.
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 
 // Radix Select relies on browser APIs that jsdom does not implement.
 beforeAll(() => {
@@ -13,18 +14,31 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
 });
 
+const profile = (id: string, first: string, last: string, extra: Record<string, unknown> = {}) => ({
+  id, first_name: first, last_name: last, username: null, avatar: null, job_title: null, interests: null, ...extra,
+});
+
 beforeEach(() => {
-  jest.spyOn(console, 'log').mockImplementation(() => {});
+  jest.clearAllMocks();
+  resetMockData();
+  signInTestUser({ interests: 'React' });
+  // The signed-in user's profile must stay first: AuthContext reads the first row.
+  setTableRows('profiles', [
+    { ...profile('user-1', 'Ada', 'Lovelace'), preferences: {}, created_at: '2026-01-01T00:00:00Z', updated_at: '2026-01-01T00:00:00Z' },
+    profile('user-2', 'Grace', 'Hopper', { job_title: 'Engineer', interests: 'Python,SQL' }),
+    profile('user-3', 'Alan', 'Turing'),
+  ]);
+  jest.spyOn(window, 'confirm').mockReturnValue(true);
 });
 
 afterEach(() => {
   jest.restoreAllMocks();
 });
 
-const groupCard = (name: string) => {
-  const card = screen.getByRole('heading', { name }).closest('.glass-card');
-  if (!card) throw new Error(`No card for "${name}"`);
-  return within(card as HTMLElement);
+const card = (testId: string, title: string) => {
+  const element = screen.getAllByTestId(testId).find(c => within(c).queryByRole('heading', { name: title }));
+  if (!element) throw new Error(`No card "${title}"`);
+  return within(element);
 };
 
 const chooseOption = async (trigger: HTMLElement, option: string) => {
@@ -33,165 +47,316 @@ const chooseOption = async (trigger: HTMLElement, option: string) => {
   fireEvent.click(await screen.findByRole('option', { name: option }));
 };
 
-describe('StudyGroup Component', () => {
-  it('renders the study groups list', async () => {
-    renderWithProviders(<StudyGroup />);
+describe('StudyGroup', () => {
+  const groups = [
+    {
+      id: 'g1', name: 'React Club', description: 'Learning React together every week.', category: 'Frontend Development',
+      max_members: 3, tags: ['react'], meeting_schedule: 'Tuesdays at 7 PM', next_meeting: null, creator_id: 'user-2',
+      created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
+    },
+    {
+      id: 'g2', name: 'Data Crew', description: 'Pandas, SQL and statistics practice.', category: 'Data Science',
+      max_members: 10, tags: ['python', 'sql'], meeting_schedule: null, next_meeting: null, creator_id: 'user-3',
+      created_at: '2026-11-20T00:00:00Z', updated_at: '2026-11-20T00:00:00Z',
+    },
+  ];
+  const members = [
+    { group_id: 'g1', user_id: 'user-2', role: 'admin', joined_at: '2026-12-01T00:00:00Z' },
+    { group_id: 'g2', user_id: 'user-3', role: 'admin', joined_at: '2026-11-20T00:00:00Z' },
+    { group_id: 'g2', user_id: 'user-1', role: 'member', joined_at: '2026-11-21T00:00:00Z' },
+  ];
 
-    expect(await screen.findByText('Study Groups')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'React Study Group' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Python Data Science' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Cloud Computing Basics' })).toBeInTheDocument();
-
-    const react = groupCard('React Study Group');
-    expect(react.getByText('4/10')).toBeInTheDocument();
-    expect(react.getByText('+1 more')).toBeInTheDocument();
-    expect(react.getByText('Created by John Doe')).toBeInTheDocument();
+  beforeEach(() => {
+    setTableRows('study_groups', groups);
+    setTableRows('study_group_members', members);
   });
 
-  it('shows and hides the create group form', async () => {
+  it('lists groups from Supabase with their members', async () => {
     renderWithProviders(<StudyGroup />);
-    await screen.findByText('Study Groups');
+    expect(await screen.findByRole('heading', { name: 'React Club' })).toBeInTheDocument();
+    const react = card('group-card', 'React Club');
+    expect(react.getByText('1/3 members')).toBeInTheDocument();
+    expect(react.getByText('Tuesdays at 7 PM')).toBeInTheDocument();
+    expect(react.getByRole('button', { name: 'Join Group' })).toBeEnabled();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
-    expect(screen.getByText('Create New Study Group')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Enter group name')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Describe your group')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
-    expect(screen.queryByText('Create New Study Group')).not.toBeInTheDocument();
+    const data = card('group-card', 'Data Crew');
+    expect(data.getByText('2/10 members')).toBeInTheDocument();
+    expect(data.getByRole('button', { name: /Open Chat/ })).toBeInTheDocument();
+    expect(data.getByRole('button', { name: /Leave/ })).toBeInTheDocument();
   });
 
-  it('requires all fields before creating a group', async () => {
+  it('filters by search and by my groups', async () => {
     renderWithProviders(<StudyGroup />);
-    await screen.findByText('Study Groups');
+    await screen.findByRole('heading', { name: 'React Club' });
+    fireEvent.change(screen.getByLabelText('Search groups'), { target: { value: 'sql' } });
+    expect(screen.queryByRole('heading', { name: 'React Club' })).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Data Crew' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
-    fireEvent.change(screen.getByPlaceholderText('Enter group name'), { target: { value: 'TypeScript Club' } });
+    fireEvent.change(screen.getByLabelText('Search groups'), { target: { value: '' } });
+    fireEvent.click(screen.getByRole('switch', { name: 'Only my groups' }));
+    expect(screen.getAllByTestId('group-card')).toHaveLength(1);
 
-    const submit = screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!;
-    fireEvent.click(submit);
-
-    expect(screen.getByText('Please fill in all required fields.')).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'TypeScript Club' })).not.toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Search groups'), { target: { value: 'kotlin' } });
+    expect(screen.getByText('No groups match your filters')).toBeInTheDocument();
   });
 
-  it('creates a new study group', async () => {
+  it('validates and creates a group', async () => {
+    const { toast } = jest.requireMock('sonner');
     renderWithProviders(<StudyGroup />);
-    await screen.findByText('Study Groups');
-
+    await screen.findByRole('heading', { name: 'React Club' });
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
-    fireEvent.change(screen.getByPlaceholderText('Enter group name'), { target: { value: 'TypeScript Club' } });
-    fireEvent.change(screen.getByPlaceholderText('Describe your group'), {
-      target: { value: 'Weekly sessions on advanced TypeScript.' },
+
+    fireEvent.change(screen.getByLabelText('Group name *'), { target: { value: 'Go' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!);
+    expect(screen.getByRole('alert')).toHaveTextContent('at least 3 characters');
+    expect(writes).toHaveLength(0);
+
+    fireEvent.change(screen.getByLabelText('Group name *'), { target: { value: 'Go Gophers' } });
+    fireEvent.change(screen.getByLabelText('Description *'), { target: { value: 'Learning Go from the tour onwards.' } });
+    await chooseOption(screen.getByRole('combobox', { name: 'Category' }), 'Backend Development');
+    fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'Go, backend, go' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!);
+
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'study_groups',
+      method: 'insert',
+      payload: expect.objectContaining({
+        name: 'Go Gophers', category: 'Backend Development', max_members: 10, tags: ['go', 'backend'], creator_id: 'user-1',
+      }),
+    })));
+    expect(toast.success).toHaveBeenCalledWith('Created "Go Gophers". You\'re its admin.');
+  });
+
+  it('joins a group', async () => {
+    renderWithProviders(<StudyGroup />);
+    await screen.findByRole('heading', { name: 'React Club' });
+    fireEvent.click(card('group-card', 'React Club').getByRole('button', { name: 'Join Group' }));
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'study_group_members', method: 'insert', payload: { group_id: 'g1', user_id: 'user-1' },
+    })));
+  });
+
+  it('leaves a group after confirming', async () => {
+    renderWithProviders(<StudyGroup />);
+    await screen.findByRole('heading', { name: 'Data Crew' });
+    fireEvent.click(card('group-card', 'Data Crew').getByRole('button', { name: /Leave/ }));
+    expect(window.confirm).toHaveBeenCalledWith('Leave Data Crew?');
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'study_group_members', method: 'delete', filters: [['group_id', 'g2'], ['user_id', 'user-1']],
+    })));
+  });
+
+  it('shows groups created by other people as they happen', async () => {
+    renderWithProviders(<StudyGroup />);
+    await screen.findByRole('heading', { name: 'React Club' });
+    const created = { ...groups[1], id: 'g3', name: 'Kotlin Corner', category: 'Mobile Development', created_at: '2026-12-06T00:00:00Z' };
+    setTableRows('study_groups', [created, ...groups]);
+    act(() => emitChange('study_groups', 'INSERT', created));
+    expect(await screen.findByRole('heading', { name: 'Kotlin Corner' })).toBeInTheDocument();
+  });
+
+  describe('group chat', () => {
+    beforeEach(() => {
+      setTableRows('study_group_messages', [
+        { id: 'm1', group_id: 'g2', user_id: null, kind: 'system', body: 'Welcome to Data Crew!', file_path: null, file_name: null, file_type: null, file_size: null, created_at: '2026-11-20T00:00:00Z' },
+        { id: 'm2', group_id: 'g2', user_id: 'user-3', kind: 'text', body: 'Has anyone tried window functions?', file_path: null, file_name: null, file_type: null, file_size: null, created_at: '2026-11-22T00:00:00Z' },
+        { id: 'm3', group_id: 'g2', user_id: 'user-3', kind: 'file', body: 'Shared notes.pdf', file_path: 'g2/user-3/1-notes.pdf', file_name: 'notes.pdf', file_type: 'application/pdf', file_size: 2048, created_at: '2026-11-23T00:00:00Z' },
+      ]);
     });
-    const categoryTrigger = screen.getByText('Select category').closest('button') as HTMLElement;
-    await chooseOption(categoryTrigger, 'Frontend Development');
 
-    const submit = screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!;
-    fireEvent.click(submit);
+    const openChat = async () => {
+      renderWithProviders(<StudyGroup />);
+      await screen.findByRole('heading', { name: 'Data Crew' });
+      fireEvent.click(card('group-card', 'Data Crew').getByRole('button', { name: /Open Chat/ }));
+      const dialog = await screen.findByRole('dialog');
+      await within(dialog).findByText('Has anyone tried window functions?');
+      return within(dialog);
+    };
 
-    expect(screen.queryByText('Create New Study Group')).not.toBeInTheDocument();
-    const created = groupCard('TypeScript Club');
-    expect(created.getByText('1/10')).toBeInTheDocument();
-    expect(created.getByText('Member')).toBeInTheDocument();
-    expect(created.getByText('Created by You')).toBeInTheDocument();
-  });
+    it('loads the history with names and files', async () => {
+      const dialog = await openChat();
+      expect(dialog.getByText('Welcome to Data Crew!')).toBeInTheDocument();
+      expect(dialog.getAllByText(/Alan Turing/).length).toBeGreaterThan(0);
+      expect(dialog.getByRole('button', { name: /notes\.pdf/ })).toBeInTheDocument();
+      expect(dialog.getByText('(2.0 KB)')).toBeInTheDocument();
+    });
 
-  it('filters groups by search term and shows an empty state', async () => {
-    renderWithProviders(<StudyGroup />);
-    await screen.findByText('Study Groups');
+    it('sends a message and receives others live', async () => {
+      const dialog = await openChat();
+      fireEvent.change(dialog.getByLabelText('Message'), { target: { value: 'Yes, they are great' } });
+      fireEvent.click(dialog.getByRole('button', { name: 'Send message' }));
+      await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+        table: 'study_group_messages', method: 'insert',
+        payload: expect.objectContaining({ group_id: 'g2', user_id: 'user-1', kind: 'text', body: 'Yes, they are great' }),
+      })));
+      expect(await dialog.findByText('Yes, they are great')).toBeInTheDocument();
+      expect(dialog.getByLabelText('Message')).toHaveValue('');
 
-    const search = screen.getByPlaceholderText('Search groups...');
-    fireEvent.change(search, { target: { value: 'python' } });
-    expect(screen.getByRole('heading', { name: 'Python Data Science' })).toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'React Study Group' })).not.toBeInTheDocument();
-    expect(screen.queryByRole('heading', { name: 'Cloud Computing Basics' })).not.toBeInTheDocument();
+      act(() => emitChange('study_group_messages', 'INSERT', {
+        id: 'm9', group_id: 'g2', user_id: 'user-3', kind: 'text', body: 'Same here!', file_path: null, file_name: null,
+        file_type: null, file_size: null, created_at: new Date().toISOString(),
+      }));
+      expect(await dialog.findByText('Same here!')).toBeInTheDocument();
 
-    // Tags are searched too.
-    fireEvent.change(search, { target: { value: 'aws' } });
-    expect(screen.getByRole('heading', { name: 'Cloud Computing Basics' })).toBeInTheDocument();
+      // Messages for another group don't show up.
+      act(() => emitChange('study_group_messages', 'INSERT', {
+        id: 'm10', group_id: 'g1', user_id: 'user-2', kind: 'text', body: 'Other group', file_path: null, file_name: null,
+        file_type: null, file_size: null, created_at: new Date().toISOString(),
+      }));
+      expect(dialog.queryByText('Other group')).not.toBeInTheDocument();
+    });
 
-    fireEvent.change(search, { target: { value: 'no-such-group' } });
-    expect(screen.getByText('No groups found')).toBeInTheDocument();
-  });
+    it('shows who is online', async () => {
+      const dialog = await openChat();
+      act(() => setPresence('group:g2', ['user-1', 'user-3']));
+      expect(await dialog.findByText('2 members · 2 online now')).toBeInTheDocument();
+      fireEvent.mouseDown(dialog.getByRole('tab', { name: 'Members' }));
+      fireEvent.click(dialog.getByRole('tab', { name: 'Members' }));
+      const members = await dialog.findAllByTestId('group-member');
+      expect(members).toHaveLength(2);
+      expect(within(members[0]).getByText('Alan Turing')).toBeInTheDocument();
+      expect(within(members[0]).getByLabelText('Online')).toBeInTheDocument();
+    });
 
-  it('joins a study group', async () => {
-    renderWithProviders(<StudyGroup />);
-    await screen.findByText('Study Groups');
-
-    const react = groupCard('React Study Group');
-    fireEvent.click(react.getByRole('button', { name: 'Join Group' }));
-
-    expect(react.getByText('5/10')).toBeInTheDocument();
-    expect(react.getByText('Member')).toBeInTheDocument();
-    expect(react.queryByRole('button', { name: 'Join Group' })).not.toBeInTheDocument();
+    it('uploads attachments to storage before posting them', async () => {
+      const dialog = await openChat();
+      const file = new File(['hello'], 'my notes.txt', { type: 'text/plain' });
+      fireEvent.change(dialog.getByLabelText('Attach a file'), { target: { files: [file] } });
+      expect(dialog.getByText(/my notes\.txt/)).toBeInTheDocument();
+      fireEvent.click(dialog.getByRole('button', { name: 'Send message' }));
+      await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+        table: 'study_group_messages',
+        payload: expect.objectContaining({ kind: 'file', file_name: 'my notes.txt', file_size: 5, body: 'Shared my notes.txt' }),
+      })));
+      expect(supabase.storage.from).toHaveBeenCalledWith('group-files');
+      const saved = writes.find(w => w.table === 'study_group_messages')!.payload as { file_path: string };
+      expect(saved.file_path).toMatch(/^g2\/user-1\/\d+-my_notes\.txt$/);
+    });
   });
 });
 
-describe('LiveSession Component', () => {
-  it('renders the list of sessions', async () => {
-    renderWithProviders(<LiveSession />);
+describe('LiveSession', () => {
+  const minutes = (n: number) => new Date(Date.now() + n * 60_000).toISOString();
+  const session = (overrides: Record<string, unknown>) => ({
+    id: 's', title: 'Session', topic: 'Topic of the session', session_type: 'workshop', host_id: 'user-2',
+    start_time: minutes(60), duration_minutes: 60, max_participants: 10, status: 'scheduled', tags: [],
+    started_at: null, ended_at: null, created_at: minutes(-1000), ...overrides,
+  });
+  const sessions = [
+    session({ id: 's1', title: 'Hooks Live', session_type: 'coding', start_time: minutes(-10), status: 'live', started_at: minutes(-10) }),
+    session({ id: 's2', title: 'My Workshop', host_id: 'user-1', start_time: minutes(120) }),
+    session({ id: 's3', title: 'SQL Office Hours', session_type: 'discussion', start_time: minutes(240) }),
+    session({ id: 's4', title: 'Old Review', session_type: 'review', start_time: minutes(-3000), status: 'ended', ended_at: minutes(-2900) }),
+  ];
+  const participants = [
+    { session_id: 's1', user_id: 'user-2', role: 'host', joined_at: minutes(-100) },
+    { session_id: 's2', user_id: 'user-1', role: 'host', joined_at: minutes(-100) },
+    { session_id: 's3', user_id: 'user-2', role: 'host', joined_at: minutes(-100) },
+    { session_id: 's4', user_id: 'user-2', role: 'host', joined_at: minutes(-4000) },
+  ];
 
-    expect(await screen.findByText('Live Sessions')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'React Hooks Deep Dive' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'JavaScript Best Practices' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Live Coding: Building a Todo App' })).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: 'Join Session' })).toHaveLength(2);
+  beforeEach(() => {
+    setTableRows('live_sessions', sessions);
+    setTableRows('live_session_participants', participants);
   });
 
-  it('lets people join a session that is already live', async () => {
+  it('lists upcoming and recent sessions with their status', async () => {
     renderWithProviders(<LiveSession />);
-    await screen.findByText('Live Sessions');
+    await screen.findByRole('heading', { name: 'Hooks Live' });
+    expect(card('session-card', 'Hooks Live').getByText('Live now')).toBeInTheDocument();
+    expect(card('session-card', 'Hooks Live').getByText('Grace Hopper')).toBeInTheDocument();
+    expect(card('session-card', 'Hooks Live').getByRole('button', { name: 'Join Live' })).toBeInTheDocument();
+    expect(card('session-card', 'My Workshop').getByText('You')).toBeInTheDocument();
+    expect(card('session-card', 'My Workshop').getByRole('button', { name: /Start Session/ })).toBeInTheDocument();
+    expect(card('session-card', 'SQL Office Hours').getByRole('button', { name: 'Register' })).toBeInTheDocument();
 
-    const liveButton = screen.getByRole('button', { name: 'Join Live' });
-    expect(liveButton).toBeEnabled();
-    fireEvent.click(liveButton);
-    expect(screen.getByText('Live Session in Progress')).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Live Coding: Building a Todo App' })).toBeInTheDocument();
+    const recent = within(screen.getByRole('region', { name: 'Recent sessions' }));
+    expect(recent.getByRole('heading', { name: 'Old Review' })).toBeInTheDocument();
+    expect(recent.getByText('Ended')).toBeInTheDocument();
   });
 
-  it('toggles the in-session chat and sends a message', async () => {
+  it('registers for a scheduled session', async () => {
     renderWithProviders(<LiveSession />);
-    await screen.findByText('Live Sessions');
-    fireEvent.click(screen.getAllByRole('button', { name: 'Join Session' })[0]);
-
-    fireEvent.click(screen.getByRole('button', { name: 'Chat' }));
-    expect(screen.getByText('No messages yet. Say hello!')).toBeInTheDocument();
-
-    fireEvent.change(screen.getByLabelText('Chat message'), { target: { value: 'Hi everyone' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
-    expect(screen.getByText('Hi everyone')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Chat (1)' })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'SQL Office Hours' });
+    fireEvent.click(card('session-card', 'SQL Office Hours').getByRole('button', { name: 'Register' }));
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'live_session_participants', method: 'insert', payload: { session_id: 's3', user_id: 'user-1' },
+    })));
   });
 
-  it('joins a session and ends it', async () => {
+  it('lets the host start their session', async () => {
     renderWithProviders(<LiveSession />);
-    await screen.findByText('Live Sessions');
-
-    fireEvent.click(screen.getAllByRole('button', { name: 'Join Session' })[0]);
-    expect(screen.getByText('Live Session in Progress')).toBeInTheDocument();
-    expect(screen.getByText('LIVE')).toBeInTheDocument();
-
-    fireEvent.click(screen.getByRole('button', { name: 'End Session' }));
-    expect(screen.queryByText('Live Session in Progress')).not.toBeInTheDocument();
-    // Ending a session removes it from the list.
-    expect(screen.queryByRole('heading', { name: 'React Hooks Deep Dive' })).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'JavaScript Best Practices' })).toBeInTheDocument();
+    await screen.findByRole('heading', { name: 'My Workshop' });
+    fireEvent.click(card('session-card', 'My Workshop').getByRole('button', { name: /Start Session/ }));
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'live_sessions', method: 'update', payload: { status: 'live' }, filters: [['id', 's2']],
+    })));
   });
 
-  it('creates a new session', async () => {
+  it('validates and creates a session', async () => {
     renderWithProviders(<LiveSession />);
-    await screen.findByText('Live Sessions');
+    await screen.findByRole('heading', { name: 'Hooks Live' });
+    fireEvent.click(screen.getByRole('button', { name: /Create Session/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).at(-1)!);
+    expect(screen.getByRole('alert')).toHaveTextContent('at least 3 characters');
 
-    fireEvent.click(screen.getByRole('button', { name: 'Create Session' }));
-    fireEvent.change(screen.getByPlaceholderText('Enter session title'), { target: { value: 'Testing Workshop' } });
-    fireEvent.change(screen.getByPlaceholderText('Describe the session topic'), {
-      target: { value: 'Writing reliable tests' },
+    fireEvent.change(screen.getByLabelText('Session title'), { target: { value: 'Testing Library 101' } });
+    fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Queries, events and async utilities' } });
+    fireEvent.change(screen.getByLabelText('Duration (minutes)'), { target: { value: '45' } });
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).at(-1)!);
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'live_sessions', method: 'insert',
+      payload: expect.objectContaining({ title: 'Testing Library 101', duration_minutes: 45, max_participants: 20, session_type: 'workshop', host_id: 'user-1' }),
+    })));
+  });
+
+  describe('in a live session', () => {
+    beforeEach(() => {
+      setTableRows('live_session_messages', [
+        { id: 'c1', session_id: 's1', user_id: 'user-2', body: 'Welcome everyone!', created_at: minutes(-5) },
+      ]);
     });
-    fireEvent.click(screen.getAllByRole('button', { name: /create session/i }).at(-1)!);
 
-    expect(screen.queryByPlaceholderText('Enter session title')).not.toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'Testing Workshop' })).toBeInTheDocument();
-    expect(screen.getByText('Writing reliable tests')).toBeInTheDocument();
+    const joinLive = async () => {
+      renderWithProviders(<LiveSession />);
+      await screen.findByRole('heading', { name: 'Hooks Live' });
+      // The mock doesn't run triggers, so add the participant row ourselves.
+      setTableRows('live_session_participants', [...participants, { session_id: 's1', user_id: 'user-1', role: 'participant', joined_at: minutes(0) }]);
+      fireEvent.click(card('session-card', 'Hooks Live').getByRole('button', { name: 'Join Live' }));
+      await screen.findByText('All sessions');
+      fireEvent.click(screen.getByRole('button', { name: /^Chat/ }));
+      await screen.findByText('Welcome everyone!');
+    };
+
+    it('joins, chats and sees messages from others live', async () => {
+      await joinLive();
+      expect(writes).toContainEqual(expect.objectContaining({
+        table: 'live_session_participants', method: 'insert', payload: { session_id: 's1', user_id: 'user-1' },
+      }));
+      expect(screen.getAllByTestId('session-participant')).toHaveLength(2);
+
+      fireEvent.change(screen.getByLabelText('Chat message'), { target: { value: 'Hi from Ada' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Send message' }));
+      await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+        table: 'live_session_messages', method: 'insert', payload: { session_id: 's1', user_id: 'user-1', body: 'Hi from Ada' },
+      })));
+      expect(await screen.findByText('Hi from Ada')).toBeInTheDocument();
+
+      act(() => emitChange('live_session_messages', 'INSERT', { id: 'c9', session_id: 's1', user_id: 'user-2', body: 'Great question', created_at: minutes(0) }));
+      expect(await screen.findByText('Great question')).toBeInTheDocument();
+
+      act(() => setPresence('session:s1', ['user-1', 'user-2']));
+      expect(await screen.findByText('2 in the room now')).toBeInTheDocument();
+    });
+
+    it('returns to the list when the host ends the session', async () => {
+      const { toast } = jest.requireMock('sonner');
+      await joinLive();
+      const ended = { ...sessions[0], status: 'ended', ended_at: minutes(0) };
+      setTableRows('live_sessions', [ended, ...sessions.slice(1)]);
+      act(() => emitChange('live_sessions', 'UPDATE', ended));
+      await waitFor(() => expect(toast.info).toHaveBeenCalledWith('The host ended "Hooks Live".'));
+      expect(screen.queryByText('All sessions')).not.toBeInTheDocument();
+    });
   });
 });

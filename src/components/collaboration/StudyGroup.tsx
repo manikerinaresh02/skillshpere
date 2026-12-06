@@ -1,937 +1,614 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { toast } from 'sonner';
+import { formatDistanceToNow } from 'date-fns';
+import { useAuth } from '@/contexts/AuthContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Users, Calendar, MessageSquare, BookOpen, Plus, Search, MoreHorizontal, AlertCircle, Send, X, CheckCircle, Paperclip, File, Image, Video, Crown, Clock, MapPin } from 'lucide-react';
+import {
+  AlertCircle, Calendar, Clock, File as FileIcon, Image as ImageIcon, LogOut, MessageSquare, Paperclip, Plus,
+  RefreshCw, Search, Send, Trash2, Users, Video as VideoIcon, X,
+} from 'lucide-react';
+import {
+  GROUP_CATEGORIES, MAX_FILE_BYTES, createStudyGroup, deleteStudyGroup, fetchGroupMessages, fetchStudyGroups,
+  groupFileUrl, joinStudyGroup, leaveStudyGroup, parseTags, sendGroupMessage, toGroupMessage, validateStudyGroup,
+  type GroupCategory, type GroupMessage, type MemberProfile, type StudyGroup as StudyGroupType,
+} from '@/services/collaboration';
+import { useLiveRefresh, usePresence, subscribeToChanges } from '@/hooks/use-realtime';
 
-// Define types locally to avoid import issues
-interface GroupMember {
-  userId: string;
-  name: string;
-  avatar?: string;
-  role: 'admin' | 'moderator' | 'member';
-  joinedAt: string;
-  contributionScore: number;
-  lastActive: string;
-  bio?: string;
-  skills?: string[];
-  location?: string;
-  isCreator?: boolean;
-}
-interface StudyGroupType {
-  id: string;
-  name: string;
-  description: string;
-  category: string;
-  members: GroupMember[];
-  maxMembers: number;
-  createdAt: string;
-  isActive: boolean;
-  tags: string[];
-  creatorId: string;
-  meetingSchedule?: string;
-  nextMeeting?: string;
-  totalMessages: number;
-  totalFiles: number;
-}
-interface GroupMessage {
-  id: string;
-  userId: string;
-  userName: string;
-  message: string;
-  timestamp: string;
-  type: 'text' | 'system' | 'file';
-  fileAttachment?: {
-    name: string;
-    type: string;
-    size: number;
-    url?: string;
-  };
-}
+const initials = (name: string) => name.split(/\s+/).map(part => part[0]).join('').slice(0, 2).toUpperCase();
+
+const formatFileSize = (bytes: number) => {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+};
+
+const fileIcon = (type: string) => {
+  if (type.startsWith('image/')) return <ImageIcon className="w-4 h-4" />;
+  if (type.startsWith('video/')) return <VideoIcon className="w-4 h-4" />;
+  return <FileIcon className="w-4 h-4" />;
+};
+
+const MemberAvatar = ({ profile, className = 'w-8 h-8' }: { profile: MemberProfile; className?: string }) => (
+  <Avatar className={className}>
+    {profile.avatar && <AvatarImage src={profile.avatar} alt="" />}
+    <AvatarFallback className="text-xs">{initials(profile.name)}</AvatarFallback>
+  </Avatar>
+);
+
+const emptyForm = {
+  name: '',
+  description: '',
+  category: '' as GroupCategory | '',
+  maxMembers: '10',
+  tags: '',
+  meetingSchedule: '',
+  nextMeeting: '',
+};
+
 export const StudyGroup = () => {
+  const { user, isInitializing } = useAuth();
+  const userId = user?.id ?? null;
   const [groups, setGroups] = useState<StudyGroupType[]>([]);
-  const [filteredGroups, setFilteredGroups] = useState<StudyGroupType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedCategory, setSelectedCategory] = useState('all');
+  const [category, setCategory] = useState<'all' | GroupCategory>('all');
+  const [onlyMine, setOnlyMine] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
-  const [selectedGroup, setSelectedGroup] = useState<StudyGroupType | null>(null);
-  const [showGroupDetails, setShowGroupDetails] = useState(false);
-  const [newMessage, setNewMessage] = useState('');
-  const [groupMessages, setGroupMessages] = useState<Record<string, GroupMessage[]>>({});
-  const [selectedFile, setSelectedFile] = useState<File | null>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [newGroup, setNewGroup] = useState({
-    name: '',
-    description: '',
-    category: '',
-    maxMembers: 10,
-    tags: [] as string[]
-  });
-  const [joinGroupError, setJoinGroupError] = useState<{
-    message: string;
-    groupName: string;
-    groupId: string;
-  } | null>(null);
-  useEffect(() => {
-    const fetchStudyGroups = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
+  const [form, setForm] = useState(emptyForm);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [openGroupId, setOpenGroupId] = useState<string | null>(null);
 
-        // Use mock data directly instead of service call
-        const mockGroups: StudyGroupType[] = [{
-          id: 'group-1',
-          name: 'React Study Group',
-          description: 'A comprehensive group for learning React development, hooks, state management, and best practices. We focus on real-world projects and collaborative learning.',
-          category: 'Frontend Development',
-          creatorId: 'user-1',
-          members: [{
-            userId: 'user-1',
-            name: 'John Doe',
-            role: 'admin',
-            joinedAt: new Date().toISOString(),
-            contributionScore: 100,
-            lastActive: new Date().toISOString(),
-            bio: 'Senior React Developer with 5+ years experience. Passionate about teaching and mentoring.',
-            skills: ['React', 'TypeScript', 'Node.js', 'Redux'],
-            location: 'San Francisco, CA',
-            isCreator: true
-          }, {
-            userId: 'user-2',
-            name: 'Jane Smith',
-            role: 'moderator',
-            joinedAt: new Date(Date.now() - 86400000).toISOString(),
-            contributionScore: 85,
-            lastActive: new Date().toISOString(),
-            bio: 'Frontend developer transitioning from Angular to React. Learning fast!',
-            skills: ['React', 'JavaScript', 'CSS', 'Angular'],
-            location: 'New York, NY'
-          }, {
-            userId: 'user-3',
-            name: 'Mike Johnson',
-            role: 'member',
-            joinedAt: new Date(Date.now() - 172800000).toISOString(),
-            contributionScore: 60,
-            lastActive: new Date(Date.now() - 3600000).toISOString(),
-            bio: 'Junior developer eager to learn React. Working on my first project.',
-            skills: ['JavaScript', 'HTML', 'CSS'],
-            location: 'Austin, TX'
-          }, {
-            userId: 'user-7',
-            name: 'Sarah Wilson',
-            role: 'member',
-            joinedAt: new Date(Date.now() - 259200000).toISOString(),
-            contributionScore: 75,
-            lastActive: new Date(Date.now() - 7200000).toISOString(),
-            bio: 'UI/UX designer learning React to build better interfaces.',
-            skills: ['React', 'Figma', 'CSS', 'Design Systems'],
-            location: 'Seattle, WA'
-          }],
-          maxMembers: 10,
-          createdAt: new Date().toISOString(),
-          isActive: true,
-          tags: ['react', 'javascript', 'frontend', 'hooks'],
-          meetingSchedule: 'Every Tuesday at 7 PM EST',
-          nextMeeting: new Date(Date.now() + 86400000).toISOString(),
-          totalMessages: 156,
-          totalFiles: 23
-        }, {
-          id: 'group-2',
-          name: 'Python Data Science',
-          description: 'Advanced Python group focusing on data science, machine learning, and statistical analysis. We work on real datasets and build ML models together.',
-          category: 'Data Science',
-          creatorId: 'user-4',
-          members: [{
-            userId: 'user-4',
-            name: 'Sarah Lee',
-            role: 'admin',
-            joinedAt: new Date().toISOString(),
-            contributionScore: 95,
-            lastActive: new Date().toISOString(),
-            bio: 'Data Scientist with PhD in Computer Science. Expert in ML and statistical analysis.',
-            skills: ['Python', 'TensorFlow', 'Pandas', 'Scikit-learn'],
-            location: 'Boston, MA',
-            isCreator: true
-          }, {
-            userId: 'user-5',
-            name: 'David Wilson',
-            role: 'moderator',
-            joinedAt: new Date(Date.now() - 86400000).toISOString(),
-            contributionScore: 85,
-            lastActive: new Date().toISOString(),
-            bio: 'ML Engineer with focus on computer vision. Building autonomous systems.',
-            skills: ['Python', 'OpenCV', 'PyTorch', 'Docker'],
-            location: 'Seattle, WA'
-          }, {
-            userId: 'user-8',
-            name: 'Emily Chen',
-            role: 'member',
-            joinedAt: new Date(Date.now() - 172800000).toISOString(),
-            contributionScore: 70,
-            lastActive: new Date(Date.now() - 1800000).toISOString(),
-            bio: 'Graduate student in Data Science. Learning ML algorithms and data preprocessing.',
-            skills: ['Python', 'Pandas', 'Matplotlib', 'SQL'],
-            location: 'Chicago, IL'
-          }],
-          maxMembers: 15,
-          createdAt: new Date().toISOString(),
-          isActive: true,
-          tags: ['python', 'data-science', 'ml', 'pandas'],
-          meetingSchedule: 'Every Thursday at 6 PM EST',
-          nextMeeting: new Date(Date.now() + 259200000).toISOString(),
-          totalMessages: 89,
-          totalFiles: 45
-        }, {
-          id: 'group-3',
-          name: 'Cloud Computing Basics',
-          description: 'Learn cloud computing fundamentals with AWS, Azure, and Google Cloud. Hands-on labs and real-world deployment scenarios.',
-          category: 'Cloud Computing',
-          creatorId: 'user-6',
-          members: [{
-            userId: 'user-6',
-            name: 'Alex Chen',
-            role: 'admin',
-            joinedAt: new Date().toISOString(),
-            contributionScore: 90,
-            lastActive: new Date().toISOString(),
-            bio: 'DevOps Engineer with 8+ years experience. AWS Solutions Architect certified.',
-            skills: ['AWS', 'Docker', 'Kubernetes', 'Terraform'],
-            location: 'Austin, TX',
-            isCreator: true
-          }, {
-            userId: 'user-9',
-            name: 'Maria Rodriguez',
-            role: 'member',
-            joinedAt: new Date(Date.now() - 86400000).toISOString(),
-            contributionScore: 65,
-            lastActive: new Date(Date.now() - 3600000).toISOString(),
-            bio: 'Software developer learning cloud deployment. Building scalable applications.',
-            skills: ['JavaScript', 'Node.js', 'Docker', 'AWS'],
-            location: 'Miami, FL'
-          }],
-          maxMembers: 8,
-          createdAt: new Date().toISOString(),
-          isActive: true,
-          tags: ['cloud', 'aws', 'azure', 'devops'],
-          meetingSchedule: 'Every Saturday at 10 AM EST',
-          nextMeeting: new Date(Date.now() + 432000000).toISOString(),
-          totalMessages: 67,
-          totalFiles: 18
-        }];
-        setGroups(mockGroups);
-
-        // Initialize messages for each group
-        const initialMessages: Record<string, GroupMessage[]> = {};
-        mockGroups.forEach(group => {
-          initialMessages[group.id] = [{
-            id: 'msg-1',
-            userId: group.members[0].userId,
-            userName: group.members[0].name,
-            message: `Welcome to ${group.name}! Let's start learning together.`,
-            timestamp: new Date().toISOString(),
-            type: 'system'
-          }, {
-            id: 'msg-2',
-            userId: group.members[0].userId,
-            userName: group.members[0].name,
-            message: 'Feel free to ask questions and share resources. I\'m here to help!',
-            timestamp: new Date(Date.now() - 300000).toISOString(),
-            type: 'text'
-          }, {
-            id: 'msg-3',
-            userId: group.members[1]?.userId || group.members[0].userId,
-            userName: group.members[1]?.name || group.members[0].name,
-            message: 'Thanks for creating this group! Looking forward to learning with everyone.',
-            timestamp: new Date(Date.now() - 600000).toISOString(),
-            type: 'text'
-          }];
-        });
-        setGroupMessages(initialMessages);
-      } catch (error) {
-        console.error('Error fetching study groups:', error);
-        setError('Failed to load study groups. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-    fetchStudyGroups();
+  const load = useCallback(async () => {
+    try {
+      setGroups(await fetchStudyGroups());
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(err instanceof Error ? err.message : 'Could not load study groups.');
+    } finally {
+      setIsLoading(false);
+    }
   }, []);
+
   useEffect(() => {
-    filterGroups();
-  }, [groups, searchTerm, selectedCategory]);
-  const filterGroups = () => {
-    let filtered = groups;
-    if (searchTerm) {
-      filtered = filtered.filter(group => group.name.toLowerCase().includes(searchTerm.toLowerCase()) || group.description.toLowerCase().includes(searchTerm.toLowerCase()) || group.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase())));
-    }
-    if (selectedCategory !== 'all') {
-      filtered = filtered.filter(group => group.category === selectedCategory);
-    }
-    setFilteredGroups(filtered);
-  };
-  const handleCreateGroup = async () => {
-    try {
-      setError(null);
-
-      // Validate form
-      if (!newGroup.name.trim() || !newGroup.description.trim() || !newGroup.category.trim()) {
-        setError('Please fill in all required fields.');
-        return;
-      }
-
-      // Create new group
-      const createdGroup: StudyGroupType = {
-        id: `group-${Date.now()}`,
-        name: newGroup.name,
-        description: newGroup.description,
-        category: newGroup.category,
-        creatorId: 'current-user',
-        members: [{
-          userId: 'current-user',
-          name: 'You',
-          role: 'admin',
-          joinedAt: new Date().toISOString(),
-          contributionScore: 0,
-          lastActive: new Date().toISOString(),
-          bio: 'Group creator and admin',
-          skills: ['React', 'JavaScript', 'Node.js'],
-          location: 'Your Location',
-          isCreator: true
-        }],
-        maxMembers: newGroup.maxMembers,
-        createdAt: new Date().toISOString(),
-        isActive: true,
-        tags: newGroup.tags,
-        totalMessages: 1,
-        totalFiles: 0
-      };
-
-      // Add to groups list
-      setGroups(prev => [createdGroup, ...prev]);
-
-      // Initialize messages for new group
-      setGroupMessages(prev => ({
-        ...prev,
-        [createdGroup.id]: [{
-          id: 'msg-1',
-          userId: 'current-user',
-          userName: 'You',
-          message: `Welcome to ${createdGroup.name}! You are the admin of this group.`,
-          timestamp: new Date().toISOString(),
-          type: 'system'
-        }]
-      }));
-
-      // Reset form and close
-      setNewGroup({
-        name: '',
-        description: '',
-        category: '',
-        maxMembers: 10,
-        tags: []
-      });
-      setShowCreateForm(false);
-    } catch (error) {
-      console.error('Error creating study group:', error);
-      setError('Failed to create study group. Please try again.');
-    }
-  };
-  const handleJoinGroup = async (groupId: string) => {
-    try {
-      setError(null);
-      setJoinGroupError(null);
-
-      // Check if user is already a member
-      const group = groups.find(g => g.id === groupId);
-      if (!group) {
-        setError('Group not found.');
-        return;
-      }
-      const isAlreadyMember = group.members.some(member => member.userId === 'current-user');
-      if (isAlreadyMember) {
-        setError('You are already a member of this group.');
-        return;
-      }
-
-      // Check if group is full
-      if (group.members.length >= group.maxMembers) {
-        setError('This group is full.');
-        return;
-      }
-
-      // Add user to group
-      const updatedGroups = groups.map(g => g.id === groupId ? {
-        ...g,
-        members: [...g.members, {
-          userId: 'current-user',
-          name: 'You',
-          role: 'member' as const,
-          joinedAt: new Date().toISOString(),
-          contributionScore: 0,
-          lastActive: new Date().toISOString(),
-          bio: 'New member',
-          skills: ['JavaScript', 'React'],
-          location: 'Your Location'
-        }]
-      } : g);
-      setGroups(updatedGroups);
-
-      // Add join message
-      setGroupMessages(prev => ({
-        ...prev,
-        [groupId]: [...(prev[groupId] || []), {
-          id: `msg-${Date.now()}`,
-          userId: 'current-user',
-          userName: 'You',
-          message: 'joined the group',
-          timestamp: new Date().toISOString(),
-          type: 'system'
-        }]
-      }));
-
-      // If this was triggered from the join error dialog, open the chat
-      if (joinGroupError && joinGroupError.groupId === groupId) {
-        setJoinGroupError(null);
-        setSelectedGroup(group);
-        setShowGroupDetails(true);
-      }
-    } catch (error) {
-      console.error('Error joining study group:', error);
-      setError('Failed to join study group. Please try again.');
-    }
-  };
-  const handleFileSelect = (event: React.ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0];
-    if (file) {
-      setSelectedFile(file);
-    }
-  };
-  const handleSendMessage = (groupId: string) => {
-    if (!newMessage.trim() && !selectedFile) return;
-    const message: GroupMessage = {
-      id: `msg-${Date.now()}`,
-      userId: 'current-user',
-      userName: 'You',
-      message: newMessage.trim() || (selectedFile ? `Sent ${selectedFile.name}` : ''),
-      timestamp: new Date().toISOString(),
-      type: selectedFile ? 'file' : 'text',
-      fileAttachment: selectedFile ? {
-        name: selectedFile.name,
-        type: selectedFile.type,
-        size: selectedFile.size
-      } : undefined
-    };
-    setGroupMessages(prev => ({
-      ...prev,
-      [groupId]: [...(prev[groupId] || []), message]
-    }));
-    setNewMessage('');
-    setSelectedFile(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
-    }
-  };
-  const getMemberAvatars = (members: GroupMember[]) => {
-    return members.slice(0, 3).map((member) => <Avatar key={member.userId} className="w-8 h-8 -ml-2 first:ml-0 border-2 border-background">
-        <AvatarImage src={member.avatar} />
-        <AvatarFallback className="text-xs">
-          {member.name.split(' ').map(n => n[0]).join('')}
-        </AvatarFallback>
-      </Avatar>);
-  };
-  const isUserMember = (groupId: string) => {
-    const group = groups.find(g => g.id === groupId);
-    return group?.members.some(member => member.userId === 'current-user') || false;
-  };
-  const getFileIcon = (fileType: string) => {
-    if (fileType.startsWith('image/')) return <Image className="w-4 h-4" />;
-    if (fileType.startsWith('video/')) return <Video className="w-4 h-4" />;
-    return <File className="w-4 h-4" />;
-  };
-  const formatFileSize = (bytes: number) => {
-    if (bytes === 0) return '0 Bytes';
-    const k = 1024;
-    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-    const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-  };
-  const handleChatAccess = (group: StudyGroupType) => {
-    if (!isUserMember(group.id)) {
-      setJoinGroupError({
-        message: 'Please join the group first to send messages.',
-        groupName: group.name,
-        groupId: group.id
-      });
+    if (isInitializing) return;
+    if (!userId) {
+      setIsLoading(false);
       return;
     }
-    setSelectedGroup(group);
-    setShowGroupDetails(true);
+    load();
+  }, [isInitializing, userId, load]);
+
+  // Groups and memberships changed by anyone show up here right away.
+  useLiveRefresh(userId ? 'study-groups' : null, [{ table: 'study_groups' }, { table: 'study_group_members' }], load);
+
+  const isMember = (group: StudyGroupType) => group.members.some(m => m.userId === userId);
+
+  const filtered = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return groups.filter(group => {
+      if (category !== 'all' && group.category !== category) return false;
+      if (onlyMine && !group.members.some(m => m.userId === userId)) return false;
+      if (!term) return true;
+      return [group.name, group.description, ...group.tags].some(text => text.toLowerCase().includes(term));
+    });
+  }, [groups, searchTerm, category, onlyMine, userId]);
+
+  const openGroup = groups.find(g => g.id === openGroupId) ?? null;
+
+  // Close the chat if the group is deleted or the user is no longer in it.
+  useEffect(() => {
+    if (openGroupId && !isLoading && (!openGroup || !openGroup.members.some(m => m.userId === userId))) {
+      setOpenGroupId(null);
+    }
+  }, [openGroupId, openGroup, isLoading, userId]);
+
+  const handleCreate = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!userId) return;
+    const group = {
+      name: form.name,
+      description: form.description,
+      category: form.category as GroupCategory,
+      maxMembers: Number(form.maxMembers),
+      tags: parseTags(form.tags),
+      meetingSchedule: form.meetingSchedule,
+      nextMeeting: form.nextMeeting || null,
+    };
+    const problem = validateStudyGroup(group);
+    if (problem) {
+      setFormError(problem);
+      return;
+    }
+    setBusy('create');
+    try {
+      const id = await createStudyGroup(userId, group);
+      toast.success(`Created "${group.name.trim()}". You're its admin.`);
+      setForm(emptyForm);
+      setFormError(null);
+      setShowCreateForm(false);
+      await load();
+      setOpenGroupId(id);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'Could not create the group.');
+    } finally {
+      setBusy(null);
+    }
   };
+
+  const run = async (key: string, action: () => Promise<void>, success: string) => {
+    setBusy(key);
+    try {
+      await action();
+      toast.success(success);
+      await load();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Something went wrong.');
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const handleJoin = (group: StudyGroupType) =>
+    run(`join-${group.id}`, async () => {
+      await joinStudyGroup(group.id, userId!);
+      setOpenGroupId(group.id);
+    }, `You joined ${group.name}.`);
+
+  const handleLeave = (group: StudyGroupType) => {
+    if (!window.confirm(`Leave ${group.name}?`)) return;
+    run(`leave-${group.id}`, () => leaveStudyGroup(group.id, userId!), `You left ${group.name}.`);
+  };
+
+  const handleDelete = (group: StudyGroupType) => {
+    if (!window.confirm(`Delete ${group.name}? Its messages and files are deleted for everyone.`)) return;
+    run(`delete-${group.id}`, () => deleteStudyGroup(group.id), `Deleted ${group.name}.`);
+  };
+
   if (isLoading) {
-    return <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => <Card key={i} className="glass-card">
-              <CardContent className="p-6">
-                <div className="animate-pulse">
-                  <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
-                  <div className="h-8 bg-muted rounded w-1/2"></div>
-                </div>
-              </CardContent>
-            </Card>)}
-        </div>
-      </div>;
+    return (
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" aria-busy="true">
+        {[0, 1, 2].map(i => (
+          <Card key={i} className="glass-card">
+            <CardContent className="p-6">
+              <div className="animate-pulse space-y-2">
+                <div className="h-4 bg-muted rounded w-3/4" />
+                <div className="h-8 bg-muted rounded w-1/2" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    );
   }
-  if (error) {
-    return <div className="space-y-6">
-        <Card className="glass-card border-destructive/20">
-          <CardHeader>
-            <CardTitle className="flex items-center text-destructive">
-              <AlertCircle className="w-5 h-5 mr-2" />
-              Error Loading Study Groups
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={() => window.location.reload()}>
-              Try Again
-            </Button>
-          </CardContent>
-        </Card>
-      </div>;
+
+  if (!userId) {
+    return <p className="text-muted-foreground">Sign in to join study groups.</p>;
   }
-  return <div className="space-y-6">
-      {/* Header */}
+
+  return (
+    <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
           <h2 className="text-2xl font-bold text-foreground">Study Groups</h2>
-          <p className="text-muted-foreground">Join groups to collaborate and learn together</p>
+          <p className="text-muted-foreground">Join groups to collaborate and learn together. Messages arrive live.</p>
         </div>
-        <Button onClick={() => setShowCreateForm(true)} className="btn-primary bg-red-400 hover:bg-red-300">
+        <Button onClick={() => setShowCreateForm(open => !open)} className="btn-primary">
           <Plus className="w-4 h-4 mr-2" />
           Create Group
         </Button>
       </div>
 
-      {/* Error Display */}
-      {error && <motion.div initial={{
-      opacity: 0,
-      y: -10
-    }} animate={{
-      opacity: 1,
-      y: 0
-    }} className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center space-x-2">
+      {loadError && (
+        <div role="alert" className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg flex items-center gap-2">
           <AlertCircle className="w-5 h-5 text-destructive flex-shrink-0" />
-          <p className="text-sm text-destructive">{error}</p>
-          <Button variant="ghost" size="sm" onClick={() => setError(null)} className="ml-auto text-destructive hover:bg-destructive/20">
-            <X className="w-4 h-4" />
+          <p className="text-sm text-destructive flex-1">{loadError}</p>
+          <Button variant="outline" size="sm" onClick={load}>
+            <RefreshCw className="w-4 h-4 mr-1" /> Try again
           </Button>
-        </motion.div>}
-
-      {/* Search and Filter */}
-      <div className="flex flex-col sm:flex-row gap-4">
-        <div className="flex-1">
-          <div className="relative">
-            <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Search groups..." value={searchTerm} onChange={e => setSearchTerm(e.target.value)} className="pl-10" />
-          </div>
         </div>
-        <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-          <SelectTrigger className="w-full sm:w-48">
-            <SelectValue placeholder="Filter by category" />
+      )}
+
+      {showCreateForm && (
+        <Card className="glass-card">
+          <CardHeader className="flex flex-row items-center justify-between">
+            <CardTitle className="text-lg">Create New Study Group</CardTitle>
+            <Button variant="ghost" size="sm" onClick={() => setShowCreateForm(false)} aria-label="Close form">
+              <X className="w-4 h-4" />
+            </Button>
+          </CardHeader>
+          <CardContent>
+            <form onSubmit={handleCreate} className="space-y-4" noValidate>
+              <div className="space-y-1">
+                <Label htmlFor="group-name">Group name *</Label>
+                <Input id="group-name" value={form.name} maxLength={80} placeholder="e.g. React Study Group"
+                  onChange={e => setForm(f => ({ ...f, name: e.target.value }))} />
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="group-description">Description *</Label>
+                <Textarea id="group-description" value={form.description} maxLength={1000}
+                  placeholder="What will the group learn, and how?"
+                  onChange={e => setForm(f => ({ ...f, description: e.target.value }))} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="group-category">Category *</Label>
+                  <Select value={form.category} onValueChange={value => setForm(f => ({ ...f, category: value as GroupCategory }))}>
+                    <SelectTrigger id="group-category" aria-label="Category">
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {GROUP_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="group-max">Max members</Label>
+                  <Input id="group-max" type="number" min={2} max={50} value={form.maxMembers}
+                    onChange={e => setForm(f => ({ ...f, maxMembers: e.target.value }))} />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <Label htmlFor="group-tags">Tags</Label>
+                <Input id="group-tags" value={form.tags} placeholder="react, hooks, frontend"
+                  onChange={e => setForm(f => ({ ...f, tags: e.target.value }))} />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-1">
+                  <Label htmlFor="group-schedule">Meeting schedule</Label>
+                  <Input id="group-schedule" value={form.meetingSchedule} maxLength={120} placeholder="Tuesdays at 7 PM"
+                    onChange={e => setForm(f => ({ ...f, meetingSchedule: e.target.value }))} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="group-next">Next meeting</Label>
+                  <Input id="group-next" type="datetime-local" value={form.nextMeeting}
+                    onChange={e => setForm(f => ({ ...f, nextMeeting: e.target.value }))} />
+                </div>
+              </div>
+              {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
+              <div className="flex gap-2">
+                <Button type="submit" disabled={busy === 'create'}>
+                  {busy === 'create' ? 'Creating…' : 'Create Group'}
+                </Button>
+                <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>Cancel</Button>
+              </div>
+            </form>
+          </CardContent>
+        </Card>
+      )}
+
+      <div className="flex flex-col sm:flex-row gap-4 sm:items-center">
+        <div className="relative flex-1">
+          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+          <Input placeholder="Search groups..." aria-label="Search groups" value={searchTerm}
+            onChange={e => setSearchTerm(e.target.value)} className="pl-10" />
+        </div>
+        <Select value={category} onValueChange={value => setCategory(value as typeof category)}>
+          <SelectTrigger className="w-full sm:w-52" aria-label="Filter by category">
+            <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="all">All Categories</SelectItem>
-            <SelectItem value="Frontend Development">Frontend Development</SelectItem>
-            <SelectItem value="Backend Development">Backend Development</SelectItem>
-            <SelectItem value="Data Science">Data Science</SelectItem>
-            <SelectItem value="Cloud Computing">Cloud Computing</SelectItem>
-            <SelectItem value="Mobile Development">Mobile Development</SelectItem>
+            {GROUP_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
+        <label className="flex items-center gap-2 text-sm whitespace-nowrap">
+          <Switch checked={onlyMine} onCheckedChange={setOnlyMine} aria-label="Only my groups" />
+          Only my groups
+        </label>
       </div>
 
-      {/* Create Group Form */}
-      {showCreateForm && <motion.div initial={{
-      opacity: 0,
-      y: 20
-    }} animate={{
-      opacity: 1,
-      y: 0
-    }} className="glass-card rounded-xl p-6">
-          <div className="flex justify-between items-center mb-4">
-            <h3 className="text-lg font-semibold">Create New Study Group</h3>
-            <Button variant="ghost" size="sm" onClick={() => setShowCreateForm(false)}>
-              <X className="w-4 h-4" />
-            </Button>
-          </div>
-          <div className="space-y-4">
-            <div>
-              <label className="text-sm font-medium">Group Name *</label>
-              <Input placeholder="Enter group name" value={newGroup.name} onChange={e => setNewGroup(prev => ({
-            ...prev,
-            name: e.target.value
-          }))} />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Description *</label>
-              <Textarea placeholder="Describe your group" value={newGroup.description} onChange={e => setNewGroup(prev => ({
-            ...prev,
-            description: e.target.value
-          }))} />
-            </div>
-            <div>
-              <label className="text-sm font-medium">Category *</label>
-              <Select value={newGroup.category} onValueChange={value => setNewGroup(prev => ({
-            ...prev,
-            category: value
-          }))}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select category" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="Frontend Development">Frontend Development</SelectItem>
-                  <SelectItem value="Backend Development">Backend Development</SelectItem>
-                  <SelectItem value="Data Science">Data Science</SelectItem>
-                  <SelectItem value="Cloud Computing">Cloud Computing</SelectItem>
-                  <SelectItem value="Mobile Development">Mobile Development</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div>
-              <label className="text-sm font-medium">Max Members</label>
-              <Input type="number" min="2" max="50" value={newGroup.maxMembers} onChange={e => setNewGroup(prev => ({
-            ...prev,
-            maxMembers: parseInt(e.target.value) || 10
-          }))} />
-            </div>
-            <div className="flex gap-2">
-              <Button onClick={handleCreateGroup} className="btn-primary">
-                <CheckCircle className="w-4 h-4 mr-2" />
-                Create Group
-              </Button>
-              <Button variant="outline" onClick={() => setShowCreateForm(false)}>
-                Cancel
-              </Button>
-            </div>
-          </div>
-        </motion.div>}
+      {filtered.length === 0 ? (
+        <div className="text-center py-12">
+          <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <h3 className="text-lg font-semibold mb-2">
+            {groups.length === 0 ? 'No study groups yet' : 'No groups match your filters'}
+          </h3>
+          <p className="text-muted-foreground">
+            {groups.length === 0 ? 'Create the first one and invite others to join.' : 'Try a different search or category.'}
+          </p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filtered.map(group => {
+            const member = isMember(group);
+            const isCreator = group.creatorId === userId;
+            const full = group.members.length >= group.maxMembers;
+            return (
+              <Card key={group.id} className="glass-card flex flex-col" data-testid="group-card">
+                <CardHeader className="space-y-2">
+                  <div className="flex items-start justify-between gap-2">
+                    <CardTitle className="text-lg">{group.name}</CardTitle>
+                    <Badge variant="secondary" className="whitespace-nowrap">{group.category}</Badge>
+                  </div>
+                  <p className="text-sm text-muted-foreground line-clamp-3">{group.description}</p>
+                </CardHeader>
+                <CardContent className="space-y-4 flex-1 flex flex-col">
+                  {group.tags.length > 0 && (
+                    <div className="flex flex-wrap gap-1">
+                      {group.tags.map(tag => <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>)}
+                    </div>
+                  )}
+                  <div className="flex items-center justify-between text-sm">
+                    <div className="flex items-center">
+                      {group.members.slice(0, 4).map(m => (
+                        <MemberAvatar key={m.userId} profile={m.profile} className="w-7 h-7 -ml-2 first:ml-0 border-2 border-background" />
+                      ))}
+                    </div>
+                    <span className="text-muted-foreground">
+                      {group.members.length}/{group.maxMembers} members
+                    </span>
+                  </div>
+                  {(group.meetingSchedule || group.nextMeeting) && (
+                    <div className="space-y-1 text-sm text-muted-foreground">
+                      {group.meetingSchedule && (
+                        <p className="flex items-center gap-2"><Clock className="w-4 h-4" />{group.meetingSchedule}</p>
+                      )}
+                      {group.nextMeeting && (
+                        <p className="flex items-center gap-2">
+                          <Calendar className="w-4 h-4" />
+                          Next: {new Date(group.nextMeeting).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}
+                        </p>
+                      )}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2 mt-auto pt-2">
+                    {member ? (
+                      <>
+                        <Button size="sm" onClick={() => setOpenGroupId(group.id)}>
+                          <MessageSquare className="w-4 h-4 mr-1" /> Open Chat
+                        </Button>
+                        {isCreator ? (
+                          <Button size="sm" variant="outline" disabled={busy === `delete-${group.id}`}
+                            onClick={() => handleDelete(group)} aria-label={`Delete ${group.name}`}>
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        ) : (
+                          <Button size="sm" variant="outline" disabled={busy === `leave-${group.id}`} onClick={() => handleLeave(group)}>
+                            <LogOut className="w-4 h-4 mr-1" /> Leave
+                          </Button>
+                        )}
+                      </>
+                    ) : (
+                      <Button size="sm" disabled={full || busy === `join-${group.id}`} onClick={() => handleJoin(group)}>
+                        {full ? 'Group is full' : busy === `join-${group.id}` ? 'Joining…' : 'Join Group'}
+                      </Button>
+                    )}
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
-      {/* Group Details Modal */}
-      {showGroupDetails && selectedGroup && <motion.div initial={{
-      opacity: 0
-    }} animate={{
-      opacity: 1
-    }} className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setShowGroupDetails(false)}>
-          <motion.div initial={{
-        scale: 0.9,
-        opacity: 0
-      }} animate={{
-        scale: 1,
-        opacity: 1
-      }} className="glass-card rounded-xl p-6 w-full max-w-4xl max-h-[90vh] overflow-hidden" onClick={e => e.stopPropagation()}>
-            <div className="flex justify-between items-center mb-4">
-              <h3 className="text-lg font-semibold">{selectedGroup.name}</h3>
-              <Button variant="ghost" size="sm" onClick={() => setShowGroupDetails(false)}>
+      <Dialog open={!!openGroup} onOpenChange={open => !open && setOpenGroupId(null)}>
+        {openGroup && userId && <GroupRoom group={openGroup} userId={userId} />}
+      </Dialog>
+    </div>
+  );
+};
+
+const GroupRoom = ({ group, userId }: { group: StudyGroupType; userId: string }) => {
+  const [messages, setMessages] = useState<GroupMessage[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
+  const [draft, setDraft] = useState('');
+  const [file, setFile] = useState<File | null>(null);
+  const [isSending, setIsSending] = useState(false);
+  const fileInput = useRef<HTMLInputElement>(null);
+  const bottom = useRef<HTMLDivElement>(null);
+  const online = usePresence(`group:${group.id}`, userId);
+  const names = useMemo(() => new Map(group.members.map(m => [m.userId, m.profile.name])), [group.members]);
+
+  useEffect(() => {
+    let active = true;
+    setIsLoading(true);
+    fetchGroupMessages(group.id)
+      .then(list => active && setMessages(list))
+      .catch(err => toast.error(err instanceof Error ? err.message : 'Could not load messages.'))
+      .finally(() => active && setIsLoading(false));
+
+    const unsubscribe = subscribeToChanges(
+      `group-messages:${group.id}`,
+      [{ table: 'study_group_messages', filter: `group_id=eq.${group.id}` }],
+      payload => {
+        if (payload.eventType === 'INSERT') {
+          const message = toGroupMessage(payload.new as Parameters<typeof toGroupMessage>[0]);
+          setMessages(list => (list.some(m => m.id === message.id) ? list : [...list, message]));
+        } else if (payload.eventType === 'DELETE') {
+          const id = (payload.old as { id?: string }).id;
+          setMessages(list => list.filter(m => m.id !== id));
+        }
+      },
+    );
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [group.id]);
+
+  useEffect(() => {
+    bottom.current?.scrollIntoView?.({ block: 'end' });
+  }, [messages.length]);
+
+  const send = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!draft.trim() && !file) return;
+    setIsSending(true);
+    try {
+      const message = await sendGroupMessage(group.id, userId, draft, file);
+      setMessages(list => (list.some(m => m.id === message.id) ? list : [...list, message]));
+      setDraft('');
+      setFile(null);
+      if (fileInput.current) fileInput.current.value = '';
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not send the message.');
+    } finally {
+      setIsSending(false);
+    }
+  };
+
+  const pickFile = (picked: File | undefined) => {
+    if (!picked) return;
+    if (picked.size > MAX_FILE_BYTES) {
+      toast.error('Files can be up to 10 MB.');
+      if (fileInput.current) fileInput.current.value = '';
+      return;
+    }
+    setFile(picked);
+  };
+
+  const openFile = async (path: string) => {
+    // Open the tab first so pop-up blockers allow it, then point it at the file.
+    const tab = window.open('', '_blank');
+    try {
+      const url = await groupFileUrl(path);
+      if (tab) tab.location.href = url;
+      else window.location.assign(url);
+    } catch (err) {
+      tab?.close();
+      toast.error(err instanceof Error ? err.message : 'Could not open the file.');
+    }
+  };
+
+  return (
+    <DialogContent className="max-w-3xl max-h-[90vh] flex flex-col">
+      <DialogHeader>
+        <DialogTitle>{group.name}</DialogTitle>
+        <DialogDescription>
+          {group.members.length} members · {online.length} online now
+        </DialogDescription>
+      </DialogHeader>
+      <Tabs defaultValue="messages" className="flex-1 flex flex-col min-h-0">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="messages">Messages</TabsTrigger>
+          <TabsTrigger value="members">Members</TabsTrigger>
+          <TabsTrigger value="info">Info</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="messages" className="flex flex-col gap-3">
+          <div className="h-[45vh] overflow-y-auto space-y-2 p-3 bg-muted/20 rounded-lg" aria-live="polite" aria-label="Messages">
+            {isLoading && <p className="text-sm text-muted-foreground">Loading messages…</p>}
+            {!isLoading && messages.length === 0 && <p className="text-sm text-muted-foreground">No messages yet. Say hello!</p>}
+            {messages.map(message => {
+              if (message.kind === 'system') {
+                return (
+                  <p key={message.id} className="text-center text-xs text-muted-foreground py-1" data-testid="group-message">
+                    {message.body}
+                  </p>
+                );
+              }
+              const mine = message.userId === userId;
+              return (
+                <div key={message.id} className={`flex ${mine ? 'justify-end' : 'justify-start'}`} data-testid="group-message">
+                  <div className={`max-w-[75%] p-3 rounded-lg ${mine ? 'bg-primary text-primary-foreground' : 'bg-card border'}`}>
+                    <div className="text-xs opacity-75 mb-1">
+                      {mine ? 'You' : names.get(message.userId ?? '') ?? 'Former member'} ·{' '}
+                      {formatDistanceToNow(new Date(message.createdAt), { addSuffix: true })}
+                    </div>
+                    {message.file ? (
+                      <button type="button" onClick={() => openFile(message.file!.path)}
+                        className="flex items-center gap-2 underline-offset-2 hover:underline text-left">
+                        {fileIcon(message.file.type)}
+                        <span className="text-sm">{message.file.name}</span>
+                        <span className="text-xs opacity-75">({formatFileSize(message.file.size)})</span>
+                      </button>
+                    ) : null}
+                    {(!message.file || message.body !== `Shared ${message.file.name}`) && (
+                      <p className="text-sm whitespace-pre-wrap break-words">{message.body}</p>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+            <div ref={bottom} />
+          </div>
+          {file && (
+            <div className="flex items-center gap-2 p-2 bg-muted/20 rounded-lg text-sm">
+              <Paperclip className="w-4 h-4" />
+              <span className="flex-1 truncate">{file.name} ({formatFileSize(file.size)})</span>
+              <Button variant="ghost" size="sm" aria-label="Remove attachment" onClick={() => {
+                setFile(null);
+                if (fileInput.current) fileInput.current.value = '';
+              }}>
                 <X className="w-4 h-4" />
               </Button>
             </div>
-            
-            <Tabs defaultValue="messages" className="h-full">
-              <TabsList className="grid w-full grid-cols-3">
-                <TabsTrigger value="messages">Messages</TabsTrigger>
-                <TabsTrigger value="members">Members</TabsTrigger>
-                <TabsTrigger value="info">Info</TabsTrigger>
-              </TabsList>
-              
-              <TabsContent value="messages" className="h-[500px] flex flex-col">
-                <div className="flex-1 overflow-y-auto space-y-2 mb-4 p-4 bg-muted/20 rounded-lg">
-                  {(groupMessages[selectedGroup.id] || []).map(message => <div key={message.id} className={`flex ${message.userId === 'current-user' ? 'justify-end' : 'justify-start'}`}>
-                      <div className={`max-w-[70%] p-3 rounded-lg ${message.type === 'system' ? 'bg-blue-500/10 text-blue-600 text-center text-sm' : message.userId === 'current-user' ? 'bg-primary text-primary-foreground' : 'bg-muted'}`}>
-                        {message.type === 'system' ? <span>{message.message}</span> : message.type === 'file' ? <div>
-                            <div className="text-xs opacity-70 mb-1">{message.userName}</div>
-                            <div className="flex items-center space-x-2">
-                              {getFileIcon(message.fileAttachment?.type || '')}
-                              <span className="text-sm">{message.fileAttachment?.name}</span>
-                              <span className="text-xs opacity-70">({formatFileSize(message.fileAttachment?.size || 0)})</span>
-                            </div>
-                          </div> : <>
-                            <div className="text-xs opacity-70 mb-1">{message.userName}</div>
-                            <div>{message.message}</div>
-                          </>}
-                      </div>
-                    </div>)}
-                </div>
-                <div className="space-y-2">
-                  {selectedFile && <div className="flex items-center space-x-2 p-2 bg-muted/20 rounded-lg">
-                      <Paperclip className="w-4 h-4" />
-                      <span className="text-sm">{selectedFile.name}</span>
-                      <Button variant="ghost" size="sm" onClick={() => setSelectedFile(null)}>
-                        <X className="w-4 h-4" />
-                      </Button>
-                    </div>}
-                  <div className="flex gap-2">
-                    <Input placeholder="Type a message..." value={newMessage} onChange={e => setNewMessage(e.target.value)} onKeyPress={e => e.key === 'Enter' && handleSendMessage(selectedGroup.id)} />
-                    <Button variant="outline" size="sm" onClick={() => fileInputRef.current?.click()}>
-                      <Paperclip className="w-4 h-4" />
-                    </Button>
-                    <Button onClick={() => handleSendMessage(selectedGroup.id)}>
-                      <Send className="w-4 h-4" />
-                    </Button>
-                    <input ref={fileInputRef} type="file" onChange={handleFileSelect} className="hidden" accept="image/*,video/*,.pdf,.doc,.docx,.txt,.zip" />
-                  </div>
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="members" className="space-y-4">
-                <div className="grid gap-4">
-                  {selectedGroup.members.map(member => <div key={member.userId} className={`flex items-center justify-between p-4 rounded-lg ${member.isCreator ? 'bg-gradient-to-r from-yellow-500/10 to-orange-500/10 border border-yellow-500/20' : 'bg-muted/20'}`}>
-                      <div className="flex items-center space-x-3">
-                        <div className="relative">
-                          <Avatar>
-                            <AvatarImage src={member.avatar} />
-                            <AvatarFallback>
-                              {member.name.split(' ').map(n => n[0]).join('')}
-                            </AvatarFallback>
-                          </Avatar>
-                          {member.isCreator && <Crown className="w-4 h-4 text-yellow-500 absolute -top-1 -right-1" />}
-                        </div>
-                        <div className="flex-1">
-                          <div className="flex items-center space-x-2">
-                            <span className="font-medium">{member.name}</span>
-                            {member.isCreator && <Badge variant="secondary" className="bg-yellow-500 text-yellow-900">
-                                <Crown className="w-3 h-3 mr-1" />
-                                Creator
-                              </Badge>}
-                            <Badge variant="outline">{member.role}</Badge>
-                          </div>
-                          {member.bio && <p className="text-sm text-muted-foreground mt-1">{member.bio}</p>}
-                          {member.skills && member.skills.length > 0 && <div className="flex flex-wrap gap-1 mt-2">
-                              {member.skills.slice(0, 3).map(skill => <Badge key={skill} variant="outline" className="text-xs">
-                                  {skill}
-                                </Badge>)}
-                              {member.skills.length > 3 && <Badge variant="outline" className="text-xs">
-                                  +{member.skills.length - 3}
-                                </Badge>}
-                            </div>}
-                          {member.location && <div className="flex items-center space-x-1 mt-1 text-xs text-muted-foreground">
-                              <MapPin className="w-3 h-3" />
-                              <span>{member.location}</span>
-                            </div>}
-                        </div>
-                      </div>
-                      <div className="text-right">
-                        <Badge variant="secondary">{member.contributionScore} pts</Badge>
-                        <div className="text-xs text-muted-foreground mt-1">
-                          <Clock className="w-3 h-3 inline mr-1" />
-                          {new Date(member.lastActive).toLocaleDateString()}
-                        </div>
-                      </div>
-                    </div>)}
-                </div>
-              </TabsContent>
-              
-              <TabsContent value="info" className="space-y-4">
-                <div>
-                  <h4 className="font-medium mb-2">Description</h4>
-                  <p className="text-muted-foreground">{selectedGroup.description}</p>
-                </div>
-                <div className="grid grid-cols-2 gap-4">
-                  <div>
-                    <h4 className="font-medium mb-2">Category</h4>
-                    <Badge>{selectedGroup.category}</Badge>
-                  </div>
-                  <div>
-                    <h4 className="font-medium mb-2">Created</h4>
-                    <p className="text-muted-foreground">
-                      {new Date(selectedGroup.createdAt).toLocaleDateString()}
-                    </p>
-                  </div>
-                </div>
-                {selectedGroup.meetingSchedule && <div>
-                    <h4 className="font-medium mb-2">Meeting Schedule</h4>
-                    <div className="flex items-center space-x-2">
-                      <Calendar className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-muted-foreground">{selectedGroup.meetingSchedule}</span>
-                    </div>
-                    {selectedGroup.nextMeeting && <div className="mt-2 text-sm text-muted-foreground">
-                        Next meeting: {new Date(selectedGroup.nextMeeting).toLocaleString()}
-                      </div>}
-                  </div>}
-                <div>
-                  <h4 className="font-medium mb-2">Activity</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="flex items-center space-x-2">
-                      <MessageSquare className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm">{selectedGroup.totalMessages} messages</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <File className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm">{selectedGroup.totalFiles} files shared</span>
-                    </div>
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-2">Tags</h4>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedGroup.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}
-                  </div>
-                </div>
-                <div>
-                  <h4 className="font-medium mb-2">Group Stats</h4>
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="bg-muted/20 p-3 rounded-lg">
-                      <div className="text-2xl font-bold">{selectedGroup.members.length}</div>
-                      <div className="text-sm text-muted-foreground">Members</div>
-                    </div>
-                    <div className="bg-muted/20 p-3 rounded-lg">
-                      <div className="text-2xl font-bold">{selectedGroup.maxMembers}</div>
-                      <div className="text-sm text-muted-foreground">Max Capacity</div>
-                    </div>
-                  </div>
-                </div>
-              </TabsContent>
-            </Tabs>
-          </motion.div>
-        </motion.div>}
+          )}
+          <form onSubmit={send} className="flex gap-2">
+            <input ref={fileInput} type="file" className="hidden" aria-label="Attach a file"
+              onChange={e => pickFile(e.target.files?.[0])} />
+            <Button type="button" variant="outline" size="icon" aria-label="Attach file" onClick={() => fileInput.current?.click()}>
+              <Paperclip className="w-4 h-4" />
+            </Button>
+            <Input value={draft} onChange={e => setDraft(e.target.value)} placeholder="Type a message..."
+              aria-label="Message" maxLength={2000} />
+            <Button type="submit" disabled={isSending || (!draft.trim() && !file)} aria-label="Send message">
+              <Send className="w-4 h-4" />
+            </Button>
+          </form>
+        </TabsContent>
 
-      {/* Groups Grid */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {filteredGroups.map(group => <motion.div key={group.id} initial={{
-        opacity: 0,
-        y: 20
-      }} animate={{
-        opacity: 1,
-        y: 0
-      }} transition={{
-        duration: 0.3
-      }}>
-            <Card className="glass-card hover:shadow-lg transition-all duration-300 cursor-pointer">
-              <CardHeader>
-                <div className="flex justify-between items-start">
-                  <div className="flex-1">
-                    <CardTitle className="text-lg">{group.name}</CardTitle>
-                    <p className="text-sm text-muted-foreground mt-1">{group.description}</p>
-                  </div>
-                  <Button variant="ghost" size="sm" onClick={() => {
-                setSelectedGroup(group);
-                // Show group info instead of chat
-                setShowGroupDetails(true);
-              }}>
-                    <MoreHorizontal className="w-4 h-4" />
-                  </Button>
-                </div>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <Badge variant="secondary">{group.category}</Badge>
-                    <div className="flex items-center space-x-1">
-                      <Users className="w-4 h-4 text-muted-foreground" />
-                      <span className="text-sm text-muted-foreground">
-                        {group.members.length}/{group.maxMembers}
-                      </span>
-                    </div>
-                  </div>
-                  
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center space-x-1">
-                      {getMemberAvatars(group.members)}
-                      {group.members.length > 3 && <span className="text-xs text-muted-foreground">
-                          +{group.members.length - 3} more
-                        </span>}
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      {isUserMember(group.id) ? <Badge variant="default" className="bg-green-500">
-                          <CheckCircle className="w-3 h-3 mr-1" />
-                          Member
-                        </Badge> : <Button size="sm" onClick={() => handleJoinGroup(group.id)} disabled={group.members.length >= group.maxMembers} className="w-24">
-                          Join Group
-                        </Button>}
-                      <Button variant="outline" size="sm" onClick={() => handleChatAccess(group)}>
-                        <MessageSquare className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  
-                  <div className="flex flex-wrap gap-1">
-                    {group.tags.slice(0, 3).map(tag => <Badge key={tag} variant="outline" className="text-xs">
-                        {tag}
-                      </Badge>)}
-                    {group.tags.length > 3 && <Badge variant="outline" className="text-xs">
-                        +{group.tags.length - 3}
-                      </Badge>}
-                  </div>
-                  
-                  {/* Group Creation Info */}
-                  <div className="pt-3 border-t border-muted/20">
-                    <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <div className="flex items-center space-x-1">
-                        <Users className="w-3 h-3" />
-                        <span>Created by {group.members.find(m => m.isCreator)?.name || 'Unknown'}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Calendar className="w-3 h-3" />
-                        <span>{new Date(group.createdAt).toLocaleDateString()}</span>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>)}
-      </div>
-
-      {filteredGroups.length === 0 && <div className="text-center py-12">
-          <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-          <h3 className="text-lg font-semibold mb-2">No groups found</h3>
-          <p className="text-muted-foreground">
-            Try adjusting your search terms or create a new group
-          </p>
-        </div>}
-
-      {/* Join Group Error Modal */}
-      {joinGroupError && <motion.div initial={{
-      opacity: 0
-    }} animate={{
-      opacity: 1
-    }} className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50" onClick={() => setJoinGroupError(null)}>
-          <motion.div initial={{
-        scale: 0.9,
-        opacity: 0
-      }} animate={{
-        scale: 1,
-        opacity: 1
-      }} className="glass-card rounded-xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
-            <div className="flex items-center space-x-3 mb-4">
-              <div className="w-10 h-10 bg-destructive/10 rounded-full flex items-center justify-center">
-                <AlertCircle className="w-5 h-5 text-destructive" />
+        <TabsContent value="members" className="max-h-[55vh] overflow-y-auto space-y-3">
+          {group.members.map(member => (
+            <div key={member.userId} className="flex items-center gap-3 p-2 rounded-lg bg-muted/10" data-testid="group-member">
+              <div className="relative">
+                <MemberAvatar profile={member.profile} className="w-10 h-10" />
+                {online.includes(member.userId) && (
+                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 ring-2 ring-background" aria-label="Online" />
+                )}
               </div>
-              <div>
-                <h3 className="text-lg font-semibold text-foreground">
-                  Join {joinGroupError.groupName}
-                </h3>
-                <p className="text-sm text-muted-foreground">
-                  {joinGroupError.message}
+              <div className="flex-1 min-w-0">
+                <p className="font-medium truncate">
+                  {member.profile.name}{member.userId === userId ? ' (you)' : ''}
                 </p>
+                <p className="text-xs text-muted-foreground truncate">
+                  {member.profile.jobTitle ? `${member.profile.jobTitle} · ` : ''}
+                  Joined {formatDistanceToNow(new Date(member.joinedAt), { addSuffix: true })}
+                </p>
+                {member.profile.skills.length > 0 && (
+                  <div className="flex flex-wrap gap-1 mt-1">
+                    {member.profile.skills.slice(0, 5).map(skill => (
+                      <Badge key={skill} variant="outline" className="text-[10px]">{skill}</Badge>
+                    ))}
+                  </div>
+                )}
               </div>
+              {member.role !== 'member' && <Badge variant="secondary" className="capitalize">{member.role}</Badge>}
             </div>
-            <div className="flex gap-3">
-              <Button onClick={() => handleJoinGroup(joinGroupError.groupId)} className="flex-1">
-                Join Now
-              </Button>
-              <Button variant="outline" onClick={() => setJoinGroupError(null)}>
-                Cancel
-              </Button>
+          ))}
+        </TabsContent>
+
+        <TabsContent value="info" className="space-y-3 text-sm">
+          <p className="text-muted-foreground">{group.description}</p>
+          <dl className="grid grid-cols-[auto,1fr] gap-x-4 gap-y-2">
+            <dt className="text-muted-foreground">Category</dt><dd>{group.category}</dd>
+            <dt className="text-muted-foreground">Members</dt><dd>{group.members.length} of {group.maxMembers}</dd>
+            <dt className="text-muted-foreground">Created</dt><dd>{new Date(group.createdAt).toLocaleDateString()}</dd>
+            {group.meetingSchedule && <><dt className="text-muted-foreground">Meets</dt><dd>{group.meetingSchedule}</dd></>}
+            {group.nextMeeting && (
+              <><dt className="text-muted-foreground">Next meeting</dt>
+                <dd>{new Date(group.nextMeeting).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</dd></>
+            )}
+          </dl>
+          {group.tags.length > 0 && (
+            <div className="flex flex-wrap gap-1">
+              {group.tags.map(tag => <Badge key={tag} variant="outline">{tag}</Badge>)}
             </div>
-          </motion.div>
-        </motion.div>}
-    </div>;
+          )}
+        </TabsContent>
+      </Tabs>
+    </DialogContent>
+  );
 };
