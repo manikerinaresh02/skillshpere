@@ -58,7 +58,9 @@ changes, do the following once in your Supabase project:
 1. **Apply the database migrations** in `supabase/migrations/`, in filename order. With the
    Supabase CLI run `supabase db push`, or paste each file into the dashboard's SQL editor.
    They add the `contact_messages` table, the profile `bio` and `preferences` columns, the
-   `avatars` storage bucket, and a safer sign-up trigger.
+   `avatars` storage bucket, a safer sign-up trigger, and the tables behind the dashboard
+   (job-market cache, learning-resource catalog, learning path, activity log, assessment
+   results and recommendation feedback).
 2. **Allow the redirect URLs** under Authentication → URL Configuration. Set the Site URL to
    your deployed address and add `<your-site>/dashboard`, `<your-site>/reset-password` and
    `<your-site>/profile` (plus `http://localhost:8080/...` for local development).
@@ -66,6 +68,52 @@ changes, do the following once in your Supabase project:
    "Continue with GitHub/Google" buttons to work. Each needs an OAuth app created with that
    provider.
 4. **2-step verification** uses Supabase's built-in TOTP support, which is on by default.
+
+### Live job-market data (Adzuna)
+
+The dashboard's job trends, salaries, skill demand and job listings come from the
+[Adzuna jobs API](https://developer.adzuna.com/), through the `market-data` Edge Function in
+`supabase/functions/`. The function keeps the API key on the server and caches responses in
+the database so every user shares the same API quota.
+
+1. Register at <https://developer.adzuna.com/signup> (free) and note your **App ID** and **App Key**.
+2. Store them as Edge Function secrets and deploy the function:
+
+   ```sh
+   npx supabase login
+   npx supabase link --project-ref <your-project-ref>
+   npx supabase secrets set ADZUNA_APP_ID=<app id> ADZUNA_APP_KEY=<app key>
+   npx supabase functions deploy market-data
+   ```
+
+Until this is done the Market Insights tab says that live data isn't set up yet. The rest of
+the dashboard still works.
+
+How the data is used:
+
+- **Overview, skill demand, salaries and job listings** are fetched live for the user's tracked
+  skills plus a fixed set of popular skills, in the country chosen on the Market Insights tab.
+- **Job trends**: Adzuna gives current job counts, not history, so the function records a daily
+  snapshot in `market_skill_snapshots`. The trend chart and 30-day changes fill in as days pass.
+- **Salary trends** use Adzuna's monthly average advertised salary for the past year.
+- **Limits**: Adzuna's free tier allows about 25 requests a minute and 250 a day. Results are
+  cached (job counts for 12 hours, salary data for a week), each request makes at most 20 calls,
+  and the function stops at 230 calls a day. After that it serves cached data. If some skills
+  are still loading, the dashboard says so; refreshing a minute later fills them in.
+
+### Recommendations, learning path and analytics
+
+These use only your own Supabase data, so they need no extra setup:
+
+- **Recommendations** score the resources in `learning_resources` (seeded with about 55 free,
+  well-known courses, docs and projects) against the user's tracked skills, their latest
+  assessment scores, live job demand and their thumbs-up/down feedback. Add or edit rows in that
+  table to change the catalog; skills use the lower-case names in `supabase/functions/_shared/skills.ts`.
+- **Learning path** lists the resources a user has started, with progress and logged time.
+- **Skill assessments** are scored from the answers given and saved to `skill_assessment_results`.
+- **Learning analytics** are computed from the activity log, assessment results and completed items.
+
+### Contact form
 
 Contact form messages are stored in the `contact_messages` table. Only users with the `admin`
 role can read them through the API; you can also view them in the Supabase table editor.

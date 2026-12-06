@@ -1,598 +1,304 @@
-import { useState, useEffect } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import {
-  Brain,
-  Clock,
-  Target,
-  BookOpen,
-  Award,
-  AlertCircle,
-  PlayCircle,
-  CheckCircle,
-} from 'lucide-react';
+import { AlertCircle, Award, BookOpen, Brain, CheckCircle, Clock, ExternalLink, PlayCircle, Plus, Target, XCircle } from 'lucide-react';
+import { ASSESSMENTS, scoreAnswers, type Assessment } from '@/data/assessments';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLearningData } from '@/hooks/use-learning-data';
+import { normalizeSkills, skillLabel } from '@/lib/skills';
+import { logActivity, saveAssessmentResult, type Proficiency } from '@/services/learning';
+import { levelForScore } from '@/services/recommendations';
 
-// Define types locally to avoid import issues
-interface AssessmentQuestion {
-  id: string;
-  question: string;
-  type: 'multiple-choice' | 'true-false' | 'coding' | 'scenario';
-  options?: string[];
-  correctAnswer: string | string[];
-  explanation: string;
-  points: number;
-}
-
-interface SkillAssessmentType {
-  id: string;
-  skillId: string;
-  skillName: string;
-  category: string;
-  questions: AssessmentQuestion[];
-  timeLimit: number;
-  passingScore: number;
-  difficulty: 'beginner' | 'intermediate' | 'advanced' | 'expert';
-}
-
-interface AssessmentResult {
-  id: string;
-  skillId: string;
-  userId: string;
+interface CompletedAttempt {
+  assessment: Assessment;
+  answers: Record<string, number>;
   score: number;
-  totalQuestions: number;
-  correctAnswers: number;
-  timeTaken: number;
-  completedAt: string;
-  proficiency: 'beginner' | 'intermediate' | 'advanced' | 'expert';
-  recommendations: string[];
+  correct: number;
+  total: number;
+  proficiency: Proficiency;
+  timeTakenSeconds: number;
+  saved: boolean;
 }
 
-interface SkillRecommendation {
-  skillId: string;
-  skillName: string;
-  category: string;
-  confidence: number;
-  reason: string;
-  priority: 'high' | 'medium' | 'low';
-  estimatedTime: number;
-  marketValue: number;
-  relatedSkills: string[];
-}
+const formatTime = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+
+const relativeDay = (iso: string) => {
+  const days = Math.floor((Date.now() - new Date(iso).getTime()) / (24 * 60 * 60 * 1000));
+  if (days <= 0) return 'today';
+  if (days === 1) return 'yesterday';
+  return `${days} days ago`;
+};
 
 export const SkillAssessment = () => {
-  const [assessments, setAssessments] = useState<SkillAssessmentType[]>([]);
-  const [currentAssessment, setCurrentAssessment] = useState<SkillAssessmentType | null>(null);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const { user, updateProfile } = useAuth();
+  const { resources, results, isLoading, error, userId, reload } = useLearningData();
+  const [active, setActive] = useState<Assessment | null>(null);
+  const [questionIndex, setQuestionIndex] = useState(0);
+  const [answers, setAnswers] = useState<Record<string, number>>({});
   const [timeRemaining, setTimeRemaining] = useState(0);
-  const [isAssessmentActive, setIsAssessmentActive] = useState(false);
-  const [assessmentResult, setAssessmentResult] = useState<AssessmentResult | null>(null);
-  const [recommendations, setRecommendations] = useState<SkillRecommendation[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState<CompletedAttempt | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const startedAt = useRef(0);
 
-  useEffect(() => {
-    const fetchAssessments = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        
-        // Use mock data directly instead of service call
-        const mockAssessments: SkillAssessmentType[] = [
-          {
-            id: 'react-assessment',
-            skillId: 'react',
-            skillName: 'React Development',
-            category: 'Frontend Development',
-            questions: [
-              {
-                id: 'q1',
-                question: 'What is the purpose of useState in React?',
-                type: 'multiple-choice',
-                options: [
-                  'To manage component state',
-                  'To create new components',
-                  'To handle API calls',
-                  'To style components'
-                ],
-                correctAnswer: 'To manage component state',
-                explanation: 'useState is a React Hook that allows you to add state to functional components.',
-                points: 10
-              },
-              {
-                id: 'q2',
-                question: 'What is the correct way to update state in React?',
-                type: 'multiple-choice',
-                options: [
-                  'Directly modify the state variable',
-                  'Use the setter function provided by useState',
-                  'Use document.getElementById',
-                  'Use innerHTML'
-                ],
-                correctAnswer: 'Use the setter function provided by useState',
-                explanation: 'React state should always be updated using the setter function to ensure proper re-rendering.',
-                points: 10
-              }
-            ],
-            timeLimit: 30,
-            passingScore: 70,
-            difficulty: 'intermediate'
-          },
-          {
-            id: 'javascript-assessment',
-            skillId: 'javascript',
-            skillName: 'JavaScript Fundamentals',
-            category: 'Programming Languages',
-            questions: [
-              {
-                id: 'q3',
-                question: 'What is the difference between let and var?',
-                type: 'multiple-choice',
-                options: [
-                  'There is no difference',
-                  'let is block-scoped, var is function-scoped',
-                  'var is block-scoped, let is function-scoped',
-                  'let is hoisted, var is not'
-                ],
-                correctAnswer: 'let is block-scoped, var is function-scoped',
-                explanation: 'let has block scope while var has function scope.',
-                points: 10
-              }
-            ],
-            timeLimit: 20,
-            passingScore: 80,
-            difficulty: 'beginner'
-          }
-        ];
-        
-        setAssessments(mockAssessments);
-      } catch (error) {
-        console.error('Error fetching assessments:', error);
-        setError('Failed to load assessments. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
+  const trackedSkills = useMemo(() => new Set(normalizeSkills(user?.interests ?? [])), [user?.interests]);
 
-    fetchAssessments();
-  }, []);
-
-  useEffect(() => {
-    let timer: NodeJS.Timeout;
-    if (isAssessmentActive && timeRemaining > 0) {
-      timer = setTimeout(() => {
-        setTimeRemaining(prev => prev - 1);
-        if (timeRemaining <= 1) {
-          handleSubmitAssessment();
-        }
-      }, 1000);
+  // Latest and best score per assessment, from the saved results.
+  const history = useMemo(() => {
+    const byAssessment = new Map<string, { latest: (typeof results)[number]; best: number; attempts: number }>();
+    for (const result of results) {
+      const entry = byAssessment.get(result.assessmentId);
+      if (!entry) byAssessment.set(result.assessmentId, { latest: result, best: result.score, attempts: 1 });
+      else byAssessment.set(result.assessmentId, { ...entry, best: Math.max(entry.best, result.score), attempts: entry.attempts + 1 });
     }
-    return () => clearTimeout(timer);
-  }, [isAssessmentActive, timeRemaining]);
+    return byAssessment;
+  }, [results]);
 
-  const startAssessment = (assessment: SkillAssessmentType) => {
-    setCurrentAssessment(assessment);
-    setCurrentQuestionIndex(0);
+  // Tracked skills first.
+  const ordered = useMemo(
+    () => [...ASSESSMENTS].sort((a, b) => Number(trackedSkills.has(b.skill)) - Number(trackedSkills.has(a.skill))),
+    [trackedSkills],
+  );
+
+  const start = (assessment: Assessment) => {
+    setActive(assessment);
+    setQuestionIndex(0);
     setAnswers({});
-    setTimeRemaining(assessment.timeLimit * 60);
-    setIsAssessmentActive(true);
-    setAssessmentResult(null);
+    setAttempt(null);
+    setTimeRemaining(assessment.timeLimitMinutes * 60);
+    startedAt.current = Date.now();
   };
 
-  const handleAnswerChange = (questionId: string, answer: string) => {
-    setAnswers(prev => ({
-      ...prev,
-      [questionId]: answer
-    }));
-  };
+  const submit = useCallback(async (assessment: Assessment, finalAnswers: Record<string, number>) => {
+    const { score, correct, total, proficiency } = scoreAnswers(assessment, finalAnswers);
+    const timeTakenSeconds = Math.min(assessment.timeLimitMinutes * 60, Math.round((Date.now() - startedAt.current) / 1000));
+    setActive(null);
+    const result: CompletedAttempt = { assessment, answers: finalAnswers, score, correct, total, proficiency, timeTakenSeconds, saved: false };
+    setAttempt(result);
+    if (!userId) return;
 
-  const handleNextQuestion = () => {
-    if (currentAssessment && currentQuestionIndex < currentAssessment.questions.length - 1) {
-      setCurrentQuestionIndex(prev => prev + 1);
-    }
-  };
-
-  const handlePreviousQuestion = () => {
-    if (currentQuestionIndex > 0) {
-      setCurrentQuestionIndex(prev => prev - 1);
-    }
-  };
-
-  const handleSubmitAssessment = async () => {
-    if (!currentAssessment) return;
-
+    setIsSubmitting(true);
     try {
-      setError(null);
-      // Mock assessment result
-      const mockResult: AssessmentResult = {
-        id: `assessment_${Date.now()}`,
-        skillId: currentAssessment.skillId,
-        userId: 'current-user',
-        score: 85,
-        totalQuestions: currentAssessment.questions.length,
-        correctAnswers: Math.floor(currentAssessment.questions.length * 0.85),
-        timeTaken: 270,
-        completedAt: new Date().toISOString(),
-        proficiency: 'intermediate',
-        recommendations: [
-          'Great job! You are well-prepared for advanced React concepts.',
-          'Consider exploring more complex state management patterns.',
-          'Practice building real-world applications to solidify your skills.'
-        ]
-      };
-      setAssessmentResult(mockResult);
-      setIsAssessmentActive(false);
-      
-      // Fetch recommendations based on result
-      try {
-        // Mock recommendations
-        const mockRecommendations: SkillRecommendation[] = [
-          {
-            skillId: 'react',
-            skillName: 'React Development',
-            category: 'Frontend Development',
-            confidence: 0.95,
-            reason: 'Your strong grasp of React hooks and state management is evident.',
-            priority: 'high',
-            estimatedTime: 10,
-            marketValue: 120000,
-            relatedSkills: ['redux', 'context-api', 'react-router']
-          },
-          {
-            skillId: 'javascript',
-            skillName: 'JavaScript Fundamentals',
-            category: 'Programming Languages',
-            confidence: 0.85,
-            reason: 'Your understanding of variable scope and hoisting is solid.',
-            priority: 'medium',
-            estimatedTime: 5,
-            marketValue: 90000,
-            relatedSkills: ['es6', 'async-await', 'closures']
-          }
-        ];
-        setRecommendations(mockRecommendations);
-      } catch (recError) {
-        console.error('Error fetching recommendations:', recError);
-        setRecommendations([]);
-      }
-    } catch (error) {
-      console.error('Error submitting assessment:', error);
-      setError('Failed to submit assessment. Please try again.');
-      // Set a fallback result
-      setAssessmentResult({
-        id: `assessment_${Date.now()}`,
-        skillId: currentAssessment.skillId,
-        userId: 'current-user',
-        score: 75,
-        totalQuestions: currentAssessment.questions.length,
-        correctAnswers: Math.floor(currentAssessment.questions.length * 0.75),
-        timeTaken: 600,
-        completedAt: new Date().toISOString(),
-        proficiency: 'intermediate',
-        recommendations: [
-          'Focus on advanced concepts to reach expert level',
-          'Practice real-world projects to improve practical skills',
-          'Consider taking advanced courses in this area'
-        ]
+      await saveAssessmentResult(userId, {
+        assessmentId: assessment.id,
+        skill: assessment.skill,
+        score,
+        correctAnswers: correct,
+        totalQuestions: total,
+        timeTakenSeconds,
+        proficiency,
       });
-      setIsAssessmentActive(false);
+      await logActivity(userId, {
+        minutes: Math.max(1, Math.round(timeTakenSeconds / 60)),
+        skill: assessment.skill,
+        kind: 'assessment',
+      });
+      setAttempt({ ...result, saved: true });
+      reload();
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save your result.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  }, [userId, reload]);
+
+  // Countdown; submits what has been answered when time runs out.
+  const answersRef = useRef(answers);
+  answersRef.current = answers;
+  useEffect(() => {
+    if (!active) return;
+    if (timeRemaining <= 0) {
+      toast.info('Time is up. Your answers have been submitted.');
+      void submit(active, answersRef.current);
+      return;
+    }
+    const timer = setTimeout(() => setTimeRemaining(t => t - 1), 1000);
+    return () => clearTimeout(timer);
+  }, [active, timeRemaining, submit]);
+
+  const addSkill = async (skill: string) => {
+    try {
+      await updateProfile({ interests: [...(user?.interests ?? []), skillLabel(skill)] });
+      toast.success(`Now tracking ${skillLabel(skill)}.`);
+    } catch {
+      toast.error('Could not add the skill.');
     }
   };
 
-  const formatTime = (seconds: number) => {
-    const minutes = Math.floor(seconds / 60);
-    const remainingSeconds = seconds % 60;
-    return `${minutes}:${remainingSeconds.toString().padStart(2, '0')}`;
-  };
+  if (attempt) {
+    const { assessment } = attempt;
+    const level = levelForScore(attempt.score) ?? 'beginner';
+    const nextResources = resources
+      .filter(r => r.skills.includes(assessment.skill))
+      .sort((a, b) => Number(b.level === level) - Number(a.level === level) || a.hours - b.hours)
+      .slice(0, 3);
+    const missed = assessment.questions.filter(question => attempt.answers[question.id] !== question.answer);
+    const passed = attempt.score >= assessment.passingScore;
 
-  const getCurrentQuestion = () => {
-    if (!currentAssessment) return null;
-    return currentAssessment.questions[currentQuestionIndex];
-  };
-
-  if (isLoading) {
     return (
       <div className="space-y-6">
-        <Card className="glass-card">
-          <CardContent className="p-6">
-            <div className="animate-pulse">
-              <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
-              <div className="h-8 bg-muted rounded w-1/2"></div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="space-y-6">
-        <Card className="glass-card border-destructive/20">
-          <CardHeader>
-            <CardTitle className="flex items-center text-destructive">
-              <AlertCircle className="w-5 h-5 mr-2" />
-              Error Loading Assessments
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-muted-foreground mb-4">{error}</p>
-            <Button onClick={() => window.location.reload()}>
-              Try Again
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
-    );
-  }
-
-  if (assessmentResult) {
-    return (
-      <div className="space-y-6">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: 0.5 }}
-        >
+        <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.4 }}>
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Award className="w-5 h-5 text-primary" />
-                <span>Assessment Complete!</span>
+                <span>{assessment.title} Assessment Complete</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              {/* Score Display */}
               <div className="text-center">
-                <div className="text-6xl font-bold text-primary mb-2">
-                  {assessmentResult.score || 0}%
-                </div>
+                <div className="text-6xl font-bold text-primary mb-2">{attempt.score}%</div>
                 <div className="text-lg text-muted-foreground mb-4">
-                  {assessmentResult.correctAnswers || 0} out of {assessmentResult.totalQuestions || 0} correct
+                  {attempt.correct} out of {attempt.total} correct · {passed ? 'Passed' : `${assessment.passingScore}% needed to pass`}
                 </div>
-                <Badge 
-                  variant={assessmentResult.score >= 90 ? "default" : assessmentResult.score >= 75 ? "secondary" : "outline"}
-                  className="text-lg px-4 py-2"
-                >
-                  {(assessmentResult.proficiency || 'beginner').charAt(0).toUpperCase() + (assessmentResult.proficiency || 'beginner').slice(1)} Level
+                <Badge variant={passed ? 'default' : 'outline'} className="text-lg px-4 py-2 capitalize">
+                  {attempt.proficiency} level
                 </Badge>
               </div>
 
-              {/* Performance Metrics */}
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <div className="text-center p-4 rounded-lg bg-glass/20">
-                  <div className="text-2xl font-bold text-foreground">{assessmentResult.score || 0}%</div>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
+                <div className="p-4 rounded-lg bg-glass/20">
+                  <div className="text-2xl font-bold">{attempt.score}%</div>
                   <div className="text-sm text-muted-foreground">Score</div>
                 </div>
-                <div className="text-center p-4 rounded-lg bg-glass/20">
-                  <div className="text-2xl font-bold text-foreground">
-                    {Math.floor((assessmentResult.timeTaken || 0) / 60)}m {(assessmentResult.timeTaken || 0) % 60}s
-                  </div>
+                <div className="p-4 rounded-lg bg-glass/20">
+                  <div className="text-2xl font-bold">{Math.floor(attempt.timeTakenSeconds / 60)}m {attempt.timeTakenSeconds % 60}s</div>
                   <div className="text-sm text-muted-foreground">Time Taken</div>
                 </div>
-                <div className="text-center p-4 rounded-lg bg-glass/20">
-                  <div className="text-2xl font-bold text-foreground">{assessmentResult.proficiency || 'beginner'}</div>
-                  <div className="text-sm text-muted-foreground">Proficiency</div>
+                <div className="p-4 rounded-lg bg-glass/20">
+                  <div className="text-2xl font-bold">{history.get(assessment.id)?.best ?? attempt.score}%</div>
+                  <div className="text-sm text-muted-foreground">Best Score</div>
                 </div>
               </div>
 
-              {/* Recommendations */}
-              <div>
-                <h3 className="text-lg font-semibold mb-3">Recommendations</h3>
-                <div className="space-y-2">
-                  {(assessmentResult.recommendations || []).map((rec, index) => (
-                    <div key={index} className="flex items-start space-x-2">
-                      <CheckCircle className="w-4 h-4 text-primary mt-0.5 flex-shrink-0" />
-                      <span className="text-sm">{rec}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
+              <p className="text-sm text-muted-foreground text-center">
+                {isSubmitting ? 'Saving your result…' : attempt.saved ? 'Saved to your learning analytics.' : userId ? 'This result could not be saved.' : ''}
+              </p>
 
-              <Button 
-                onClick={() => {
-                  setAssessmentResult(null);
-                  setCurrentAssessment(null);
-                }}
-                className="w-full"
-              >
-                Take Another Assessment
-              </Button>
+              {missed.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-3">Review what you missed</h3>
+                  <ul className="space-y-3">
+                    {missed.map(question => (
+                      <li key={question.id} className="p-3 rounded-lg border border-glass-border/20 text-sm space-y-1">
+                        <p className="font-medium flex items-start gap-2"><XCircle className="w-4 h-4 text-destructive mt-0.5 shrink-0" />{question.question}</p>
+                        <p className="text-muted-foreground">Correct answer: <span className="text-foreground">{question.options[question.answer]}</span></p>
+                        <p className="text-muted-foreground">{question.explanation}</p>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
+              {nextResources.length > 0 && (
+                <div>
+                  <h3 className="text-lg font-semibold mb-3">Recommended next steps</h3>
+                  <ul className="space-y-2">
+                    {nextResources.map(resource => (
+                      <li key={resource.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-glass-border/20">
+                        <div className="min-w-0">
+                          <p className="font-medium truncate">{resource.title}</p>
+                          <p className="text-xs text-muted-foreground capitalize">{resource.provider} · {resource.level} · {resource.hours}h</p>
+                        </div>
+                        <Button asChild variant="outline" size="sm">
+                          <a href={resource.url} target="_blank" rel="noopener noreferrer">Open <ExternalLink className="w-3 h-3 ml-1" /></a>
+                        </Button>
+                      </li>
+                    ))}
+                  </ul>
+                  <Link to="/dashboard?tab=ai" className="text-sm text-primary hover:underline inline-block mt-2">See all recommendations</Link>
+                </div>
+              )}
+
+              <div className="flex flex-col sm:flex-row gap-3">
+                {!trackedSkills.has(assessment.skill) && (
+                  <Button variant="outline" className="flex-1" onClick={() => addSkill(assessment.skill)}>
+                    <Plus className="w-4 h-4 mr-2" />
+                    Track {skillLabel(assessment.skill)}
+                  </Button>
+                )}
+                <Button variant="outline" className="flex-1" onClick={() => start(assessment)}>Retake</Button>
+                <Button className="flex-1" onClick={() => setAttempt(null)}>Take Another Assessment</Button>
+              </div>
             </CardContent>
           </Card>
         </motion.div>
-
-        {/* Skill Recommendations */}
-        {recommendations.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.2 }}
-          >
-            <Card className="glass-card">
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Brain className="w-5 h-5 text-primary" />
-                  <span>Recommended Next Steps</span>
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  {recommendations.slice(0, 4).map((rec) => (
-                    <div key={rec.skillId} className="p-4 rounded-lg border border-glass-border/20">
-                      <div className="flex items-center justify-between mb-2">
-                        <h4 className="font-semibold">{rec.skillName}</h4>
-                        <Badge variant={rec.priority === 'high' ? 'default' : 'secondary'}>
-                          {rec.priority}
-                        </Badge>
-                      </div>
-                      <p className="text-sm text-muted-foreground mb-2">{rec.reason}</p>
-                      <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{rec.estimatedTime}h to complete</span>
-                        <span>${rec.marketValue.toLocaleString()}/year</span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          </motion.div>
-        )}
       </div>
     );
   }
 
-  if (isAssessmentActive && currentAssessment) {
-    const currentQuestion = getCurrentQuestion();
-    if (!currentQuestion) return null;
-
+  if (active) {
+    const question = active.questions[questionIndex];
+    const isLast = questionIndex === active.questions.length - 1;
+    const answeredCount = Object.keys(answers).length;
     return (
       <div className="space-y-6">
-        {/* Timer and Progress */}
-        <motion.div
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Card className="glass-card">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
-                    <Clock className="w-4 h-4 text-secondary" />
-                    <span className="font-semibold">{formatTime(timeRemaining)}</span>
-                  </div>
-                  <div className="flex items-center space-x-2">
-                    <Target className="w-4 h-4 text-primary" />
-                    <span className="text-sm text-muted-foreground">
-                      Question {currentQuestionIndex + 1} of {currentAssessment.questions.length}
-                    </span>
-                  </div>
-                </div>
-                <Progress 
-                  value={((currentQuestionIndex + 1) / currentAssessment.questions.length) * 100} 
-                  className="w-32"
-                />
+        <Card className="glass-card">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <span className="flex items-center gap-2 font-semibold" aria-label="Time remaining">
+                  <Clock className="w-4 h-4 text-secondary" />{formatTime(timeRemaining)}
+                </span>
+                <span className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Target className="w-4 h-4 text-primary" />Question {questionIndex + 1} of {active.questions.length}
+                </span>
               </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+              <Progress value={((questionIndex + 1) / active.questions.length) * 100} className="w-32" />
+            </div>
+          </CardContent>
+        </Card>
 
-        {/* Question */}
-        <motion.div
-          key={currentQuestionIndex}
-          initial={{ opacity: 0, x: 20 }}
-          animate={{ opacity: 1, x: 0 }}
-          transition={{ duration: 0.3 }}
-        >
+        <motion.div key={question.id} initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.25 }}>
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Brain className="w-5 h-5" />
-                <span>{currentAssessment.skillName} Assessment</span>
+                <span>{active.title} Assessment</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
-              <div>
-                <h3 className="text-lg font-semibold mb-4">{currentQuestion.question}</h3>
-                
-                {currentQuestion.type === 'multiple-choice' && currentQuestion.options && (
-                  <div className="space-y-2">
-                    {currentQuestion.options.map((option, index) => (
-                      <div key={index} className="flex items-center space-x-2 p-3 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors">
+              <fieldset>
+                <legend className="text-lg font-semibold mb-4">{question.question}</legend>
+                <div className="space-y-2">
+                  {question.options.map((option, index) => {
+                    const id = `${question.id}-option-${index}`;
+                    return (
+                      <label key={id} htmlFor={id} className="flex items-center gap-3 p-3 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors cursor-pointer">
                         <input
                           type="radio"
-                          id={`option-${index}`}
-                          name={`question-${currentQuestion.id}`}
-                          value={option}
-                          checked={answers[currentQuestion.id] === option}
-                          onChange={() => handleAnswerChange(currentQuestion.id, option)}
-                          className="form-radio h-4 w-4 text-primary focus:ring-primary"
+                          id={id}
+                          name={question.id}
+                          checked={answers[question.id] === index}
+                          onChange={() => setAnswers(prev => ({ ...prev, [question.id]: index }))}
+                          className="h-4 w-4 accent-primary"
                         />
-                        <label htmlFor={`option-${index}`} className="flex-1 cursor-pointer">
-                          {option}
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {currentQuestion.type === 'true-false' && (
-                  <div className="space-y-2">
-                    <div className="flex items-center space-x-2 p-3 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors">
-                      <input
-                        type="radio"
-                        id="true"
-                        name={`question-${currentQuestion.id}`}
-                        value="true"
-                        checked={answers[currentQuestion.id] === "true"}
-                        onChange={() => handleAnswerChange(currentQuestion.id, "true")}
-                        className="form-radio h-4 w-4 text-primary focus:ring-primary"
-                      />
-                      <label htmlFor="true" className="flex-1 cursor-pointer">True</label>
-                    </div>
-                    <div className="flex items-center space-x-2 p-3 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors">
-                      <input
-                        type="radio"
-                        id="false"
-                        name={`question-${currentQuestion.id}`}
-                        value="false"
-                        checked={answers[currentQuestion.id] === "false"}
-                        onChange={() => handleAnswerChange(currentQuestion.id, "false")}
-                        className="form-radio h-4 w-4 text-primary focus:ring-primary"
-                      />
-                      <label htmlFor="false" className="flex-1 cursor-pointer">False</label>
-                    </div>
-                  </div>
-                )}
-
-                {currentQuestion.type === 'coding' && (
-                  <div className="space-y-4">
-                    <textarea
-                      placeholder="Write your code here..."
-                      value={answers[currentQuestion.id] || ''}
-                      onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
-                      className="w-full h-32 p-3 rounded-lg border border-glass-border/20 bg-glass/10 text-white placeholder:text-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    />
-                  </div>
-                )}
-
-                {currentQuestion.type === 'scenario' && (
-                  <div className="space-y-4">
-                    <textarea
-                      placeholder="Describe your approach..."
-                      value={answers[currentQuestion.id] || ''}
-                      onChange={(e) => handleAnswerChange(currentQuestion.id, e.target.value)}
-                      className="w-full h-32 p-3 rounded-lg border border-glass-border/20 bg-glass/10 text-white placeholder:text-gray-400 resize-none focus:outline-none focus:ring-2 focus:ring-primary/50"
-                    />
-                  </div>
-                )}
-              </div>
-
-              {/* Navigation Buttons */}
-              <div className="flex items-center justify-between">
-                <Button
-                  variant="outline"
-                  onClick={handlePreviousQuestion}
-                  disabled={currentQuestionIndex === 0}
-                >
-                  Previous
-                </Button>
-                
-                <div className="flex items-center space-x-2">
-                  {currentQuestionIndex === currentAssessment.questions.length - 1 ? (
-                    <Button onClick={handleSubmitAssessment} className="bg-primary">
-                      Submit Assessment
-                    </Button>
-                  ) : (
-                    <Button onClick={handleNextQuestion}>
-                      Next Question
-                    </Button>
-                  )}
+                        <span className="flex-1">{option}</span>
+                      </label>
+                    );
+                  })}
                 </div>
+              </fieldset>
+
+              <div className="flex items-center justify-between">
+                <Button variant="outline" onClick={() => setQuestionIndex(i => i - 1)} disabled={questionIndex === 0}>Previous</Button>
+                {isLast ? (
+                  <Button
+                    onClick={() => {
+                      if (answeredCount < active.questions.length
+                        && !window.confirm(`You have answered ${answeredCount} of ${active.questions.length} questions. Submit anyway?`)) return;
+                      void submit(active, answers);
+                    }}
+                  >
+                    Submit Assessment
+                  </Button>
+                ) : (
+                  <Button onClick={() => setQuestionIndex(i => i + 1)}>Next Question</Button>
+                )}
               </div>
             </CardContent>
           </Card>
@@ -603,59 +309,55 @@ export const SkillAssessment = () => {
 
   return (
     <div className="space-y-6">
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
-      >
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Brain className="w-5 h-5" />
-              <span>Skill Assessments</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {assessments.map((assessment, index) => (
-                <motion.div
-                  key={assessment.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5, delay: 0.1 * index }}
-                  className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors cursor-pointer"
-                  onClick={() => startAssessment(assessment)}
-                >
-                  <div className="flex items-center justify-between mb-3">
-                    <h4 className="font-semibold text-foreground">{assessment.skillName}</h4>
-                    <Badge variant="outline" className="text-xs">
-                      {assessment.difficulty}
-                    </Badge>
-                  </div>
-                  <div className="space-y-2 text-sm text-muted-foreground">
-                    <div className="flex items-center space-x-2">
-                      <Clock className="w-4 h-4" />
-                      <span>{assessment.timeLimit} minutes</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <BookOpen className="w-4 h-4" />
-                      <span>{assessment.questions.length} questions</span>
-                    </div>
-                    <div className="flex items-center space-x-2">
-                      <Target className="w-4 h-4" />
-                      <span>{assessment.passingScore}% to pass</span>
+      <Card className="glass-card">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Brain className="w-5 h-5" />
+            <span>Skill Assessments</span>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            Short quizzes that measure where you stand. Results feed your recommendations and learning analytics.
+          </p>
+        </CardHeader>
+        <CardContent>
+          {error && (
+            <p className="text-sm text-destructive flex items-center gap-2 mb-4"><AlertCircle className="w-4 h-4" />{error}</p>
+          )}
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+            {ordered.map(assessment => {
+              const past = history.get(assessment.id);
+              return (
+                <div key={assessment.id} className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors flex flex-col">
+                  <div className="flex items-center justify-between mb-3 gap-2">
+                    <h4 className="font-semibold text-foreground">{assessment.title}</h4>
+                    <div className="flex gap-1">
+                      {trackedSkills.has(assessment.skill) && <Badge variant="secondary" className="text-xs">Your skill</Badge>}
+                      <Badge variant="outline" className="text-xs capitalize">{assessment.difficulty}</Badge>
                     </div>
                   </div>
-                  <Button className="w-full mt-4" size="sm">
+                  <div className="space-y-2 text-sm text-muted-foreground flex-1">
+                    <div className="flex items-center gap-2"><Clock className="w-4 h-4" />{assessment.timeLimitMinutes} minutes</div>
+                    <div className="flex items-center gap-2"><BookOpen className="w-4 h-4" />{assessment.questions.length} questions</div>
+                    <div className="flex items-center gap-2"><Target className="w-4 h-4" />{assessment.passingScore}% to pass</div>
+                    {isLoading ? null : past ? (
+                      <div className="flex items-center gap-2 text-foreground">
+                        <CheckCircle className="w-4 h-4 text-secondary" />
+                        Last score {past.latest.score}% ({relativeDay(past.latest.completedAt)}) · best {past.best}%
+                      </div>
+                    ) : (
+                      <div className="flex items-center gap-2">Not taken yet</div>
+                    )}
+                  </div>
+                  <Button className="w-full mt-4" size="sm" onClick={() => start(assessment)}>
                     <PlayCircle className="w-4 h-4 mr-2" />
-                    Start Assessment
+                    {past ? 'Retake Assessment' : 'Start Assessment'}
                   </Button>
-                </motion.div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
+                </div>
+              );
+            })}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
-}; 
+};

@@ -1,246 +1,103 @@
-import { useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { Bar, BarChart, CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
+import { AlertCircle, Award, BarChart3, CheckCircle, Clock, PieChart, Table2, Target, TrendingUp } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import {} from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import {
-  TrendingUp,
-  Target,
-  Clock,
-  BarChart3,
-  PieChart,
-  AlertCircle
-} from 'lucide-react';
-import { LearningAnalytics as LearningAnalyticsType } from '../../types/phase3';
+import { useAuth } from '@/contexts/AuthContext';
+import { useLearningData } from '@/hooks/use-learning-data';
+import { normalizeSkills, skillLabel } from '@/lib/skills';
+import { ASSESSMENTS } from '@/data/assessments';
+import { summarize, TARGET_SCORE } from '@/services/analytics';
+import { AXIS_STROKE, GRID_STROKE, SERIES_COLORS, tooltipStyle } from '@/components/dashboard/chartTheme';
 
-// Define types locally to avoid import issues
-interface SkillProgress {
-  skillId: string;
-  skillName: string;
-  currentLevel: number;
-  targetLevel: number;
-  hoursSpent: number;
-  lastUpdated: string;
-}
+const hours = (minutes: number) => `${Math.round((minutes / 60) * 10) / 10}h`;
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
-interface WeeklyGoal {
-  week: string;
-  targetHours: number;
-  actualHours: number;
-  completed: boolean;
-}
-
-interface PerformanceTrend {
-  date: string;
-  score: number;
-  hoursSpent: number;
-  assessmentsTaken: number;
-}
-
-interface SkillGap {
-  skillId: string;
-  skillName: string;
-  currentLevel: number;
-  requiredLevel: number;
-  gap: number;
-  priority: 'high' | 'medium' | 'low';
-}
-
-interface TimeDistribution {
-  coding: number;
-  reading: number;
-  watching: number;
-  practicing: number;
-  assessment: number;
-}
-
-interface LearningAnalytics {
-  userId: string;
-  totalLearningHours: number;
-  skillsProgress: SkillProgress[];
-  learningStreak: number;
-  weeklyGoals: WeeklyGoal[];
-  performanceTrends: PerformanceTrend[];
-  learningVelocity: number;
-  skillGaps: SkillGap[];
-  timeDistribution: TimeDistribution;
-}
+const StatTile = ({ icon, value, label, delay }: { icon: React.ReactNode; value: string; label: string; delay: number }) => (
+  <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay }}>
+    <Card className="glass-card h-full">
+      <CardContent className="p-6 text-center">
+        <div className="mx-auto mb-2 w-8 h-8 text-primary flex items-center justify-center">{icon}</div>
+        <div className="text-2xl font-bold text-foreground">{value}</div>
+        <div className="text-sm text-muted-foreground">{label}</div>
+      </CardContent>
+    </Card>
+  </motion.div>
+);
 
 export const LearningAnalytics = () => {
-  const [analytics, setAnalytics] = useState<LearningAnalyticsType | null>(null);
-  const [isLoading, setIsLoading] = useState(true);
-  const [timeFrame, setTimeFrame] = useState('30');
+  const { user } = useAuth();
+  const { activity, results, items, isLoading, error, reload } = useLearningData();
+  const [range, setRange] = useState('30');
+  const [showTables, setShowTables] = useState(false);
+  const trackedSkills = useMemo(() => normalizeSkills(user?.interests ?? []), [user?.interests]);
 
-  useEffect(() => {
-    const fetchAnalytics = async () => {
-      try {
-        setIsLoading(true);
-        
-        // Use mock data directly instead of service call
-        const mockAnalytics: LearningAnalyticsType = {
-          userId: 'current-user',
-          totalLearningHours: 156,
-          skillsProgress: [
-            {
-              skillId: 'react',
-              skillName: 'React Development',
-              currentLevel: 75,
-              targetLevel: 90,
-              hoursSpent: 45,
-              lastUpdated: '2024-01-01T00:00:00Z',
-            },
-            {
-              skillId: 'javascript',
-              skillName: 'JavaScript',
-              currentLevel: 85,
-              targetLevel: 95,
-              hoursSpent: 60,
-              lastUpdated: '2024-01-01T00:00:00Z',
-            }
-          ],
-          learningStreak: 12,
-          weeklyGoals: [
-            {
-              id: 'goal-1',
-              week: '2024-W01',
-              targetHours: 10,
-              actualHours: 12,
-              completed: true,
-              skills: ['react', 'javascript']
-            },
-            {
-              id: 'goal-2',
-              week: '2024-W02',
-              targetHours: 12,
-              actualHours: 8,
-              completed: false,
-              skills: ['react', 'typescript']
-            }
-          ],
-          performanceTrends: [
-            {
-              skillId: 'react',
-              skillName: 'React Development',
-              trend: 'improving',
-              changeRate: 15.2,
-              period: 'last 30 days',
-              dataPoints: [
-                { date: '2024-01-01', value: 60 },
-                { date: '2024-01-15', value: 75 },
-                { date: '2024-01-30', value: 85 }
-              ]
-            }
-          ],
-          learningVelocity: 8.5,
-          skillGaps: [
-            {
-              skillId: 'typescript',
-              skillName: 'TypeScript',
-              currentLevel: 40,
-              requiredLevel: 80,
-              gap: 40,
-              priority: 'high',
-              impact: 85
-            }
-          ],
-          timeDistribution: {
-            skillCategories: [
-              { category: 'Frontend Development', hours: 80, percentage: 51 },
-              { category: 'Backend Development', hours: 45, percentage: 29 },
-              { category: 'Data Science', hours: 31, percentage: 20 }
-            ],
-            dailyPattern: [
-              { day: 'Monday', hours: 3, averageHours: 2.5 },
-              { day: 'Tuesday', hours: 4, averageHours: 2.5 },
-              { day: 'Wednesday', hours: 2, averageHours: 2.5 },
-              { day: 'Thursday', hours: 3, averageHours: 2.5 },
-              { day: 'Friday', hours: 5, averageHours: 2.5 },
-              { day: 'Saturday', hours: 6, averageHours: 2.5 },
-              { day: 'Sunday', hours: 4, averageHours: 2.5 }
-            ],
-            weeklyPattern: [
-              { week: '2024-W01', totalHours: 18, goalHours: 15, completionRate: 120 },
-              { week: '2024-W02', totalHours: 22, goalHours: 15, completionRate: 147 },
-              { week: '2024-W03', totalHours: 12, goalHours: 15, completionRate: 80 }
-            ]
-          }
-        };
-        
-        setAnalytics(mockAnalytics);
-      } catch (error) {
-        console.error('Error fetching analytics:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchAnalytics();
-  }, []);
-
-  const getStreakColor = (streak: number) => {
-    if (streak >= 21) return 'text-purple-600';
-    if (streak >= 14) return 'text-blue-600';
-    if (streak >= 7) return 'text-green-600';
-    if (streak >= 3) return 'text-yellow-600';
-    return 'text-gray-600';
-  };
-
-  const getStreakIcon = (streak: number) => {
-    if (streak >= 21) return '🔥';
-    if (streak >= 14) return '⚡';
-    if (streak >= 7) return '🌟';
-    if (streak >= 3) return '✨';
-    return '📚';
-  };
+  const summary = useMemo(
+    () => summarize({ activity, results, items, trackedSkills }, Number(range)),
+    [activity, results, items, trackedSkills, range],
+  );
 
   if (isLoading) {
     return (
-      <div className="space-y-6">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[...Array(6)].map((_, i) => (
-            <Card key={i} className="glass-card">
-              <CardContent className="p-6">
-                <div className="animate-pulse">
-                  <div className="h-4 bg-muted rounded w-3/4 mb-2"></div>
-                  <div className="h-8 bg-muted rounded w-1/2"></div>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-6" aria-busy="true">
+        {[...Array(4)].map((_, i) => (
+          <Card key={i} className="glass-card">
+            <CardContent className="p-6"><div className="animate-pulse h-12 bg-muted rounded" /></CardContent>
+          </Card>
+        ))}
       </div>
     );
   }
 
-  if (!analytics) {
+  if (error) {
     return (
-      <div className="text-center py-12">
-        <BarChart3 className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-        <h3 className="text-lg font-semibold mb-2">No analytics data available</h3>
-        <p className="text-muted-foreground">Complete some learning activities to see your analytics</p>
-      </div>
+      <Card className="glass-card">
+        <CardContent className="p-8 text-center space-y-3">
+          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <p className="text-muted-foreground">{error}</p>
+          <Button onClick={reload}>Try Again</Button>
+        </CardContent>
+      </Card>
     );
   }
+
+  const hasAnything = activity.length > 0 || results.length > 0 || items.length > 0;
+  const trendSkills = summary.scoreTrends.slice(0, SERIES_COLORS.length);
+  const scoreRows = (() => {
+    const rows = new Map<string, Record<string, string | number>>();
+    for (const trend of trendSkills) {
+      for (const point of trend.points) {
+        const row = rows.get(point.date) ?? { date: point.date };
+        row[skillLabel(trend.skill)] = point.score;
+        rows.set(point.date, row);
+      }
+    }
+    return [...rows.values()].sort((a, b) => String(a.date).localeCompare(String(b.date)));
+  })();
+  const maxSkillMinutes = Math.max(1, ...summary.timeBySkill.map(s => s.minutes));
+  const rangeLabel = { '7': 'last 7 days', '30': 'last 30 days', '90': 'last 90 days', '365': 'last year' }[range];
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h2 className="text-2xl font-bold text-foreground flex items-center space-x-2">
             <BarChart3 className="w-6 h-6 text-primary" />
             <span>Learning Analytics</span>
           </h2>
-          <p className="text-muted-foreground">Track your learning progress and performance</p>
+          <p className="text-muted-foreground">Your learning time, assessments and progress over the {rangeLabel}.</p>
         </div>
-        
-        <div className="flex items-center space-x-4">
-          <Select value={timeFrame} onValueChange={setTimeFrame}>
-            <SelectTrigger className="w-32">
-              <SelectValue />
-            </SelectTrigger>
+        <div className="flex items-center gap-2">
+          <Button size="sm" variant="ghost" onClick={() => setShowTables(t => !t)} aria-pressed={showTables}>
+            <Table2 className="w-4 h-4 mr-2" />{showTables ? 'Show charts' : 'Show tables'}
+          </Button>
+          <Select value={range} onValueChange={setRange}>
+            <SelectTrigger className="w-32" aria-label="Time range"><SelectValue /></SelectTrigger>
             <SelectContent>
               <SelectItem value="7">7 days</SelectItem>
               <SelectItem value="30">30 days</SelectItem>
@@ -251,170 +108,188 @@ export const LearningAnalytics = () => {
         </div>
       </div>
 
-      {/* Overview Cards */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.1 }}>
-          <Card className="glass-card">
-            <CardContent className="p-6 text-center">
-              <Clock className="w-8 h-8 text-blue-600 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-blue-600">{analytics.totalLearningHours}h</div>
-              <div className="text-sm text-muted-foreground">Total Hours</div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }}>
-          <Card className="glass-card">
-            <CardContent className="p-6 text-center">
-              <div className="text-2xl mb-2">{getStreakIcon(analytics.learningStreak)}</div>
-              <div className={`text-2xl font-bold ${getStreakColor(analytics.learningStreak)}`}>{analytics.learningStreak} days</div>
-              <div className="text-sm text-muted-foreground">Learning Streak</div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.3 }}>
-          <Card className="glass-card">
-            <CardContent className="p-6 text-center">
-              <TrendingUp className="w-8 h-8 text-green-600 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-green-600">{analytics.learningVelocity}x</div>
-              <div className="text-sm text-muted-foreground">Learning Velocity</div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.4 }}>
-          <Card className="glass-card">
-            <CardContent className="p-6 text-center">
-              <Target className="w-8 h-8 text-purple-600 mx-auto mb-2" />
-              <div className="text-2xl font-bold text-purple-600">{analytics.skillsProgress.length}</div>
-              <div className="text-sm text-muted-foreground">Skills Tracked</div>
-            </CardContent>
-          </Card>
-        </motion.div>
-      </div>
-
-      {/* Skills Progress */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.5 }}>
+      {!hasAnything && (
         <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <Target className="w-5 h-5 text-primary" />
-              <span>Skills Progress</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {analytics.skillsProgress.map((skill) => (
-              <div key={skill.skillId} className="space-y-2">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">{skill.skillName}</span>
-                  <span className="text-sm text-muted-foreground">{skill.currentLevel}%</span>
-                </div>
-                <Progress value={skill.currentLevel} className="h-2" />
-                <div className="flex items-center justify-between text-xs text-muted-foreground">
-                  <span>Target: {skill.targetLevel}%</span>
-                  <span>{skill.hoursSpent}h spent</span>
-                </div>
-              </div>
-            ))}
+          <CardContent className="p-8 text-center space-y-3">
+            <BarChart3 className="w-12 h-12 text-muted-foreground mx-auto" />
+            <h3 className="text-lg font-semibold">No learning activity yet</h3>
+            <p className="text-muted-foreground">
+              Take a <Link to="/dashboard?tab=skills" className="text-primary hover:underline">skill assessment</Link> or start a
+              {' '}<Link to="/dashboard?tab=ai" className="text-primary hover:underline">recommended resource</Link> and log your time. Your analytics will appear here.
+            </p>
           </CardContent>
         </Card>
-      </motion.div>
+      )}
 
-      {/* Performance Trends */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.6 }}>
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <StatTile icon={<Clock className="w-8 h-8" />} value={hours(summary.totalMinutes)} label="Time Learning" delay={0} />
+        <StatTile icon={<TrendingUp className="w-8 h-8" />} value={`${summary.streak} day${summary.streak === 1 ? '' : 's'}`} label="Current Streak" delay={0.05} />
+        <StatTile icon={<CheckCircle className="w-8 h-8" />} value={String(summary.completedItems)} label="Items Completed" delay={0.1} />
+        <StatTile
+          icon={<Award className="w-8 h-8" />}
+          value={summary.averageScore === null ? '—' : `${summary.averageScore}%`}
+          label={`Avg. Score (${summary.assessmentsTaken} assessment${summary.assessmentsTaken === 1 ? '' : 's'})`}
+          delay={0.15}
+        />
+      </div>
+
+      <Card className="glass-card">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Clock className="w-5 h-5 text-primary" />
+            <span>Minutes Learned per {summary.bucket === 'day' ? 'Day' : 'Week'}</span>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">{summary.activeDays} active day{summary.activeDays === 1 ? '' : 's'} in this period.</p>
+        </CardHeader>
+        <CardContent>
+          {showTables ? (
+            <div className="max-h-80 overflow-y-auto">
+              <table className="w-full text-sm">
+                <thead><tr className="text-left text-muted-foreground border-b border-glass-border/20"><th className="py-2">{summary.bucket === 'day' ? 'Day' : 'Week of'}</th><th className="py-2">Minutes</th></tr></thead>
+                <tbody>
+                  {summary.timeline.filter(t => t.minutes > 0).map(t => (
+                    <tr key={t.start} className="border-b border-glass-border/10"><td className="py-1">{t.label}</td><td className="py-1">{t.minutes}</td></tr>
+                  ))}
+                </tbody>
+              </table>
+              {summary.totalMinutes === 0 && <p className="text-muted-foreground py-4">No time logged in this period.</p>}
+            </div>
+          ) : (
+            <div className="h-64">
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={summary.timeline}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="label" stroke={AXIS_STROKE} minTickGap={16} />
+                  <YAxis stroke={AXIS_STROKE} allowDecimals={false} width={40} />
+                  <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => [`${value} min`, 'Time learning']} />
+                  <Bar dataKey="minutes" name="Minutes" fill={SERIES_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={24} />
+                </BarChart>
+              </ResponsiveContainer>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <TrendingUp className="w-5 h-5 text-primary" />
-              <span>Performance Trends</span>
+              <span>Assessment Scores</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            {analytics.performanceTrends.map((trend) => (
-              <div key={trend.skillId} className="flex items-center justify-between p-3 rounded-lg border border-glass-border/20">
-                <div className="flex items-center space-x-3">
-                  <div className={`w-3 h-3 rounded-full ${
-                    trend.trend === 'improving' ? 'bg-green-500' : 
-                    trend.trend === 'declining' ? 'bg-red-500' : 'bg-yellow-500'
-                  }`} />
-                  <span className="font-medium">{trend.skillName}</span>
-                </div>
-                <div className="text-right">
-                  <div className={`font-semibold ${
-                    trend.trend === 'improving' ? 'text-green-600' : 
-                    trend.trend === 'declining' ? 'text-red-600' : 'text-yellow-600'
-                  }`}>
-                    {trend.changeRate > 0 ? '+' : ''}{trend.changeRate}%
+            {summary.scoreTrends.length === 0 ? (
+              <p className="text-muted-foreground">
+                No assessments in this period. <Link to="/dashboard?tab=skills" className="text-primary hover:underline">Take one</Link> to track your progress.
+              </p>
+            ) : (
+              <>
+                {!showTables && scoreRows.length > 1 && (
+                  <div className="h-56">
+                    <ResponsiveContainer width="100%" height="100%">
+                      <LineChart data={scoreRows}>
+                        <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                        <XAxis dataKey="date" stroke={AXIS_STROKE} tickFormatter={shortDate} minTickGap={16} />
+                        <YAxis stroke={AXIS_STROKE} domain={[0, 100]} width={40} tickFormatter={v => `${v}%`} />
+                        <Tooltip {...tooltipStyle} labelFormatter={shortDate} formatter={(value: number) => `${value}%`} />
+                        <Legend />
+                        {trendSkills.map((trend, i) => (
+                          <Line key={trend.skill} type="monotone" dataKey={skillLabel(trend.skill)} stroke={SERIES_COLORS[i]} strokeWidth={2} dot={{ r: 4 }} connectNulls />
+                        ))}
+                      </LineChart>
+                    </ResponsiveContainer>
                   </div>
-                  <div className="text-xs text-muted-foreground">{trend.period}</div>
-                </div>
-              </div>
-            ))}
+                )}
+                <ul className="space-y-2">
+                  {summary.scoreTrends.map(trend => (
+                    <li key={trend.skill} className="flex items-center justify-between p-3 rounded-lg border border-glass-border/20 text-sm">
+                      <span className="font-medium">{skillLabel(trend.skill)}</span>
+                      <span className="text-right">
+                        <span className="font-semibold">{trend.latest}%</span>
+                        {trend.attempts > 1 && (
+                          <span className={`ml-2 ${trend.change > 0 ? 'text-secondary' : trend.change < 0 ? 'text-destructive' : 'text-muted-foreground'}`}>
+                            {trend.change > 0 ? '+' : ''}{trend.change} pts
+                          </span>
+                        )}
+                        <span className="block text-xs text-muted-foreground">{trend.attempts} attempt{trend.attempts === 1 ? '' : 's'}</span>
+                      </span>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
           </CardContent>
         </Card>
-      </motion.div>
 
-      {/* Skill Gaps */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.7 }}>
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <AlertCircle className="w-5 h-5 text-primary" />
-              <span>Skill Gaps</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {analytics.skillGaps.map((gap) => (
-              <div key={gap.skillId} className="p-4 rounded-lg border border-glass-border/20">
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-medium">{gap.skillName}</span>
-                  <Badge variant={gap.priority === 'high' ? 'destructive' : gap.priority === 'medium' ? 'default' : 'secondary'}>
-                    {gap.priority} priority
-                  </Badge>
-                </div>
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Current Level</span>
-                    <span>{gap.currentLevel}%</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Required Level</span>
-                    <span>{gap.requiredLevel}%</span>
-                  </div>
-                  <div className="flex items-center justify-between text-sm">
-                    <span>Gap</span>
-                    <span className="text-red-600 font-semibold">{gap.gap}% gap</span>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      {/* Time Distribution */}
-      <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.8 }}>
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <PieChart className="w-5 h-5 text-primary" />
-              <span>Time Distribution</span>
+              <span>Time by Skill</span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            {analytics.timeDistribution.skillCategories.map((category) => (
-              <div key={category.category} className="flex items-center justify-between p-3 rounded-lg border border-glass-border/20">
-                <span className="font-medium">{category.category}</span>
-                <div className="text-right">
-                  <div className="font-semibold">{category.hours}h</div>
-                  <div className="text-xs text-muted-foreground">{category.percentage}%</div>
+          <CardContent className="space-y-3">
+            {summary.timeBySkill.length === 0 ? (
+              <p className="text-muted-foreground">No time logged in this period.</p>
+            ) : summary.timeBySkill.slice(0, 8).map(entry => (
+              <div key={entry.skill} className="space-y-1">
+                <div className="flex items-center justify-between text-sm">
+                  <span className="font-medium">{skillLabel(entry.skill)}</span>
+                  <span>{hours(entry.minutes)} <span className="text-muted-foreground">({Math.round((entry.minutes / summary.totalMinutes) * 100)}%)</span></span>
                 </div>
+                <Progress value={(entry.minutes / maxSkillMinutes) * 100} className="h-2" aria-label={`${skillLabel(entry.skill)} time`} />
               </div>
             ))}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
+
+      <Card className="glass-card">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Target className="w-5 h-5 text-primary" />
+            <span>Skill Gaps</span>
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">Your tracked skills below the {TARGET_SCORE}% target, by latest assessment score.</p>
+        </CardHeader>
+        <CardContent>
+          {trackedSkills.length === 0 ? (
+            <p className="text-muted-foreground"><Link to="/dashboard" className="text-primary hover:underline">Add the skills you track</Link> to see gaps.</p>
+          ) : summary.skillGaps.length === 0 ? (
+            <p className="text-muted-foreground">Every tracked skill is at or above {TARGET_SCORE}%. Nice work!</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {summary.skillGaps.map(gap => {
+                const hasAssessment = ASSESSMENTS.some(a => a.skill === gap.skill);
+                return (
+                  <div key={gap.skill} className="p-4 rounded-lg border border-glass-border/20 space-y-2" data-testid="skill-gap">
+                    <div className="flex items-center justify-between">
+                      <span className="font-medium">{skillLabel(gap.skill)}</span>
+                      <Badge variant={gap.priority === 'high' ? 'destructive' : gap.priority === 'medium' ? 'default' : 'secondary'}>
+                        {gap.priority} priority
+                      </Badge>
+                    </div>
+                    {gap.score === null ? (
+                      <p className="text-sm text-muted-foreground">
+                        {hasAssessment
+                          ? <>Not assessed yet. <Link to="/dashboard?tab=skills" className="text-primary hover:underline">Take the assessment</Link>.</>
+                          : 'No assessment for this skill yet.'}
+                      </p>
+                    ) : (
+                      <>
+                        <div className="flex items-center justify-between text-sm"><span>Latest score</span><span>{gap.score}%</span></div>
+                        <Progress value={gap.score} className="h-2" aria-label={`${skillLabel(gap.skill)} score`} />
+                        <div className="flex items-center justify-between text-sm"><span>To target</span><span className="font-semibold">{gap.gap} pts</span></div>
+                      </>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </CardContent>
+      </Card>
     </div>
   );
-}; 
+};

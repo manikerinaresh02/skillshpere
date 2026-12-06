@@ -39,7 +39,10 @@ const emptyForm = {
   bio: '',
 };
 
-const NOTIFICATION_TOPICS: { key: keyof UserPreferences; title: string; description: string }[] = [
+// Only the on/off preferences (marketCountry is a string).
+type ToggleKey = Exclude<keyof UserPreferences, 'marketCountry'>;
+
+const NOTIFICATION_TOPICS: { key: ToggleKey; title: string; description: string }[] = [
   { key: 'jobMatches', title: 'Job Matches', description: 'Get notified about new job opportunities' },
   { key: 'skillUpdates', title: 'Skill Updates', description: 'Receive updates about skill demand changes' },
   { key: 'learningReminders', title: 'Learning Reminders', description: 'Get reminded about your learning goals' },
@@ -146,7 +149,7 @@ const Profile = () => {
     }
   };
 
-  const savePreference = async (key: keyof UserPreferences, value: boolean) => {
+  const savePreference = async (key: ToggleKey, value: boolean) => {
     if (key === 'pushNotifications' && value) {
       if (!('Notification' in window)) {
         toast.error('This browser does not support notifications.');

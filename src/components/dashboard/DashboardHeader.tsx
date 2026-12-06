@@ -12,6 +12,10 @@ import { Bell, Settings, Plus } from 'lucide-react';
 import { User } from '@/types';
 import { useAuth } from '@/contexts/AuthContext';
 import { parseList } from '@/components/profile/options';
+import { useMarketData } from '@/hooks/use-market-data';
+import { useLearningData } from '@/hooks/use-learning-data';
+import { normalizeSkills } from '@/lib/skills';
+import { formatCount, formatSalary } from '@/services/marketData';
 
 const SUGGESTED_SKILLS = ['React', 'TypeScript', 'Python', 'AWS', 'Docker', 'Kubernetes', 'Node.js', 'GraphQL', 'SQL', 'Machine Learning'];
 
@@ -29,6 +33,38 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
   const firstName = name.split(' ')[0];
   const skills = user?.interests ?? [];
   const subtitle = [user && user.role !== 'User' ? user.role : null, user?.company].filter(Boolean).join(' at ');
+
+  const { snapshot, isLoading: marketLoading, error: marketError } = useMarketData();
+  const { activity, isLoading: learningLoading } = useLearningData();
+  const tracked = new Set(normalizeSkills(skills));
+  const salaries = (snapshot?.skills ?? [])
+    .filter(s => tracked.has(s.skill) && s.meanSalary !== null)
+    .map(s => s.meanSalary as number);
+  const avgSalary = salaries.length ? Math.round(salaries.reduce((a, b) => a + b, 0) / salaries.length) : null;
+  const weekAgo = Date.now() - 7 * 24 * 60 * 60 * 1000;
+  const totalMinutes = activity.reduce((sum, a) => sum + a.minutes, 0);
+  const weekMinutes = activity.filter(a => new Date(a.occurredAt).getTime() >= weekAgo).reduce((sum, a) => sum + a.minutes, 0);
+  const hours = (minutes: number) => `${Math.round((minutes / 60) * 10) / 10}h`;
+  const marketValue = (value: string) => (marketLoading ? '…' : marketError ? '—' : value);
+
+  const stats = [
+    { label: 'Skills Tracked', value: String(skills.length), note: skills.length ? 'from your profile' : 'add one above' },
+    {
+      label: 'Matching Jobs',
+      value: marketValue(formatCount(snapshot?.matchingJobCount, true)),
+      note: marketError ? 'market data unavailable' : skills.length ? 'live job ads with your skills' : 'add skills to see matches',
+    },
+    {
+      label: 'Avg. Salary for Your Skills',
+      value: marketValue(formatSalary(avgSalary, snapshot?.currency ?? 'USD', true)),
+      note: marketError ? 'market data unavailable' : avgSalary === null ? 'add skills to see salaries' : 'advertised, from job ads',
+    },
+    {
+      label: 'Learning Hours',
+      value: learningLoading ? '…' : hours(totalMinutes),
+      note: totalMinutes ? `${hours(weekMinutes)} this week` : 'log time in Learning Path',
+    },
+  ];
 
   const addSkills = async (e?: React.FormEvent) => {
     e?.preventDefault();
@@ -112,12 +148,7 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
 
         {/* Quick Stats */}
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-glass-border/20">
-          {[
-            { label: 'Skills Tracked', value: String(skills.length), change: skills.length ? 'from your profile' : 'add one above', changeType: 'positive' },
-            { label: 'Market Score', value: '87%', change: '+5%', changeType: 'positive' },
-            { label: 'Learning Hours', value: '24h', change: '+8h', changeType: 'positive' },
-            { label: 'Job Matches', value: '15', change: '+3', changeType: 'positive' },
-          ].map((stat, index) => (
+          {stats.map((stat, index) => (
             <motion.div
               key={stat.label}
               initial={{ opacity: 0, scale: 0.9 }}
@@ -131,10 +162,8 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
               <div className="text-sm text-muted-foreground mb-1">
                 {stat.label}
               </div>
-              <div className={`text-xs font-semibold ${
-                stat.changeType === 'positive' ? 'text-secondary' : 'text-destructive'
-              }`}>
-                {stat.change}
+              <div className="text-xs text-muted-foreground">
+                {stat.note}
               </div>
             </motion.div>
           ))}

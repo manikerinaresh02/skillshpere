@@ -1,91 +1,167 @@
-import { render, screen, within, fireEvent } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MarketInsights } from '../../components/dashboard/MarketInsights';
+import { DashboardHeader } from '../../components/dashboard/DashboardHeader';
+import { supabase } from '@/integrations/supabase/client';
+import { clearMarketCache } from '@/services/marketData';
+import { clearResourceCache } from '@/services/learning';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { resetMockData, setTableRows, signInTestUser, writes } from '../../test/supabaseMock';
+import { sampleSnapshot } from '../../test/fixtures';
+import { useAuth } from '@/contexts/AuthContext';
 
-// MarketInsights renders its own built-in sample data, so these tests check
-// what the component actually shows rather than mocking a service it does not use.
+const invoke = supabase.functions.invoke as jest.Mock;
 
-const section = (title: string) => {
-  const card = screen.getByText(title).closest('.glass-card');
-  if (!card) throw new Error(`No card found for section "${title}"`);
-  return within(card as HTMLElement);
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture || (() => false);
+  Element.prototype.releasePointerCapture = Element.prototype.releasePointerCapture || (() => {});
+  Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
+});
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetMockData();
+  clearMarketCache();
+  clearResourceCache();
+  signInTestUser({ interests: 'React,Python' });
+  invoke.mockResolvedValue({ data: sampleSnapshot(), error: null });
+});
+
+const card = (title: string) => {
+  const element = screen.getByText(title).closest('.glass-card');
+  if (!element) throw new Error(`No card for "${title}"`);
+  return within(element as HTMLElement);
 };
 
-describe('MarketInsights Component', () => {
-  it('renders the market overview cards', async () => {
-    render(<MarketInsights />);
+const renderLoaded = async () => {
+  renderWithProviders(<MarketInsights />);
+  await screen.findByText('IT Job Ads');
+};
 
-    expect(await screen.findByText('Active Jobs')).toBeInTheDocument();
-    expect(screen.getByText('2.3K')).toBeInTheDocument();
-    expect(screen.getByText('Avg. Salary')).toBeInTheDocument();
-    expect(screen.getByText('$92K')).toBeInTheDocument();
-    expect(screen.getByText('Growth Rate')).toBeInTheDocument();
-    expect(screen.getByText('Companies')).toBeInTheDocument();
-    expect(screen.getByText('450+')).toBeInTheDocument();
+describe('MarketInsights', () => {
+  it('asks the market-data function for the user\'s skills and country', async () => {
+    await renderLoaded();
+    expect(invoke).toHaveBeenCalledWith('market-data', { body: { country: 'us', skills: ['react', 'python'] } });
   });
 
-  it('renders the trending jobs section', async () => {
-    render(<MarketInsights />);
-    await screen.findByText('Trending Jobs');
-
-    const jobs = section('Trending Jobs');
-    expect(jobs.getByText('Senior React Developer')).toBeInTheDocument();
-    expect(jobs.getByText('TechCorp')).toBeInTheDocument();
-    expect(jobs.getByText('San Francisco, CA')).toBeInTheDocument();
-    expect(jobs.getByText('Frontend Development')).toBeInTheDocument();
-    expect(jobs.getByText('$115,000')).toBeInTheDocument();
-    expect(jobs.getByText('+15.2%')).toBeInTheDocument();
+  it('shows live overview numbers', async () => {
+    await renderLoaded();
+    expect(card('IT Job Ads').getByText('152.3K')).toBeInTheDocument();
+    expect(card('IT Job Ads').getByText('+4.2% in 30 days')).toBeInTheDocument();
+    expect(card('Avg. Advertised Salary').getByText('$118.5K')).toBeInTheDocument();
+    expect(card('Jobs Matching Your Skills').getByText('5.3K')).toBeInTheDocument();
+    expect(card('Top Hiring Company').getAllByText('Acme Corp').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Jobs by Adzuna' })).toHaveAttribute('href', 'https://www.adzuna.com');
   });
 
-  it('renders the top skills in demand section with trending badges', async () => {
-    render(<MarketInsights />);
-    await screen.findByText('Top Skills in Demand');
-
-    const skills = section('Top Skills in Demand');
-    for (const name of ['React', 'Node.js', 'Python', 'AWS']) {
-      expect(skills.getByText(name)).toBeInTheDocument();
-    }
-    // Every sample skill is rising, so each one gets a badge.
-    expect(skills.getAllByText('Trending')).toHaveLength(4);
-    expect(skills.getByText('95%')).toBeInTheDocument();
-    expect(skills.getByText('+12.5%')).toBeInTheDocument();
+  it('lists the latest matching jobs with links to the ads', async () => {
+    await renderLoaded();
+    const jobs = card('Latest Jobs Matching Your Skills');
+    expect(jobs.getByText('Senior React Engineer')).toBeInTheDocument();
+    expect(jobs.getByText('Austin, Texas')).toBeInTheDocument();
+    expect(jobs.getByText('$130K – $160K')).toBeInTheDocument();
+    expect(jobs.getByText('Company not listed')).toBeInTheDocument();
+    expect(jobs.getByText('estimated by Adzuna')).toBeInTheDocument();
+    const links = jobs.getAllByRole('link', { name: /view job/i });
+    expect(links[0]).toHaveAttribute('href', 'https://www.adzuna.com/details/1');
+    expect(links[0]).toHaveAttribute('target', '_blank');
   });
 
-  it('renders the salary insights section', async () => {
-    render(<MarketInsights />);
-    await screen.findByText('Salary Insights');
-
-    const salaries = section('Salary Insights');
-    expect(salaries.getByText('React')).toBeInTheDocument();
-    expect(salaries.getByText('Frontend Development • Entry Level')).toBeInTheDocument();
-    expect(salaries.getByText('$65,000')).toBeInTheDocument();
-    expect(salaries.getByText('$95,000 - $130,000')).toBeInTheDocument();
+  it('shows the skills in demand, marking the user\'s own', async () => {
+    await renderLoaded();
+    const cards = screen.getAllByTestId('skill-demand-card');
+    expect(cards).toHaveLength(4);
+    const python = within(cards[0]);
+    expect(python.getByText('Python')).toBeInTheDocument();
+    expect(python.getByText('Your skill')).toBeInTheDocument();
+    expect(python.getByText('41,000')).toBeInTheDocument();
+    expect(python.getByText('$125,000')).toBeInTheDocument();
+    expect(within(cards[1]).getByText('Not enough history yet')).toBeInTheDocument();
+    expect(within(cards[2]).getByText('-1.5% in 30 days')).toBeInTheDocument();
+    expect(card('Top Hiring Companies').getByText('410')).toBeInTheDocument();
   });
 
-  it('shows skill search only on the Skill Demand chart', async () => {
-    render(<MarketInsights />);
-    await screen.findByText('Market Trends Visualization');
+  it('shows each chart as a table and filters skills', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Show table' }));
+    const trends = card('Market Trends');
+    expect(trends.getByRole('cell', { name: 'Python' })).toBeInTheDocument();
+    expect(trends.getByRole('cell', { name: '41,000' })).toBeInTheDocument();
 
-    expect(screen.queryByPlaceholderText('Search skills...')).not.toBeInTheDocument();
+    fireEvent.change(trends.getByLabelText('Search skills'), { target: { value: 'dock' } });
+    expect(trends.queryByRole('cell', { name: 'Python' })).not.toBeInTheDocument();
+    expect(trends.getByRole('cell', { name: 'Docker' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Skill Demand' }));
-    expect(screen.getByPlaceholderText('Search skills...')).toBeInTheDocument();
+    fireEvent.click(trends.getByRole('button', { name: 'Salary Ranges' }));
+    expect(trends.getByRole('cell', { name: '$120,000' })).toBeInTheDocument();
 
+    fireEvent.click(trends.getByRole('button', { name: 'Salary Trends' }));
+    expect(trends.getByRole('cell', { name: '$124,000' })).toBeInTheDocument();
+
+    fireEvent.click(trends.getByRole('button', { name: 'Job Trends' }));
+    expect(trends.getByRole('cell', { name: '40,500' })).toBeInTheDocument();
+  });
+
+  it('explains when the job-count history is too short to chart', async () => {
+    invoke.mockResolvedValue({ data: sampleSnapshot({ skills: sampleSnapshot().skills.map(s => ({ ...s, history: [] })) }), error: null });
+    await renderLoaded();
     fireEvent.click(screen.getByRole('button', { name: 'Job Trends' }));
-    expect(screen.queryByPlaceholderText('Search skills...')).not.toBeInTheDocument();
+    expect(screen.getByText(/The trend appears once there are two days of data/)).toBeInTheDocument();
   });
 
-  it('shows a no-results message for an unmatched skill search and clears it', async () => {
-    render(<MarketInsights />);
-    await screen.findByText('Market Trends Visualization');
+  it('notes skills that are still being fetched', async () => {
+    invoke.mockResolvedValue({ data: sampleSnapshot({ pending: ['go', 'rust'] }), error: null });
+    await renderLoaded();
+    expect(screen.getByText(/Still collecting data for 2 skills/)).toBeInTheDocument();
+  });
 
-    fireEvent.click(screen.getByRole('button', { name: 'Skill Demand' }));
-    const search = screen.getByPlaceholderText('Search skills...');
+  it('explains how to set up live data when the function is not configured', async () => {
+    invoke.mockResolvedValue({ data: null, error: { message: 'Edge Function returned a non-2xx status code', context: { json: async () => ({ error: 'not_configured' }) } } });
+    renderWithProviders(<MarketInsights />);
+    expect(await screen.findByText("Live market data isn't set up yet")).toBeInTheDocument();
+  });
 
-    fireEvent.change(search, { target: { value: 'not-a-real-skill' } });
-    expect(screen.getByText('No skills found')).toBeInTheDocument();
+  it('offers a retry when the data is unavailable', async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    renderWithProviders(<MarketInsights />);
+    expect(await screen.findByText("Couldn't load market data")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Clear Filters' }));
-    expect(screen.queryByText('No skills found')).not.toBeInTheDocument();
-    expect(screen.getByPlaceholderText('Search skills...')).toHaveValue('');
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(await screen.findByText('IT Job Ads')).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('saves a new country and reloads the data for it', async () => {
+    await renderLoaded();
+    const trigger = screen.getByRole('combobox', { name: 'Job market country' });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: 'United Kingdom' }));
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('market-data', { body: { country: 'gb', skills: ['react', 'python'] } }));
+    const saved = writes.find(w => w.table === 'profiles');
+    expect(saved?.payload).toMatchObject({ preferences: expect.objectContaining({ marketCountry: 'gb' }) });
+  });
+});
+
+describe('DashboardHeader stats', () => {
+  const Header = () => {
+    const { user } = useAuth();
+    return <DashboardHeader user={user} />;
+  };
+
+  it('shows matching jobs, salary for the user\'s skills and logged learning time', async () => {
+    const now = Date.now();
+    setTableRows('learning_activity', [
+      { id: 'a1', resource_id: null, skill: 'react', kind: 'study', minutes: 90, occurred_at: new Date(now - 60 * 60 * 1000).toISOString() },
+      { id: 'a2', resource_id: null, skill: 'python', kind: 'study', minutes: 60, occurred_at: new Date(now - 20 * 24 * 60 * 60 * 1000).toISOString() },
+    ]);
+    renderWithProviders(<Header />);
+
+    expect(await screen.findByText('5.3K')).toBeInTheDocument();
+    // Mean of React ($121,000) and Python ($125,000).
+    expect(screen.getByText('$123K')).toBeInTheDocument();
+    expect(await screen.findByText('2.5h')).toBeInTheDocument();
+    expect(screen.getByText('1.5h this week')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument(); // skills tracked
   });
 });

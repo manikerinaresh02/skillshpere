@@ -4,10 +4,14 @@ module.exports = {
   moduleNameMapper: {
     '^@/integrations/supabase/client$': '<rootDir>/src/test/supabaseMock.ts',
     '^@/(.*)$': '<rootDir>/src/$1',
+    // Edge Function code imports with explicit .ts extensions, as Deno requires.
+    '^(\\.{1,2}/.*)\\.ts$': '$1',
     '\\.(css|less|scss|sass)$': 'identity-obj-proxy',
   },
   transform: {
     '^.+\\.(ts|tsx)$': ['ts-jest', {
+      // TS5097: ".ts" import extensions, used by the Deno Edge Function code.
+      diagnostics: { ignoreCodes: [5097] },
       tsconfig: {
         jsx: 'react-jsx',
         esModuleInterop: true,

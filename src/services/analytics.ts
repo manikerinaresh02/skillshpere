@@ -1,338 +1,120 @@
-import { apiClient } from '../utils/api';
-import {
-  LearningAnalytics,
-  PerformanceTrend,
-  SkillCorrelation,
-  CareerPath,
-  PerformancePrediction,
-} from '../types/phase3';
+// Learning analytics computed from the user's own records in Supabase.
 
-export const analyticsService = {
-  // Learning Analytics
-  getLearningAnalytics: async (userId: string): Promise<LearningAnalytics> => {
-    try {
-      const response = await apiClient.get(`/analytics/learning?userId=${userId}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching learning analytics:', error);
-      // Return mock data
-      return {
-        userId,
-        totalLearningHours: 156,
-        skillsProgress: [
-          {
-            skillId: 'react',
-            skillName: 'React Development',
-            currentLevel: 75,
-            targetLevel: 90,
-            hoursSpent: 45,
-            lastUpdated: '2024-01-01T00:00:00Z',
-          },
-          {
-            skillId: 'javascript',
-            skillName: 'JavaScript',
-            currentLevel: 85,
-            targetLevel: 95,
-            hoursSpent: 60,
-            lastUpdated: '2024-01-01T00:00:00Z',
-          }
-        ],
-        learningStreak: 12,
-        weeklyGoals: [
-          {
-            id: 'goal-1',
-            week: '2024-01-15',
-            targetHours: 10,
-            actualHours: 12,
-            completed: true,
-            skills: ['react', 'javascript']
-          },
-          {
-            id: 'goal-2',
-            week: '2024-01-22',
-            targetHours: 12,
-            actualHours: 8,
-            completed: false,
-            skills: ['react', 'typescript']
-          }
-        ],
-        performanceTrends: [
-          {
-            skillId: 'react',
-            skillName: 'React Development',
-            trend: 'improving',
-            changeRate: 15.2,
-            period: 'last 30 days',
-            dataPoints: [
-              { date: '2024-01-01', value: 60 },
-              { date: '2024-01-15', value: 75 },
-              { date: '2024-01-30', value: 85 }
-            ]
-          }
-        ],
-        learningVelocity: 8.5,
-        skillGaps: [
-          {
-            skillId: 'typescript',
-            skillName: 'TypeScript',
-            currentLevel: 40,
-            requiredLevel: 80,
-            gap: 40,
-            priority: 'high',
-            impact: 85
-          }
-        ],
-        timeDistribution: {
-          skillCategories: [
-            { category: 'Frontend Development', hours: 80, percentage: 51 },
-            { category: 'Backend Development', hours: 45, percentage: 29 },
-            { category: 'Data Science', hours: 31, percentage: 20 }
-          ],
-          dailyPattern: [
-            { day: 'Monday', hours: 3, averageHours: 2.5 },
-            { day: 'Tuesday', hours: 4, averageHours: 2.5 },
-            { day: 'Wednesday', hours: 2, averageHours: 2.5 },
-            { day: 'Thursday', hours: 3, averageHours: 2.5 },
-            { day: 'Friday', hours: 5, averageHours: 2.5 },
-            { day: 'Saturday', hours: 6, averageHours: 2.5 },
-            { day: 'Sunday', hours: 4, averageHours: 2.5 }
-          ],
-          weeklyPattern: [
-            { week: '2024-01-01', totalHours: 18, goalHours: 15, completionRate: 120 },
-            { week: '2024-01-08', totalHours: 22, goalHours: 15, completionRate: 147 },
-            { week: '2024-01-15', totalHours: 12, goalHours: 15, completionRate: 80 }
-          ]
-        }
-      };
-    }
-  },
+import type { AssessmentResult, LearningActivity, LearningItem } from '@/services/learning';
 
-  trackLearningActivity: async (userId: string, activity: any): Promise<void> => {
-    try {
-      await apiClient.post('/analytics/learning-activity', {
-        userId,
-        ...activity
-      });
-    } catch (error) {
-      console.error('Error tracking learning activity:', error);
-      // Mock successful tracking
-    }
-  },
+export interface AnalyticsSummary {
+  totalMinutes: number;
+  activeDays: number;
+  streak: number;
+  completedItems: number;
+  assessmentsTaken: number;
+  averageScore: number | null;
+  // One bucket per day (or per week for long ranges), oldest first.
+  timeline: { label: string; start: string; minutes: number }[];
+  bucket: 'day' | 'week';
+  timeBySkill: { skill: string; minutes: number }[];
+  scoreTrends: { skill: string; first: number; latest: number; change: number; attempts: number; points: { date: string; score: number }[] }[];
+  skillGaps: { skill: string; score: number | null; gap: number; priority: 'high' | 'medium' | 'low' }[];
+}
 
-  getPerformanceTrends: async (userId: string, timeFrame: string): Promise<PerformanceTrend[]> => {
-    try {
-      const response = await apiClient.get(`/analytics/performance-trends?userId=${userId}&timeFrame=${timeFrame}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching performance trends:', error);
-      // Return mock data
-      return [
-        {
-          skillId: 'react',
-          skillName: 'React Development',
-          trend: 'improving',
-          changeRate: 15.2,
-          period: 'last 30 days',
-          dataPoints: [
-            { date: '2024-01-01', value: 60 },
-            { date: '2024-01-15', value: 75 },
-            { date: '2024-01-30', value: 85 }
-          ]
-        },
-        {
-          skillId: 'javascript',
-          skillName: 'JavaScript',
-          trend: 'stable',
-          changeRate: 2.1,
-          period: 'last 30 days',
-          dataPoints: [
-            { date: '2024-01-01', value: 85 },
-            { date: '2024-01-15', value: 87 },
-            { date: '2024-01-30', value: 87 }
-          ]
-        }
-      ];
-    }
-  },
+export const TARGET_SCORE = 80;
+const DAY = 24 * 60 * 60 * 1000;
 
-  // Skill Correlation
-  analyzeSkillCorrelations: async (userId: string): Promise<SkillCorrelation[]> => {
-    try {
-      const response = await apiClient.get(`/analytics/skill-correlations?userId=${userId}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error analyzing skill correlations:', error);
-      // Return mock data
-      return [
-        {
-          primarySkill: 'React Development',
-          correlatedSkills: [
-            {
-              skillId: 'javascript',
-              skillName: 'JavaScript',
-              correlationStrength: 0.85,
-              relationship: 'positive',
-              explanation: 'Strong JavaScript knowledge accelerates React learning'
-            },
-            {
-              skillId: 'typescript',
-              skillName: 'TypeScript',
-              correlationStrength: 0.72,
-              relationship: 'positive',
-              explanation: 'TypeScript enhances React development experience'
-            }
-          ],
-          correlationStrength: 0.78,
-          learningImplications: [
-            'Focus on JavaScript fundamentals before React',
-            'Learn TypeScript alongside React for better development',
-            'Practice both skills together for maximum efficiency'
-          ],
-          confidence: 92
-        }
-      ];
-    }
-  },
+// Local calendar day, so "today" matches the user's clock.
+export const localDay = (date: Date) =>
+  `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
 
-  getLearningImplications: async (skillId: string): Promise<string[]> => {
-    try {
-      const response = await apiClient.get(`/analytics/learning-implications?skillId=${skillId}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching learning implications:', error);
-      // Return mock data
-      return [
-        'Master JavaScript fundamentals before learning React',
-        'Practice with real projects to reinforce concepts',
-        'Join study groups for peer learning and motivation',
-        'Focus on modern React patterns and hooks'
-      ];
-    }
-  },
+const startOfLocalDay = (date: Date) => new Date(date.getFullYear(), date.getMonth(), date.getDate());
 
-  // Career Paths
-  getCareerPaths: async (userId: string): Promise<CareerPath[]> => {
-    try {
-      const response = await apiClient.get(`/analytics/career-paths?userId=${userId}`);
-      return response.data;
-    } catch (error) {
-      console.error('Error fetching career paths:', error);
-      // Return mock data
-      return [
-        {
-          id: 'career-1',
-          title: 'Senior React Developer',
-          description: 'Lead React development teams and architect complex applications',
-          requiredSkills: ['react', 'typescript', 'nodejs', 'testing'],
-          estimatedSalary: {
-            min: 80000,
-            max: 150000,
-            median: 115000,
-            currency: 'USD'
-          },
-          growthPotential: 85,
-          timeToAchieve: 18,
-          alternativePaths: ['Frontend Developer', 'Full-Stack Developer'],
-          marketDemand: 92,
-          difficulty: 'advanced'
-        },
-        {
-          id: 'career-2',
-          title: 'Full-Stack Developer',
-          description: 'Develop both frontend and backend applications',
-          requiredSkills: ['react', 'nodejs', 'database', 'api'],
-          estimatedSalary: {
-            min: 70000,
-            max: 130000,
-            median: 100000,
-            currency: 'USD'
-          },
-          growthPotential: 78,
-          timeToAchieve: 24,
-          alternativePaths: ['Backend Developer', 'DevOps Engineer'],
-          marketDemand: 88,
-          difficulty: 'intermediate'
-        }
-      ];
-    }
-  },
-
-  analyzeCareerFit: async (userId: string, careerPath: string): Promise<any> => {
-    try {
-      const response = await apiClient.post('/analytics/career-fit', {
-        userId,
-        careerPath
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error analyzing career fit:', error);
-      // Return mock data
-      return {
-        careerPath: 'Senior React Developer',
-        currentFit: 75,
-        missingSkills: ['advanced-patterns', 'performance-optimization'],
-        timeToAchieve: 12,
-        confidence: 82,
-        recommendations: [
-          'Focus on advanced React patterns',
-          'Learn performance optimization techniques',
-          'Gain leadership experience'
-        ]
-      };
-    }
-  },
-
-  // Performance Predictions
-  predictPerformance: async (userId: string, skillId: string): Promise<PerformancePrediction> => {
-    try {
-      const response = await apiClient.post('/analytics/performance-prediction', {
-        userId,
-        skillId
-      });
-      return response.data;
-    } catch (error) {
-      console.error('Error predicting performance:', error);
-      // Return mock data
-      return {
-        skillId,
-        skillName: 'React Development',
-        currentPerformance: 75,
-        predictedPerformance: 88,
-        confidence: 85,
-        factors: [
-          {
-            factor: 'Consistent learning schedule',
-            impact: 'positive',
-            weight: 0.3,
-            description: 'Regular study sessions improve retention'
-          },
-          {
-            factor: 'Project-based learning',
-            impact: 'positive',
-            weight: 0.4,
-            description: 'Hands-on practice accelerates skill development'
-          }
-        ],
-        timeline: [
-          { date: '2024-02-01', predictedLevel: 78, confidence: 85 },
-          { date: '2024-03-01', predictedLevel: 82, confidence: 80 },
-          { date: '2024-04-01', predictedLevel: 88, confidence: 75 }
-        ]
-      };
-    }
-  },
-
-  getSuccessProbability: async (userId: string, goal: string): Promise<number> => {
-    try {
-      const response = await apiClient.post('/analytics/success-probability', {
-        userId,
-        goal
-      });
-      return response.data.probability;
-    } catch (error) {
-      console.error('Error calculating success probability:', error);
-      // Return mock probability
-      return 85.5;
-    }
+// Consecutive days with activity, ending today (or yesterday, if nothing yet today).
+export const learningStreak = (activity: LearningActivity[], now: Date): number => {
+  const days = new Set(activity.map(a => localDay(new Date(a.occurredAt))));
+  let cursor = startOfLocalDay(now);
+  if (!days.has(localDay(cursor))) cursor = new Date(cursor.getTime() - DAY);
+  let streak = 0;
+  while (days.has(localDay(cursor))) {
+    streak += 1;
+    cursor = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate() - 1);
   }
-}; 
+  return streak;
+};
+
+export const summarize = (
+  input: { activity: LearningActivity[]; results: AssessmentResult[]; items: LearningItem[]; trackedSkills: string[] },
+  rangeDays: number,
+  now: Date = new Date(),
+): AnalyticsSummary => {
+  const today = startOfLocalDay(now);
+  const from = new Date(today.getFullYear(), today.getMonth(), today.getDate() - (rangeDays - 1));
+  const inRange = (iso: string) => new Date(iso).getTime() >= from.getTime();
+
+  const activity = input.activity.filter(a => inRange(a.occurredAt));
+  const results = input.results.filter(r => inRange(r.completedAt));
+
+  const bucket: 'day' | 'week' = rangeDays > 90 ? 'week' : 'day';
+  const step = bucket === 'day' ? 1 : 7;
+  const timeline: AnalyticsSummary['timeline'] = [];
+  for (let offset = 0; offset < rangeDays; offset += step) {
+    const start = new Date(from.getFullYear(), from.getMonth(), from.getDate() + offset);
+    timeline.push({
+      start: localDay(start),
+      label: start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
+      minutes: 0,
+    });
+  }
+  for (const a of activity) {
+    const index = Math.floor((startOfLocalDay(new Date(a.occurredAt)).getTime() - from.getTime()) / (step * DAY));
+    const slot = timeline[Math.min(Math.max(index, 0), timeline.length - 1)];
+    if (slot) slot.minutes += a.minutes;
+  }
+
+  const bySkill = new Map<string, number>();
+  for (const a of activity) {
+    if (a.skill) bySkill.set(a.skill, (bySkill.get(a.skill) ?? 0) + a.minutes);
+  }
+
+  const resultsBySkill = new Map<string, AssessmentResult[]>();
+  for (const r of [...results].sort((a, b) => a.completedAt.localeCompare(b.completedAt))) {
+    resultsBySkill.set(r.skill, [...(resultsBySkill.get(r.skill) ?? []), r]);
+  }
+
+  // Gaps use every result, not only those in range: the latest score is what counts.
+  const latestAllTime = new Map<string, number>();
+  for (const r of [...input.results].sort((a, b) => a.completedAt.localeCompare(b.completedAt))) latestAllTime.set(r.skill, r.score);
+
+  return {
+    totalMinutes: activity.reduce((sum, a) => sum + a.minutes, 0),
+    activeDays: new Set(activity.map(a => localDay(new Date(a.occurredAt)))).size,
+    streak: learningStreak(input.activity, now),
+    completedItems: input.items.filter(i => i.status === 'completed' && i.completedAt && inRange(i.completedAt)).length,
+    assessmentsTaken: results.length,
+    averageScore: results.length ? Math.round(results.reduce((sum, r) => sum + r.score, 0) / results.length) : null,
+    timeline,
+    bucket,
+    timeBySkill: [...bySkill.entries()]
+      .map(([skill, minutes]) => ({ skill, minutes }))
+      .sort((a, b) => b.minutes - a.minutes),
+    scoreTrends: [...resultsBySkill.entries()]
+      .map(([skill, list]) => ({
+        skill,
+        first: list[0].score,
+        latest: list[list.length - 1].score,
+        change: list[list.length - 1].score - list[0].score,
+        attempts: list.length,
+        points: list.map(r => ({ date: r.completedAt, score: r.score })),
+      }))
+      .sort((a, b) => b.attempts - a.attempts || a.skill.localeCompare(b.skill)),
+    skillGaps: input.trackedSkills
+      .map(skill => {
+        const score = latestAllTime.get(skill) ?? null;
+        return {
+          skill,
+          score,
+          gap: Math.max(0, TARGET_SCORE - (score ?? 0)),
+          priority: (score === null || score < 50 ? 'high' : score < 70 ? 'medium' : 'low') as 'high' | 'medium' | 'low',
+        };
+      })
+      .filter(g => g.score === null || g.score < TARGET_SCORE)
+      .sort((a, b) => b.gap - a.gap),
+  };
+};

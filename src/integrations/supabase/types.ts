@@ -50,6 +50,128 @@ export type Database = {
         }
         Relationships: []
       }
+      learning_activity: {
+        Row: {
+          id: string
+          kind: string
+          minutes: number
+          occurred_at: string
+          resource_id: string | null
+          skill: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          kind?: string
+          minutes: number
+          occurred_at?: string
+          resource_id?: string | null
+          skill?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          minutes?: number
+          occurred_at?: string
+          resource_id?: string | null
+          skill?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_activity_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "learning_resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_resources: {
+        Row: {
+          created_at: string
+          description: string
+          hours: number
+          id: string
+          is_free: boolean
+          level: string
+          provider: string
+          skills: string[]
+          title: string
+          type: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          hours: number
+          id: string
+          is_free?: boolean
+          level: string
+          provider: string
+          skills: string[]
+          title: string
+          type: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          hours?: number
+          id?: string
+          is_free?: boolean
+          level?: string
+          provider?: string
+          skills?: string[]
+          title?: string
+          type?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      market_cache: {
+        Row: {
+          data: Json
+          fetched_at: string
+          key: string
+        }
+        Insert: {
+          data: Json
+          fetched_at?: string
+          key: string
+        }
+        Update: {
+          data?: Json
+          fetched_at?: string
+          key?: string
+        }
+        Relationships: []
+      }
+      market_skill_snapshots: {
+        Row: {
+          country: string
+          day: string
+          job_count: number
+          mean_salary: number | null
+          skill: string
+        }
+        Insert: {
+          country: string
+          day?: string
+          job_count: number
+          mean_salary?: number | null
+          skill: string
+        }
+        Update: {
+          country?: string
+          day?: string
+          job_count?: number
+          mean_salary?: number | null
+          skill?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar: string | null
@@ -97,6 +219,112 @@ export type Database = {
           username?: string | null
         }
         Relationships: []
+      }
+      recommendation_feedback: {
+        Row: {
+          created_at: string
+          helpful: boolean
+          resource_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          helpful: boolean
+          resource_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          helpful?: boolean
+          resource_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_feedback_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "learning_resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      skill_assessment_results: {
+        Row: {
+          assessment_id: string
+          completed_at: string
+          correct_answers: number
+          id: string
+          proficiency: string
+          score: number
+          skill: string
+          time_taken_seconds: number
+          total_questions: number
+          user_id: string
+        }
+        Insert: {
+          assessment_id: string
+          completed_at?: string
+          correct_answers: number
+          id?: string
+          proficiency: string
+          score: number
+          skill: string
+          time_taken_seconds: number
+          total_questions: number
+          user_id: string
+        }
+        Update: {
+          assessment_id?: string
+          completed_at?: string
+          correct_answers?: number
+          id?: string
+          proficiency?: string
+          score?: number
+          skill?: string
+          time_taken_seconds?: number
+          total_questions?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_learning_items: {
+        Row: {
+          completed_at: string | null
+          progress: number
+          resource_id: string
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          progress?: number
+          resource_id: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          progress?: number
+          resource_id?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_learning_items_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "learning_resources"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {

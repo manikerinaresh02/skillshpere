@@ -24,6 +24,8 @@ export interface UserPreferences {
   skillUpdates: boolean;
   learningReminders: boolean;
   marketInsights: boolean;
+  // Country whose job market the dashboard shows (an Adzuna country code).
+  marketCountry?: string;
 }
 
 export const DEFAULT_PREFERENCES: UserPreferences = {

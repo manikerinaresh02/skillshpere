@@ -1,107 +1,165 @@
-import { render, screen, fireEvent, act } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { SkillAssessment } from '../../components/dashboard/SkillAssessment';
+import { ASSESSMENTS, proficiencyFor, scoreAnswers } from '@/data/assessments';
+import { clearResourceCache } from '@/services/learning';
+import { clearMarketCache } from '@/services/marketData';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { resetMockData, setTableRows, signInTestUser, writes } from '../../test/supabaseMock';
+import { resourceRows } from '../../test/fixtures';
 
-// SkillAssessment uses built-in sample assessments and results rather than a
-// service, so these tests drive the real component end to end.
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 
-const startReactAssessment = async () => {
-  render(<SkillAssessment />);
-  fireEvent.click(await screen.findByText('React Development'));
+const react = ASSESSMENTS.find(a => a.id === 'react')!;
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetMockData();
+  clearResourceCache();
+  clearMarketCache();
+  signInTestUser({ interests: 'React' });
+  setTableRows('learning_resources', resourceRows);
+});
+
+afterEach(() => {
+  jest.useRealTimers();
+});
+
+const assessmentCard = (title: string) => {
+  const heading = screen.getByRole('heading', { name: title });
+  return within(heading.closest('div.p-4') as HTMLElement);
 };
 
-describe('SkillAssessment Component', () => {
-  afterEach(() => {
-    jest.useRealTimers();
+// Renders and waits until the profile (tracked skills) and saved results have loaded.
+const renderLoaded = async () => {
+  renderWithProviders(<SkillAssessment />);
+  await screen.findByRole('heading', { name: 'React' });
+  await waitFor(() => expect(assessmentCard('React').getByText('Your skill')).toBeInTheDocument());
+};
+
+const startReact = async () => {
+  await renderLoaded();
+  await waitFor(() => expect(assessmentCard('React').getByText('Not taken yet')).toBeInTheDocument());
+  fireEvent.click(assessmentCard('React').getByRole('button', { name: 'Start Assessment' }));
+};
+
+// Answers question i of the React assessment, correctly or not.
+const answer = (index: number, correct: boolean) => {
+  const question = react.questions[index];
+  const choice = correct ? question.answer : (question.answer + 1) % question.options.length;
+  fireEvent.click(screen.getByLabelText(question.options[choice]));
+};
+
+describe('scoring', () => {
+  it('scores answers and maps the score to a proficiency', () => {
+    const allRight = Object.fromEntries(react.questions.map(q => [q.id, q.answer]));
+    expect(scoreAnswers(react, allRight)).toEqual({ correct: 6, total: 6, score: 100, proficiency: 'expert' });
+    expect(scoreAnswers(react, {})).toMatchObject({ correct: 0, score: 0, proficiency: 'beginner' });
+    expect(proficiencyFor(75)).toBe('advanced');
+    expect(proficiencyFor(50)).toBe('intermediate');
   });
 
-  it('renders the available assessments', async () => {
-    render(<SkillAssessment />);
+  it('has a valid answer for every question', () => {
+    for (const assessment of ASSESSMENTS) {
+      expect(assessment.questions.length).toBeGreaterThanOrEqual(5);
+      for (const question of assessment.questions) {
+        expect(question.answer).toBeGreaterThanOrEqual(0);
+        expect(question.answer).toBeLessThan(question.options.length);
+        expect(new Set(question.options).size).toBe(question.options.length);
+      }
+    }
+  });
+});
 
-    expect(await screen.findByText('Skill Assessments')).toBeInTheDocument();
-    expect(screen.getByText('React Development')).toBeInTheDocument();
-    expect(screen.getByText('JavaScript Fundamentals')).toBeInTheDocument();
-    expect(screen.getByText('30 minutes')).toBeInTheDocument();
-    expect(screen.getByText('2 questions')).toBeInTheDocument();
-    expect(screen.getByText('70% to pass')).toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /start assessment/i })).toHaveLength(2);
+describe('SkillAssessment', () => {
+  it('lists every assessment, tracked skills first, with past results', async () => {
+    setTableRows('skill_assessment_results', [
+      { id: 'r2', assessment_id: 'python', skill: 'python', score: 83, correct_answers: 5, total_questions: 6, time_taken_seconds: 200, proficiency: 'advanced', completed_at: new Date().toISOString() },
+      { id: 'r1', assessment_id: 'python', skill: 'python', score: 50, correct_answers: 3, total_questions: 6, time_taken_seconds: 300, proficiency: 'intermediate', completed_at: '2026-01-01T00:00:00Z' },
+    ]);
+    await renderLoaded();
+    const headings = screen.getAllByRole('heading', { level: 4 });
+    expect(headings).toHaveLength(ASSESSMENTS.length);
+    expect(headings[0]).toHaveTextContent('React');
+    expect(assessmentCard('React').getByText('Your skill')).toBeInTheDocument();
+    expect(await screen.findByText('Last score 83% (today) · best 83%')).toBeInTheDocument();
+    expect(assessmentCard('Python').getByRole('button', { name: 'Retake Assessment' })).toBeInTheDocument();
   });
 
-  it('starts an assessment when one is clicked', async () => {
-    await startReactAssessment();
+  it('scores the answers given, saves the result and logs the time', async () => {
+    await startReact();
+    expect(screen.getByText('Question 1 of 6')).toBeInTheDocument();
+    for (let i = 0; i < react.questions.length; i++) {
+      answer(i, i < 4); // 4 of 6 right
+      if (i < react.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
 
-    expect(screen.getByText('React Development Assessment')).toBeInTheDocument();
-    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
-    expect(screen.getByText('What is the purpose of useState in React?')).toBeInTheDocument();
-    expect(screen.getByText('30:00')).toBeInTheDocument();
+    expect(await screen.findByText('67%', { selector: '.text-6xl' })).toBeInTheDocument();
+    expect(screen.getByText(/4 out of 6 correct · 70% needed to pass/)).toBeInTheDocument();
+    expect(screen.getByText('intermediate level')).toBeInTheDocument();
+    expect(await screen.findByText('Saved to your learning analytics.')).toBeInTheDocument();
+
+    const saved = writes.find(w => w.table === 'skill_assessment_results');
+    expect(saved?.payload).toMatchObject({ user_id: 'user-1', assessment_id: 'react', skill: 'react', score: 67, correct_answers: 4, total_questions: 6, proficiency: 'intermediate' });
+    expect(writes.find(w => w.table === 'learning_activity')?.payload).toMatchObject({ kind: 'assessment', skill: 'react' });
+
+    // The two missed questions are explained.
+    expect(screen.getByText(react.questions[4].question)).toBeInTheDocument();
+    expect(screen.getByText(react.questions[4].explanation)).toBeInTheDocument();
+    expect(screen.queryByText(react.questions[0].explanation)).not.toBeInTheDocument();
+    // Next steps come from the catalog, closest to the user's level first.
+    const nextSteps = screen.getAllByRole('link', { name: /open/i }).map(link => link.closest('li')?.textContent ?? '');
+    expect(nextSteps[0]).toContain('React TypeScript Cheatsheet');
+    expect(nextSteps[0]).toContain('intermediate');
+    expect(nextSteps[1]).toContain('React Escape Hatches');
   });
 
-  it('records the selected answer', async () => {
-    await startReactAssessment();
-
-    const option = screen.getByLabelText('To manage component state');
-    expect(option).not.toBeChecked();
-    fireEvent.click(option);
-    expect(option).toBeChecked();
-  });
-
-  it('navigates between questions and keeps answers', async () => {
-    await startReactAssessment();
-
-    expect(screen.getByRole('button', { name: 'Previous' })).toBeDisabled();
-    fireEvent.click(screen.getByLabelText('To manage component state'));
-
+  it('keeps answers when moving between questions', async () => {
+    await startReact();
+    answer(0, true);
     fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
-    expect(screen.getByText('Question 2 of 2')).toBeInTheDocument();
-    expect(screen.getByText('What is the correct way to update state in React?')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Submit Assessment' })).toBeInTheDocument();
-
+    expect(screen.getByText('Question 2 of 6')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
-    expect(screen.getByText('Question 1 of 2')).toBeInTheDocument();
-    expect(screen.getByLabelText('To manage component state')).toBeChecked();
+    expect(screen.getByLabelText(react.questions[0].options[react.questions[0].answer])).toBeChecked();
   });
 
-  it('submits the assessment and shows results with recommendations', async () => {
-    await startReactAssessment();
-
-    fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+  it('asks before submitting with unanswered questions', async () => {
+    const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
+    await startReact();
+    for (let i = 0; i < react.questions.length - 1; i++) fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
     fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
-
-    expect(await screen.findByText('Assessment Complete!')).toBeInTheDocument();
-    expect(screen.getAllByText('85%').length).toBeGreaterThan(0);
-    expect(screen.getByText('1 out of 2 correct')).toBeInTheDocument();
-    expect(screen.getByText('Intermediate Level')).toBeInTheDocument();
-    expect(screen.getByText('4m 30s')).toBeInTheDocument();
-
-    expect(screen.getByText('Recommended Next Steps')).toBeInTheDocument();
-    expect(screen.getByText('$120,000/year')).toBeInTheDocument();
-    expect(screen.getByText('high')).toBeInTheDocument();
-    expect(screen.getByText('medium')).toBeInTheDocument();
+    expect(confirm).toHaveBeenCalledWith('You have answered 0 of 6 questions. Submit anyway?');
+    expect(screen.getByText('Question 6 of 6')).toBeInTheDocument();
+    confirm.mockRestore();
   });
 
-  it('counts the timer down while an assessment is active', async () => {
+  it('submits automatically when time runs out', async () => {
     jest.useFakeTimers();
-    await startReactAssessment();
-
-    expect(screen.getByText('30:00')).toBeInTheDocument();
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(screen.getByText('29:59')).toBeInTheDocument();
-    act(() => {
-      jest.advanceTimersByTime(1000);
-    });
-    expect(screen.getByText('29:58')).toBeInTheDocument();
+    await startReact();
+    answer(0, true);
+    expect(screen.getByLabelText('Time remaining')).toHaveTextContent('10:00');
+    act(() => { jest.advanceTimersByTime(1000); });
+    expect(screen.getByLabelText('Time remaining')).toHaveTextContent('9:59');
+    for (let i = 0; i < 600; i++) act(() => { jest.advanceTimersByTime(1000); });
+    expect(await screen.findByText('17%', { selector: '.text-6xl' })).toBeInTheDocument();
+    expect(screen.getByText(/1 out of 6 correct/)).toBeInTheDocument();
   });
 
-  it('returns to the assessment list after "Take Another Assessment"', async () => {
-    await startReactAssessment();
-    fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+  it('offers to track the skill when it is not tracked yet', async () => {
+    await renderLoaded();
+    fireEvent.click(assessmentCard('Docker').getByRole('button', { name: 'Start Assessment' }));
+    const docker = ASSESSMENTS.find(a => a.id === 'docker')!;
+    for (let i = 0; i < docker.questions.length; i++) {
+      fireEvent.click(screen.getByLabelText(docker.questions[i].options[docker.questions[i].answer]));
+      if (i < docker.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+    }
     fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
-    await screen.findByText('Assessment Complete!');
+    expect(await screen.findByText('100%', { selector: '.text-6xl' })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Track Docker' }));
+    await waitFor(() => expect(writes.find(w => w.table === 'profiles')?.payload).toMatchObject({ interests: 'React,Docker' }));
 
     fireEvent.click(screen.getByRole('button', { name: 'Take Another Assessment' }));
-
     expect(screen.getByText('Skill Assessments')).toBeInTheDocument();
-    expect(screen.queryByText('Assessment Complete!')).not.toBeInTheDocument();
   });
 });
