@@ -1,7 +1,9 @@
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import { SkillCard } from './SkillCard';
 
 export const SkillsSection = () => {
+  const navigate = useNavigate();
   const skillsData = [
     {
       skill: 'React Development',
@@ -30,7 +32,7 @@ export const SkillsSection = () => {
   ];
 
   return (
-    <section className="py-24 relative overflow-hidden">
+    <section id="skills" className="py-24 relative overflow-hidden scroll-mt-20">
       {/* Background effects */}
       <div className="absolute inset-0 opacity-30">
         <div className="absolute top-0 left-1/3 w-72 h-72 bg-secondary/20 rounded-full filter blur-3xl" />
@@ -98,6 +100,7 @@ export const SkillsSection = () => {
             <motion.button
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
+              onClick={() => navigate('/dashboard?tab=skills')}
               className="btn-primary rounded-xl px-8 py-3 font-semibold"
             >
               Analyze My Skills

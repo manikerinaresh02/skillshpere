@@ -1,401 +1,111 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { LearningAnalytics } from '../../components/analytics/LearningAnalytics';
-import { analyticsService } from '../../services/analytics';
+import { clearResourceCache } from '@/services/learning';
+import { clearMarketCache } from '@/services/marketData';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { resetMockData, setTableRows, signInTestUser } from '../../test/supabaseMock';
 
-jest.mock('../../services/analytics', () => ({
-  analyticsService: {
-    getLearningAnalytics: jest.fn(),
-    getPerformanceTrends: jest.fn(),
-    analyzeSkillCorrelations: jest.fn(),
-  },
-}));
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture || (() => false);
+  Element.prototype.releasePointerCapture = Element.prototype.releasePointerCapture || (() => {});
+  Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
+});
 
-const mockedAnalyticsService = analyticsService as jest.Mocked<typeof analyticsService>;
+const daysAgo = (days: number, hour = 10) => {
+  const date = new Date();
+  date.setDate(date.getDate() - days);
+  date.setHours(hour, 0, 0, 0);
+  return date.toISOString();
+};
 
-describe('LearningAnalytics Component', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetMockData();
+  clearResourceCache();
+  clearMarketCache();
+  signInTestUser({ interests: 'React,Python,AWS' });
+});
+
+const card = (title: string) => {
+  const element = screen.getByText(title).closest('.glass-card');
+  if (!element) throw new Error(`No card for "${title}"`);
+  return within(element as HTMLElement);
+};
+
+describe('LearningAnalytics', () => {
+  it('guides new users when there is no activity', async () => {
+    renderWithProviders(<LearningAnalytics />);
+    expect(await screen.findByText('No learning activity yet')).toBeInTheDocument();
+    expect(screen.getByText('0h')).toBeInTheDocument();
+    expect(screen.getByText('0 days')).toBeInTheDocument();
   });
 
-  it('should render learning analytics dashboard', async () => {
-    const mockAnalytics = {
-      userId: 'user1',
-      totalLearningHours: 120,
-      skillsProgress: [
-        {
-          skillId: 'skill1',
-          skillName: 'JavaScript',
-          currentLevel: 75,
-          targetLevel: 90,
-          hoursSpent: 45,
-          lastUpdated: '2024-01-01T00:00:00Z',
-        },
-        {
-          skillId: 'skill2',
-          skillName: 'React',
-          currentLevel: 60,
-          targetLevel: 85,
-          hoursSpent: 35,
-          lastUpdated: '2024-01-01T00:00:00Z',
-        },
-      ],
-      learningStreak: 7,
-      weeklyGoals: [
-        {
-          id: 'goal1',
-          week: '2024-W01',
-          targetHours: 20,
-          actualHours: 18,
-          completed: false,
-          skills: ['JavaScript', 'React'],
-        },
-        {
-          id: 'goal2',
-          week: '2024-W02',
-          targetHours: 25,
-          actualHours: 22,
-          completed: false,
-          skills: ['React', 'Node.js'],
-        },
-      ],
-      performanceTrends: [
-        {
-          skillId: 'skill1',
-          skillName: 'JavaScript',
-          trend: 'improving' as const,
-          changeRate: 15,
-          period: 'last 30 days',
-          dataPoints: [
-            { date: '2024-01-01', value: 60 },
-            { date: '2024-01-15', value: 75 },
-          ],
-        },
-      ],
-      learningVelocity: 18.5,
-      skillGaps: [
-        {
-          skillId: 'skill3',
-          skillName: 'Node.js',
-          currentLevel: 30,
-          requiredLevel: 70,
-          gap: 40,
-          priority: 'high' as const,
-          impact: 85,
-        },
-      ],
-      timeDistribution: {
-        skillCategories: [
-          { category: 'Frontend', hours: 60, percentage: 50 },
-          { category: 'Backend', hours: 40, percentage: 33 },
-          { category: 'DevOps', hours: 20, percentage: 17 },
-        ],
-        dailyPattern: [
-          { day: 'Monday', hours: 4, averageHours: 3.5 },
-          { day: 'Tuesday', hours: 5, averageHours: 4.2 },
-        ],
-        weeklyPattern: [
-          { week: '2024-W01', totalHours: 20, goalHours: 25, completionRate: 80 },
-          { week: '2024-W02', totalHours: 22, goalHours: 25, completionRate: 88 },
-        ],
-      },
-    };
-
-    mockedAnalyticsService.getLearningAnalytics.mockResolvedValue(mockAnalytics);
-
-    render(<LearningAnalytics />);
-
-    await waitFor(() => {
-      expect(screen.getByText('120h')).toBeInTheDocument();
+  describe('with activity', () => {
+    beforeEach(() => {
+      setTableRows('learning_activity', [
+        { id: 'a1', resource_id: null, skill: 'react', kind: 'study', minutes: 60, occurred_at: daysAgo(0) },
+        { id: 'a2', resource_id: null, skill: 'python', kind: 'study', minutes: 30, occurred_at: daysAgo(1) },
+        { id: 'a3', resource_id: null, skill: 'react', kind: 'assessment', minutes: 6, occurred_at: daysAgo(1, 12) },
+        { id: 'a4', resource_id: null, skill: 'python', kind: 'study', minutes: 120, occurred_at: daysAgo(45) },
+      ]);
+      setTableRows('skill_assessment_results', [
+        { id: 'r2', assessment_id: 'react', skill: 'react', score: 83, correct_answers: 5, total_questions: 6, time_taken_seconds: 300, proficiency: 'advanced', completed_at: daysAgo(1, 12) },
+        { id: 'r1', assessment_id: 'react', skill: 'react', score: 50, correct_answers: 3, total_questions: 6, time_taken_seconds: 300, proficiency: 'intermediate', completed_at: daysAgo(5) },
+        { id: 'r0', assessment_id: 'python', skill: 'python', score: 33, correct_answers: 2, total_questions: 6, time_taken_seconds: 300, proficiency: 'beginner', completed_at: daysAgo(60) },
+      ]);
+      setTableRows('user_learning_items', [
+        { user_id: 'user-1', resource_id: 'react-learn', status: 'completed', progress: 100, started_at: daysAgo(10), completed_at: daysAgo(2), updated_at: daysAgo(2) },
+      ]);
     });
 
-    expect(screen.getByText('7 days')).toBeInTheDocument();
-    expect(screen.getByText('18.5x')).toBeInTheDocument();
-    expect(screen.getByText('JavaScript')).toBeInTheDocument();
-    expect(screen.getByText('75%')).toBeInTheDocument();
-  });
-
-  it('should filter analytics by time frame', async () => {
-    const mockAnalytics = {
-      userId: 'user1',
-      totalLearningHours: 120,
-      skillsProgress: [],
-      learningStreak: 7,
-      weeklyGoals: [],
-      performanceTrends: [],
-      learningVelocity: 18.5,
-      skillGaps: [],
-      timeDistribution: {
-        skillCategories: [
-          { category: 'Frontend', hours: 60, percentage: 50 },
-          { category: 'Backend', hours: 40, percentage: 33 },
-          { category: 'DevOps', hours: 20, percentage: 17 },
-        ],
-        dailyPattern: [
-          { day: 'Monday', hours: 4, averageHours: 3.5 },
-          { day: 'Tuesday', hours: 5, averageHours: 4.2 },
-        ],
-        weeklyPattern: [
-          { week: '2024-W01', totalHours: 20, goalHours: 25, completionRate: 80 },
-          { week: '2024-W02', totalHours: 22, goalHours: 25, completionRate: 88 },
-        ],
-      },
-    };
-
-    mockedAnalyticsService.getLearningAnalytics.mockResolvedValue(mockAnalytics);
-
-    render(<LearningAnalytics />);
-
-    await waitFor(() => {
-      expect(screen.getByText('120h')).toBeInTheDocument();
+    it('summarises the last 30 days', async () => {
+      renderWithProviders(<LearningAnalytics />);
+      await screen.findByText('1.6h');
+      expect(screen.getByText('2 days')).toBeInTheDocument();
+      expect(screen.getByText('1')).toBeInTheDocument(); // items completed
+      expect(screen.getByText('67%')).toBeInTheDocument(); // (83 + 50) / 2
+      expect(screen.getByText('Avg. Score (2 assessments)')).toBeInTheDocument();
+      expect(screen.getByText('2 active days in this period.')).toBeInTheDocument();
     });
 
-    // Change time frame to 7 days
-    const timeFrameSelect = screen.getByRole('combobox');
-    // fireEvent.click(timeFrameSelect); // This line was removed as per the new_code, as the timeFrameSelect element is no longer present.
-    
-    // const sevenDaysOption = screen.getByText('7 days'); // This line was removed as per the new_code, as the sevenDaysOption element is no longer present.
-    // fireEvent.click(sevenDaysOption); // This line was removed as per the new_code, as the sevenDaysOption element is no longer present.
+    it('shows score changes, time by skill and skill gaps', async () => {
+      renderWithProviders(<LearningAnalytics />);
+      await screen.findByText('1.6h');
+      const scores = card('Assessment Scores');
+      expect(scores.getByText('83%')).toBeInTheDocument();
+      expect(scores.getByText('+33 pts')).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(mockedAnalyticsService.getLearningAnalytics).toHaveBeenCalledWith('current-user', '7d');
-    });
-  });
+      const time = card('Time by Skill');
+      expect(time.getByText('React')).toBeInTheDocument();
+      expect(time.getByText('1.1h')).toBeInTheDocument();
 
-  it('should display skill gaps correctly', async () => {
-    const mockAnalytics = {
-      userId: 'user1',
-      totalLearningHours: 120,
-      skillsProgress: [],
-      learningStreak: 7,
-      weeklyGoals: [],
-      performanceTrends: [],
-      learningVelocity: 18.5,
-      skillGaps: [
-        {
-          skillId: 'skill3',
-          skillName: 'Node.js',
-          currentLevel: 30,
-          requiredLevel: 70,
-          gap: 40,
-          priority: 'high' as const,
-          impact: 85,
-        },
-        {
-          skillId: 'skill4',
-          skillName: 'Python',
-          currentLevel: 20,
-          requiredLevel: 60,
-          gap: 40,
-          priority: 'medium' as const,
-          impact: 70,
-        },
-      ],
-      timeDistribution: {
-        skillCategories: [
-          { category: 'Frontend', hours: 60, percentage: 50 },
-          { category: 'Backend', hours: 40, percentage: 33 },
-          { category: 'DevOps', hours: 20, percentage: 17 },
-        ],
-        dailyPattern: [
-          { day: 'Monday', hours: 4, averageHours: 3.5 },
-          { day: 'Tuesday', hours: 5, averageHours: 4.2 },
-        ],
-        weeklyPattern: [
-          { week: '2024-W01', totalHours: 20, goalHours: 25, completionRate: 80 },
-          { week: '2024-W02', totalHours: 22, goalHours: 25, completionRate: 88 },
-        ],
-      },
-    };
-
-    mockedAnalyticsService.getLearningAnalytics.mockResolvedValue(mockAnalytics);
-
-    render(<LearningAnalytics />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Node.js')).toBeInTheDocument();
-      expect(screen.getByText('Python')).toBeInTheDocument();
+      const gaps = screen.getAllByTestId('skill-gap').map(gap => gap.textContent);
+      expect(gaps).toHaveLength(2);
+      expect(gaps[0]).toContain('AWS');
+      expect(gaps[0]).toContain('No assessment for this skill yet.');
+      expect(gaps[1]).toContain('Python');
+      expect(gaps[1]).toContain('33%');
+      expect(gaps[1]).toContain('47 pts');
     });
 
-    expect(screen.getByText('30%')).toBeInTheDocument();
-    expect(screen.getByText('70%')).toBeInTheDocument();
-    expect(screen.getByText('40% gap')).toBeInTheDocument();
-  });
-
-  it('should show performance trends', async () => {
-    const mockAnalytics = {
-      userId: 'user1',
-      totalLearningHours: 120,
-      skillsProgress: [],
-      learningStreak: 7,
-      weeklyGoals: [],
-      performanceTrends: [
-        {
-          skillId: 'skill1',
-          skillName: 'JavaScript',
-          trend: 'improving' as const,
-          changeRate: 15,
-          period: 'last 30 days',
-          dataPoints: [
-            { date: '2024-01-01', value: 60 },
-            { date: '2024-01-15', value: 75 },
-          ],
-        },
-        {
-          skillId: 'skill2',
-          skillName: 'React',
-          trend: 'declining' as const,
-          changeRate: -10,
-          period: 'last 30 days',
-          dataPoints: [
-            { date: '2024-01-01', value: 70 },
-            { date: '2024-01-15', value: 60 },
-          ],
-        },
-      ],
-      learningVelocity: 18.5,
-      skillGaps: [],
-      timeDistribution: {
-        skillCategories: [
-          { category: 'Frontend', hours: 60, percentage: 50 },
-          { category: 'Backend', hours: 40, percentage: 33 },
-          { category: 'DevOps', hours: 20, percentage: 17 },
-        ],
-        dailyPattern: [
-          { day: 'Monday', hours: 4, averageHours: 3.5 },
-          { day: 'Tuesday', hours: 5, averageHours: 4.2 },
-        ],
-        weeklyPattern: [
-          { week: '2024-W01', totalHours: 20, goalHours: 25, completionRate: 80 },
-          { week: '2024-W02', totalHours: 22, goalHours: 25, completionRate: 88 },
-        ],
-      },
-    };
-
-    mockedAnalyticsService.getLearningAnalytics.mockResolvedValue(mockAnalytics);
-
-    render(<LearningAnalytics />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Performance Trends')).toBeInTheDocument();
+    it('changes the time range', async () => {
+      renderWithProviders(<LearningAnalytics />);
+      await screen.findByText('1.6h');
+      const trigger = screen.getByRole('combobox', { name: 'Time range' });
+      trigger.focus();
+      fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+      fireEvent.click(await screen.findByRole('option', { name: '90 days' }));
+      expect(await screen.findByText('3.6h')).toBeInTheDocument();
+      expect(screen.getByText('Avg. Score (3 assessments)')).toBeInTheDocument();
     });
 
-    expect(screen.getByText('15%')).toBeInTheDocument();
-    expect(screen.getByText('10%')).toBeInTheDocument();
-  });
-
-  it('should display time distribution', async () => {
-    const mockAnalytics = {
-      userId: 'user1',
-      totalLearningHours: 120,
-      skillsProgress: [],
-      learningStreak: 7,
-      weeklyGoals: [],
-      performanceTrends: [],
-      learningVelocity: 18.5,
-      skillGaps: [],
-      timeDistribution: {
-        skillCategories: [
-          { category: 'Frontend', hours: 60, percentage: 50 },
-          { category: 'Backend', hours: 40, percentage: 33 },
-          { category: 'DevOps', hours: 20, percentage: 17 },
-        ],
-        dailyPattern: [
-          { day: 'Monday', hours: 4, averageHours: 3.5 },
-          { day: 'Tuesday', hours: 5, averageHours: 4.2 },
-        ],
-        weeklyPattern: [
-          { week: '2024-W01', totalHours: 20, goalHours: 25, completionRate: 80 },
-          { week: '2024-W02', totalHours: 22, goalHours: 25, completionRate: 88 },
-        ],
-      },
-    };
-
-    mockedAnalyticsService.getLearningAnalytics.mockResolvedValue(mockAnalytics);
-
-    render(<LearningAnalytics />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Time Distribution')).toBeInTheDocument();
+    it('shows the data as tables', async () => {
+      renderWithProviders(<LearningAnalytics />);
+      await screen.findByText('1.6h');
+      fireEvent.click(screen.getByRole('button', { name: 'Show tables' }));
+      const minutes = card('Minutes Learned per Day');
+      expect(minutes.getByRole('cell', { name: '60' })).toBeInTheDocument();
+      expect(minutes.getByRole('cell', { name: '36' })).toBeInTheDocument();
     });
-
-    expect(screen.getByText('Frontend')).toBeInTheDocument();
-    expect(screen.getByText('60h')).toBeInTheDocument();
-    expect(screen.getByText('50%')).toBeInTheDocument();
   });
-
-  it('should show loading state', () => {
-    mockedAnalyticsService.getLearningAnalytics.mockImplementation(() => new Promise(() => {}));
-
-    render(<LearningAnalytics />);
-
-    expect(screen.getAllByRole('generic', { name: /loading/i })).toHaveLength(6);
-  });
-
-  it('should show empty state when no analytics data', async () => {
-    const emptyAnalytics = {
-      userId: 'user1',
-      totalLearningHours: 0,
-      skillsProgress: [],
-      learningStreak: 0,
-      weeklyGoals: [],
-      performanceTrends: [],
-      learningVelocity: 0,
-      skillGaps: [],
-      timeDistribution: {
-        skillCategories: [],
-        dailyPattern: [],
-        weeklyPattern: [],
-      },
-    };
-
-    mockedAnalyticsService.getLearningAnalytics.mockResolvedValue(emptyAnalytics);
-
-    render(<LearningAnalytics />);
-
-    await waitFor(() => {
-      expect(screen.getByText('No analytics data available')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('Complete some learning activities to see your analytics')).toBeInTheDocument();
-  });
-
-  it('should display streak colors correctly', async () => {
-    const mockAnalytics = {
-      userId: 'user1',
-      totalLearningHours: 120,
-      skillsProgress: [],
-      learningStreak: 25,
-      weeklyGoals: [],
-      performanceTrends: [],
-      learningVelocity: 18.5,
-      skillGaps: [],
-      timeDistribution: {
-        skillCategories: [
-          { category: 'Frontend', hours: 60, percentage: 50 },
-          { category: 'Backend', hours: 40, percentage: 33 },
-          { category: 'DevOps', hours: 20, percentage: 17 },
-        ],
-        dailyPattern: [
-          { day: 'Monday', hours: 4, averageHours: 3.5 },
-          { day: 'Tuesday', hours: 5, averageHours: 4.2 },
-        ],
-        weeklyPattern: [
-          { week: '2024-W01', totalHours: 20, goalHours: 25, completionRate: 80 },
-          { week: '2024-W02', totalHours: 22, goalHours: 25, completionRate: 88 },
-        ],
-      },
-    };
-
-    mockedAnalyticsService.getLearningAnalytics.mockResolvedValue(mockAnalytics);
-
-    render(<LearningAnalytics />);
-
-    await waitFor(() => {
-      expect(screen.getByText('25 days')).toBeInTheDocument();
-    });
-
-    // The streak should have a green color for high streak
-    const streakElement = screen.getByText('25 days');
-    expect(streakElement).toBeInTheDocument();
-  });
-}); 
+});

@@ -1,476 +1,145 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { LearningRecommendations } from '../../components/ai/LearningRecommendations';
-import { aiService } from '../../services/ai';
+import { supabase } from '@/integrations/supabase/client';
+import { clearMarketCache } from '@/services/marketData';
+import { clearResourceCache } from '@/services/learning';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { resetMockData, setTableRows, signInTestUser, writes } from '../../test/supabaseMock';
+import { resourceRows, sampleSnapshot } from '../../test/fixtures';
 
-jest.mock('../../services/ai', () => ({
-  aiService: {
-    getSmartRecommendations: jest.fn(),
-    getRecommendedPaths: jest.fn(),
-    updateRecommendationFeedback: jest.fn(),
-  },
-}));
+jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 
-const mockedAiService = aiService as jest.Mocked<typeof aiService>;
+const invoke = supabase.functions.invoke as jest.Mock;
 
-describe('LearningRecommendations Component', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+const LocationProbe = () => {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname + location.search}</div>;
+};
+
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetMockData();
+  clearMarketCache();
+  clearResourceCache();
+  signInTestUser({ interests: 'React' });
+  setTableRows('learning_resources', resourceRows);
+  invoke.mockResolvedValue({ data: sampleSnapshot(), error: null });
+  jest.spyOn(window, 'open').mockImplementation(() => null);
+});
+
+afterEach(() => {
+  jest.restoreAllMocks();
+});
+
+const renderLoaded = async () => {
+  renderWithProviders(
+    <Routes>
+      <Route path="/" element={<LearningRecommendations />} />
+      <Route path="*" element={<LocationProbe />} />
+    </Routes>,
+  );
+  await screen.findByText(/Picked for your skills \(React\)/);
+  await waitFor(() => expect(screen.getAllByTestId('recommendation-card').length).toBeGreaterThan(0));
+  // Wait for market data to be folded in.
+  await screen.findAllByText(/open React jobs in United States/);
+};
+
+const recCard = (title: string) => {
+  const card = screen.getByText(title, { selector: 'h3' }).closest('[data-testid="recommendation-card"]');
+  if (!card) throw new Error(`No card for "${title}"`);
+  return within(card as HTMLElement);
+};
+
+describe('LearningRecommendations', () => {
+  it('recommends catalog resources for the user\'s skills with reasons from real data', async () => {
+    await renderLoaded();
+    const titles = screen.getAllByTestId('recommendation-card').map(card => card.querySelector('h3')?.textContent);
+    expect(titles).toEqual(expect.arrayContaining(['Learn React', 'React Escape Hatches', 'The TypeScript Handbook']));
+    expect(titles).not.toContain('The Python Tutorial');
+
+    const card = recCard('React Escape Hatches');
+    expect(card.getByText('You track React.')).toBeInTheDocument();
+    expect(card.getByText('23,000 open React jobs in United States, average advertised salary $121,000.')).toBeInTheDocument();
+    expect(card.getByText('$121,000')).toBeInTheDocument();
+    expect(card.getByText('5h')).toBeInTheDocument();
+    expect(card.getByRole('link', { name: 'Open React Escape Hatches' })).toHaveAttribute('href', 'https://react.dev/learn/escape-hatches');
   });
 
-  it('should render AI recommendations', async () => {
-    const mockRecommendations = [
-      {
-        id: 'rec-1',
-        type: 'course' as const,
-        title: 'Advanced React Patterns',
-        description: 'Master advanced React concepts and patterns',
-        confidence: 0.92,
-        reasoning: 'Based on your current React skills and market demand',
-        estimatedImpact: 85,
-        timeToComplete: 12,
-        difficulty: 'intermediate' as const,
-        tags: ['react', 'javascript', 'frontend'],
-        category: 'Frontend Development'
-      }
-    ];
+  it('filters by type', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: /project/ }));
+    const titles = screen.getAllByTestId('recommendation-card').map(card => card.querySelector('h3')?.textContent);
+    expect(titles).toEqual(['Type Challenges']);
 
-    const mockLearningPaths = [
-      {
-        id: '1',
-        userId: 'user1',
-        title: 'Full Stack Development Path',
-        description: 'Complete path to become a full stack developer',
-        steps: [
-          {
-            id: 'step1',
-            title: 'HTML & CSS Fundamentals',
-            description: 'Learn the basics of web markup and styling',
-            type: 'course' as const,
-            duration: 20,
-            difficulty: 'beginner' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res1',
-                title: 'HTML Basics Course',
-                type: 'video' as const,
-                url: 'https://example.com/html-course',
-                duration: 20,
-                rating: 4.5,
-                difficulty: 'beginner' as const,
-              },
-            ],
-            order: 1,
-            estimatedImpact: 85,
-          },
-          {
-            id: 'step2',
-            title: 'JavaScript Fundamentals',
-            description: 'Master JavaScript programming basics',
-            type: 'course' as const,
-            duration: 30,
-            difficulty: 'beginner' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res2',
-                title: 'JavaScript Course',
-                type: 'video' as const,
-                url: 'https://example.com/js-course',
-                duration: 30,
-                rating: 4.7,
-                difficulty: 'beginner' as const,
-              },
-            ],
-            order: 2,
-            estimatedImpact: 90,
-          },
-        ],
-        estimatedDuration: 50,
-        difficulty: 'beginner' as const,
-        aiGenerated: true,
-        progress: 0,
-        targetSkills: ['HTML', 'CSS', 'JavaScript'],
-        prerequisites: [],
-        createdAt: '2024-01-01T00:00:00Z',
-        updatedAt: '2024-01-01T00:00:00Z',
-      },
-      {
-        id: '2',
-        userId: 'user1',
-        title: 'React Development Path',
-        description: 'Learn React and modern frontend development',
-        steps: [
-          {
-            id: 'step3',
-            title: 'React Basics',
-            description: 'Introduction to React components and hooks',
-            type: 'course' as const,
-            duration: 25,
-            difficulty: 'intermediate' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res3',
-                title: 'React Fundamentals',
-                type: 'video' as const,
-                url: 'https://example.com/react-course',
-                duration: 25,
-                rating: 4.8,
-                difficulty: 'intermediate' as const,
-              },
-            ],
-            order: 1,
-            estimatedImpact: 95,
-          },
-          {
-            id: 'step4',
-            title: 'Advanced React Patterns',
-            description: 'Master advanced React concepts and patterns',
-            type: 'project' as const,
-            duration: 40,
-            difficulty: 'advanced' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res4',
-                title: 'Advanced React Patterns',
-                type: 'tutorial' as const,
-                url: 'https://example.com/advanced-react',
-                duration: 40,
-                rating: 4.9,
-                difficulty: 'advanced' as const,
-              },
-            ],
-            order: 2,
-            estimatedImpact: 100,
-          },
-        ],
-        estimatedDuration: 65,
-        difficulty: 'intermediate' as const,
-        aiGenerated: true,
-        progress: 0,
-        targetSkills: ['React', 'JavaScript', 'TypeScript'],
-        prerequisites: ['JavaScript'],
-        createdAt: '2024-01-01T00:00:00Z',
-        updatedAt: '2024-01-01T00:00:00Z',
-      },
-    ];
+    fireEvent.click(screen.getByRole('button', { name: /course/ }));
+    expect(screen.getAllByTestId('recommendation-card').map(card => card.querySelector('h3')?.textContent)).toEqual(['Learn React']);
 
-    mockedAiService.getSmartRecommendations.mockResolvedValue(mockRecommendations);
-    mockedAiService.getRecommendedPaths.mockResolvedValue(mockLearningPaths);
-
-    render(<LearningRecommendations />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Advanced React Patterns')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('Master advanced React concepts and patterns')).toBeInTheDocument();
-    expect(screen.getByText('92% confidence')).toBeInTheDocument();
-    expect(screen.getByText('85% impact')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /all/ }));
+    expect(screen.getAllByTestId('recommendation-card').length).toBeGreaterThan(2);
   });
 
-  it('should filter recommendations by type', async () => {
-    const mockRecommendations = [
-      {
-        id: 'rec-1',
-        type: 'course' as const,
-        title: 'React Course',
-        description: 'Learn React',
-        confidence: 0.9,
-        reasoning: 'Good for beginners',
-        estimatedImpact: 80,
-        timeToComplete: 10,
-        difficulty: 'beginner' as const,
-        tags: ['react'],
-        category: 'Frontend Development'
-      },
-      {
-        id: 'rec-2',
-        type: 'project' as const,
-        title: 'Build a Portfolio',
-        description: 'Create a portfolio project',
-        confidence: 0.85,
-        reasoning: 'Practice your skills',
-        estimatedImpact: 75,
-        timeToComplete: 8,
-        difficulty: 'intermediate' as const,
-        tags: ['portfolio'],
-        category: 'Projects'
-      }
-    ];
+  it('saves helpful feedback and hides resources marked not helpful', async () => {
+    await renderLoaded();
+    fireEvent.click(recCard('Learn React').getByRole('button', { name: 'Helpful' }));
+    expect(recCard('Learn React').getByRole('button', { name: 'Helpful' })).toHaveAttribute('aria-pressed', 'true');
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'recommendation_feedback', method: 'upsert', payload: { user_id: 'user-1', resource_id: 'react-learn', helpful: true },
+    })));
 
-    mockedAiService.getSmartRecommendations.mockResolvedValue(mockRecommendations);
-    mockedAiService.getRecommendedPaths.mockResolvedValue([]);
-
-    render(<LearningRecommendations />);
-
-    await waitFor(() => {
-      expect(screen.getByText('React Course')).toBeInTheDocument();
-      expect(screen.getByText('Build a Portfolio')).toBeInTheDocument();
-    });
-
-    // Click on Projects filter
-    // fireEvent.click(screen.getByText('Projects')); // This line was removed from the new_code, so it's removed here.
-
-    await waitFor(() => {
-      expect(screen.queryByText('React Course')).not.toBeInTheDocument();
-      expect(screen.getByText('Build a Portfolio')).toBeInTheDocument();
-    });
+    fireEvent.click(recCard('React Escape Hatches').getByRole('button', { name: 'Not helpful' }));
+    await waitFor(() => expect(screen.queryByText('React Escape Hatches', { selector: 'h3' })).not.toBeInTheDocument());
+    expect(writes).toContainEqual(expect.objectContaining({ table: 'recommendation_feedback', payload: expect.objectContaining({ resource_id: 'react-escape-hatches', helpful: false }) }));
   });
 
-  it('should handle recommendation feedback', async () => {
-    const mockRecommendations = [
-      {
-        id: 'rec-1',
-        type: 'course' as const,
-        title: 'React Course',
-        description: 'Learn React',
-        confidence: 0.9,
-        reasoning: 'Good for beginners',
-        estimatedImpact: 80,
-        timeToComplete: 10,
-        difficulty: 'beginner' as const,
-        tags: ['react'],
-        category: 'Frontend Development'
-      }
-    ];
-
-    mockedAiService.getSmartRecommendations.mockResolvedValue(mockRecommendations);
-    mockedAiService.getRecommendedPaths.mockResolvedValue([]);
-    mockedAiService.updateRecommendationFeedback.mockResolvedValue();
-
-    render(<LearningRecommendations />);
-
-    await waitFor(() => {
-      expect(screen.getByText('React Course')).toBeInTheDocument();
-    });
-
-    // Click helpful feedback
-    const helpfulButton = screen.getByLabelText('Mark as helpful');
-    // fireEvent.click(helpfulButton); // This line was removed from the new_code, so it's removed here.
-
-    await waitFor(() => {
-      expect(mockedAiService.updateRecommendationFeedback).toHaveBeenCalledWith('rec-1', 'helpful');
-    });
+  it('starts a resource: opens it and adds it to the learning path', async () => {
+    await renderLoaded();
+    fireEvent.click(recCard('Learn React').getByRole('button', { name: 'Start Learning' }));
+    expect(window.open).toHaveBeenCalledWith('https://react.dev/learn', '_blank', 'noopener,noreferrer');
+    await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
+      table: 'user_learning_items', method: 'upsert', payload: [{ user_id: 'user-1', resource_id: 'react-learn', status: 'in_progress' }],
+    })));
   });
 
-  it('should display learning paths', async () => {
-    const mockLearningPaths = [
-      {
-        id: '1',
-        userId: 'user1',
-        title: 'Full Stack Development Path',
-        description: 'Complete path to become a full stack developer',
-        steps: [
-          {
-            id: 'step1',
-            title: 'HTML & CSS Fundamentals',
-            description: 'Learn the basics of web markup and styling',
-            type: 'course' as const,
-            duration: 20,
-            difficulty: 'beginner' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res1',
-                title: 'HTML Basics Course',
-                type: 'video' as const,
-                url: 'https://example.com/html-course',
-                duration: 20,
-                rating: 4.5,
-                difficulty: 'beginner' as const,
-              },
-            ],
-            order: 1,
-            estimatedImpact: 85,
-          },
-          {
-            id: 'step2',
-            title: 'JavaScript Fundamentals',
-            description: 'Master JavaScript programming basics',
-            type: 'course' as const,
-            duration: 30,
-            difficulty: 'beginner' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res2',
-                title: 'JavaScript Course',
-                type: 'video' as const,
-                url: 'https://example.com/js-course',
-                duration: 30,
-                rating: 4.7,
-                difficulty: 'beginner' as const,
-              },
-            ],
-            order: 2,
-            estimatedImpact: 90,
-          },
-        ],
-        estimatedDuration: 50,
-        difficulty: 'beginner' as const,
-        aiGenerated: true,
-        progress: 0,
-        targetSkills: ['HTML', 'CSS', 'JavaScript'],
-        prerequisites: [],
-        createdAt: '2024-01-01T00:00:00Z',
-        updatedAt: '2024-01-01T00:00:00Z',
-      },
-      {
-        id: '2',
-        userId: 'user1',
-        title: 'React Development Path',
-        description: 'Learn React and modern frontend development',
-        steps: [
-          {
-            id: 'step3',
-            title: 'React Basics',
-            description: 'Introduction to React components and hooks',
-            type: 'course' as const,
-            duration: 25,
-            difficulty: 'intermediate' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res3',
-                title: 'React Fundamentals',
-                type: 'video' as const,
-                url: 'https://example.com/react-course',
-                duration: 25,
-                rating: 4.8,
-                difficulty: 'intermediate' as const,
-              },
-            ],
-            order: 1,
-            estimatedImpact: 95,
-          },
-          {
-            id: 'step4',
-            title: 'Advanced React Patterns',
-            description: 'Master advanced React concepts and patterns',
-            type: 'project' as const,
-            duration: 40,
-            difficulty: 'advanced' as const,
-            completed: false,
-            resources: [
-              {
-                id: 'res4',
-                title: 'Advanced React Patterns',
-                type: 'tutorial' as const,
-                url: 'https://example.com/advanced-react',
-                duration: 40,
-                rating: 4.9,
-                difficulty: 'advanced' as const,
-              },
-            ],
-            order: 2,
-            estimatedImpact: 100,
-          },
-        ],
-        estimatedDuration: 65,
-        difficulty: 'intermediate' as const,
-        aiGenerated: true,
-        progress: 0,
-        targetSkills: ['React', 'JavaScript', 'TypeScript'],
-        prerequisites: ['JavaScript'],
-        createdAt: '2024-01-01T00:00:00Z',
-        updatedAt: '2024-01-01T00:00:00Z',
-      },
-    ];
-
-    mockedAiService.getSmartRecommendations.mockResolvedValue([]);
-    mockedAiService.getRecommendedPaths.mockResolvedValue(mockLearningPaths);
-
-    render(<LearningRecommendations />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Full Stack Development Path')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('Complete path to become a full stack developer')).toBeInTheDocument();
-    expect(screen.getByText('0% progress')).toBeInTheDocument();
-    expect(screen.getByText('50h duration')).toBeInTheDocument();
+  it('shows "Continue" for resources already on the learning path', async () => {
+    setTableRows('user_learning_items', [{ user_id: 'user-1', resource_id: 'react-learn', status: 'in_progress', progress: 40, started_at: '2026-12-01T00:00:00Z', completed_at: null, updated_at: '2026-12-01T00:00:00Z' }]);
+    await renderLoaded();
+    fireEvent.click(recCard('Learn React').getByRole('button', { name: 'Continue' }));
+    expect(screen.getByTestId('location')).toHaveTextContent('/dashboard?tab=learning');
+    expect(window.open).not.toHaveBeenCalled();
   });
 
-  it('should show loading state', () => {
-    mockedAiService.getSmartRecommendations.mockImplementation(() => new Promise(() => {}));
-    mockedAiService.getRecommendedPaths.mockImplementation(() => new Promise(() => {}));
+  it('suggests learning paths and adds every step when one is started', async () => {
+    await renderLoaded();
+    const paths = screen.getAllByTestId('learning-path-card');
+    expect(paths.length).toBeGreaterThan(0);
+    const react = within(paths[0]);
+    expect(react.getByText('React: from intermediate to advanced')).toBeInTheDocument();
+    expect(react.getByText('0 of 2 done')).toBeInTheDocument();
 
-    render(<LearningRecommendations />);
-
-    expect(screen.getAllByRole('generic', { name: /loading/i })).toHaveLength(6);
+    fireEvent.click(react.getByRole('button', { name: 'Start Path' }));
+    await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/dashboard?tab=learning'));
+    const saved = writes.find(w => w.table === 'user_learning_items');
+    expect(saved?.payload).toEqual([
+      { user_id: 'user-1', resource_id: 'react-ts-cheatsheet', status: 'in_progress' },
+      { user_id: 'user-1', resource_id: 'react-escape-hatches', status: 'planned' },
+    ]);
   });
 
-  it('should show empty state when no recommendations', async () => {
-    mockedAiService.getSmartRecommendations.mockResolvedValue([]);
-    mockedAiService.getRecommendedPaths.mockResolvedValue([]);
-
-    render(<LearningRecommendations />);
-
-    await waitFor(() => {
-      expect(screen.getByText('No recommendations available')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('Complete more assessments to get personalized recommendations')).toBeInTheDocument();
+  it('still recommends from skills when market data is unavailable', async () => {
+    invoke.mockResolvedValue({ data: null, error: new Error('offline') });
+    renderWithProviders(<LearningRecommendations />);
+    expect(await screen.findByText(/Live market data is unavailable/)).toBeInTheDocument();
+    expect(screen.getAllByTestId('recommendation-card').length).toBeGreaterThan(0);
   });
 
-  it('should display confidence and impact scores correctly', async () => {
-    const mockRecommendations = [
-      {
-        id: 'rec-1',
-        type: 'course' as const,
-        title: 'Advanced JavaScript',
-        description: 'Master JavaScript concepts',
-        confidence: 0.95,
-        reasoning: 'High confidence based on your profile',
-        estimatedImpact: 90,
-        timeToComplete: 15,
-        difficulty: 'advanced' as const,
-        tags: ['javascript'],
-        category: 'Programming'
-      }
-    ];
-
-    mockedAiService.getSmartRecommendations.mockResolvedValue(mockRecommendations);
-    mockedAiService.getRecommendedPaths.mockResolvedValue([]);
-
-    render(<LearningRecommendations />);
-
-    await waitFor(() => {
-      expect(screen.getByText('95% confidence')).toBeInTheDocument();
-      expect(screen.getByText('90% impact')).toBeInTheDocument();
-    });
+  it('asks for skills when none are tracked', async () => {
+    resetMockData();
+    signInTestUser({ interests: null });
+    setTableRows('learning_resources', resourceRows);
+    renderWithProviders(<LearningRecommendations />);
+    expect(await screen.findByText(/to get recommendations for you/)).toBeInTheDocument();
+    // In-demand beginner picks still appear.
+    expect(await screen.findByText('The Python Tutorial', { selector: 'h3' })).toBeInTheDocument();
   });
-
-  it('should handle different recommendation types', async () => {
-    const mockRecommendations = [
-      {
-        id: 'rec-1',
-        type: 'assessment' as const,
-        title: 'JavaScript Assessment',
-        description: 'Test your JavaScript knowledge',
-        confidence: 0.88,
-        reasoning: 'Based on your learning progress',
-        estimatedImpact: 75,
-        timeToComplete: 2,
-        difficulty: 'intermediate' as const,
-        tags: ['javascript', 'assessment'],
-        category: 'Assessments'
-      }
-    ];
-
-    mockedAiService.getSmartRecommendations.mockResolvedValue(mockRecommendations);
-    mockedAiService.getRecommendedPaths.mockResolvedValue([]);
-
-    render(<LearningRecommendations />);
-
-    await waitFor(() => {
-      expect(screen.getByText('JavaScript Assessment')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('Assessment')).toBeInTheDocument();
-    expect(screen.getByText('2h')).toBeInTheDocument();
-  });
-}); 
+});

@@ -1,281 +1,167 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MarketInsights } from '../../components/dashboard/MarketInsights';
-import { marketService } from '../../services/marketData';
+import { DashboardHeader } from '../../components/dashboard/DashboardHeader';
+import { supabase } from '@/integrations/supabase/client';
+import { clearMarketCache } from '@/services/marketData';
+import { clearResourceCache } from '@/services/learning';
+import { renderWithProviders } from '../../test/renderWithProviders';
+import { resetMockData, setTableRows, signInTestUser, writes } from '../../test/supabaseMock';
+import { sampleSnapshot } from '../../test/fixtures';
+import { useAuth } from '@/contexts/AuthContext';
 
-// Mock the market service
-jest.mock('../../services/marketData', () => ({
-  marketService: {
-    getJobTrends: jest.fn(),
-    getSalaryData: jest.fn(),
-    getSkillDemand: jest.fn(),
-  },
-}));
+const invoke = supabase.functions.invoke as jest.Mock;
 
-const mockedMarketService = marketService as jest.Mocked<typeof marketService>;
+beforeAll(() => {
+  Element.prototype.hasPointerCapture = Element.prototype.hasPointerCapture || (() => false);
+  Element.prototype.releasePointerCapture = Element.prototype.releasePointerCapture || (() => {});
+  Element.prototype.scrollIntoView = Element.prototype.scrollIntoView || (() => {});
+});
 
-describe('MarketInsights Component', () => {
-  beforeEach(() => {
-    jest.clearAllMocks();
+beforeEach(() => {
+  jest.clearAllMocks();
+  resetMockData();
+  clearMarketCache();
+  clearResourceCache();
+  signInTestUser({ interests: 'React,Python' });
+  invoke.mockResolvedValue({ data: sampleSnapshot(), error: null });
+});
+
+const card = (title: string) => {
+  const element = screen.getByText(title).closest('.glass-card');
+  if (!element) throw new Error(`No card for "${title}"`);
+  return within(element as HTMLElement);
+};
+
+const renderLoaded = async () => {
+  renderWithProviders(<MarketInsights />);
+  await screen.findByText('IT Job Ads');
+};
+
+describe('MarketInsights', () => {
+  it('asks the market-data function for the user\'s skills and country', async () => {
+    await renderLoaded();
+    expect(invoke).toHaveBeenCalledWith('market-data', { body: { country: 'us', skills: ['react', 'python'] } });
   });
 
-  it('should render loading state initially', () => {
-    // Mock the services to return promises that don't resolve immediately
-    mockedMarketService.getJobTrends.mockImplementation(() => new Promise(() => {}));
-    mockedMarketService.getSalaryData.mockImplementation(() => new Promise(() => {}));
-    mockedMarketService.getSkillDemand.mockImplementation(() => new Promise(() => {}));
-
-    render(<MarketInsights />);
-
-    // Check for loading skeleton elements
-    const loadingCards = screen.getAllByRole('generic').filter(el => 
-      el.className.includes('animate-pulse')
-    );
-    expect(loadingCards.length).toBeGreaterThan(0);
+  it('shows live overview numbers', async () => {
+    await renderLoaded();
+    expect(card('IT Job Ads').getByText('152.3K')).toBeInTheDocument();
+    expect(card('IT Job Ads').getByText('+4.2% in 30 days')).toBeInTheDocument();
+    expect(card('Avg. Advertised Salary').getByText('$118.5K')).toBeInTheDocument();
+    expect(card('Jobs Matching Your Skills').getByText('5.3K')).toBeInTheDocument();
+    expect(card('Top Hiring Company').getAllByText('Acme Corp').length).toBeGreaterThan(0);
+    expect(screen.getByRole('link', { name: 'Jobs by Adzuna' })).toHaveAttribute('href', 'https://www.adzuna.com');
   });
 
-  it('should render market overview cards when data loads', async () => {
-    const mockJobTrends = [
-      {
-        id: '1',
-        title: 'Senior React Developer',
-        category: 'Frontend Development',
-        growth: 15.2,
-        demand: 92,
-        salary: { min: 80000, max: 150000, median: 115000 },
-        skills: ['React', 'TypeScript', 'Node.js'],
-        location: 'San Francisco, CA',
-        postedDate: '2024-01-15',
-        company: 'TechCorp'
-      }
-    ];
-
-    const mockSkillDemand = [
-      {
-        skill: 'React',
-        category: 'Frontend Development',
-        demand: 92,
-        growth: 15.2,
-        marketValue: 115000,
-        jobCount: 15420,
-        averageSalary: 115000,
-        topCompanies: ['Google', 'Meta', 'Netflix', 'Airbnb'],
-        trending: true,
-        lastUpdated: '2024-01-15'
-      }
-    ];
-
-    const mockSalaryData = [
-      {
-        skill: 'React',
-        experience: '3-5 years',
-        location: 'San Francisco, CA',
-        salary: {
-          min: 80000,
-          max: 150000,
-          median: 115000,
-          percentiles: {
-            p25: 95000,
-            p50: 115000,
-            p75: 135000,
-            p90: 150000
-          }
-        },
-        demand: 92,
-        growth: 15.2,
-        lastUpdated: '2024-01-15'
-      }
-    ];
-
-    mockedMarketService.getJobTrends.mockResolvedValue(mockJobTrends);
-    mockedMarketService.getSalaryData.mockResolvedValue(mockSalaryData);
-    mockedMarketService.getSkillDemand.mockResolvedValue(mockSkillDemand);
-
-    render(<MarketInsights />);
-
-    // Wait for data to load
-    await waitFor(() => {
-      expect(screen.getByText('Total Jobs')).toBeInTheDocument();
-    });
-
-    // Check for market overview cards
-    expect(screen.getByText('Total Jobs')).toBeInTheDocument();
-    expect(screen.getByText('45,620')).toBeInTheDocument();
-    expect(screen.getByText('Avg. Salary')).toBeInTheDocument();
-    expect(screen.getByText('$118K')).toBeInTheDocument();
-    expect(screen.getByText('Top Skills')).toBeInTheDocument();
-    expect(screen.getByText('React')).toBeInTheDocument();
-    expect(screen.getByText('Growth Rate')).toBeInTheDocument();
-    expect(screen.getByText('15.2%')).toBeInTheDocument();
+  it('lists the latest matching jobs with links to the ads', async () => {
+    await renderLoaded();
+    const jobs = card('Latest Jobs Matching Your Skills');
+    expect(jobs.getByText('Senior React Engineer')).toBeInTheDocument();
+    expect(jobs.getByText('Austin, Texas')).toBeInTheDocument();
+    expect(jobs.getByText('$130K – $160K')).toBeInTheDocument();
+    expect(jobs.getByText('Company not listed')).toBeInTheDocument();
+    expect(jobs.getByText('estimated by Adzuna')).toBeInTheDocument();
+    const links = jobs.getAllByRole('link', { name: /view job/i });
+    expect(links[0]).toHaveAttribute('href', 'https://www.adzuna.com/details/1');
+    expect(links[0]).toHaveAttribute('target', '_blank');
   });
 
-  it('should render trending jobs section', async () => {
-    const mockJobTrends = [
-      {
-        id: '1',
-        title: 'Senior React Developer',
-        category: 'Frontend Development',
-        growth: 15.2,
-        demand: 92,
-        salary: { min: 80000, max: 150000, median: 115000 },
-        skills: ['React', 'TypeScript', 'Node.js'],
-        location: 'San Francisco, CA',
-        postedDate: '2024-01-15',
-        company: 'TechCorp'
-      }
-    ];
-
-    mockedMarketService.getJobTrends.mockResolvedValue(mockJobTrends);
-    mockedMarketService.getSalaryData.mockResolvedValue([]);
-    mockedMarketService.getSkillDemand.mockResolvedValue([]);
-
-    render(<MarketInsights />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Trending Jobs')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('Senior React Developer')).toBeInTheDocument();
-    expect(screen.getByText('TechCorp')).toBeInTheDocument();
-    expect(screen.getByText('San Francisco, CA')).toBeInTheDocument();
-    expect(screen.getByText('Frontend Development')).toBeInTheDocument();
-    expect(screen.getByText('$115,000')).toBeInTheDocument();
+  it('shows the skills in demand, marking the user\'s own', async () => {
+    await renderLoaded();
+    const cards = screen.getAllByTestId('skill-demand-card');
+    expect(cards).toHaveLength(4);
+    const python = within(cards[0]);
+    expect(python.getByText('Python')).toBeInTheDocument();
+    expect(python.getByText('Your skill')).toBeInTheDocument();
+    expect(python.getByText('41,000')).toBeInTheDocument();
+    expect(python.getByText('$125,000')).toBeInTheDocument();
+    expect(within(cards[1]).getByText('Not enough history yet')).toBeInTheDocument();
+    expect(within(cards[2]).getByText('-1.5% in 30 days')).toBeInTheDocument();
+    expect(card('Top Hiring Companies').getByText('410')).toBeInTheDocument();
   });
 
-  it('should render top skills demand section', async () => {
-    const mockSkillDemand = [
-      {
-        skill: 'React',
-        category: 'Frontend Development',
-        demand: 92,
-        growth: 15.2,
-        marketValue: 115000,
-        jobCount: 15420,
-        averageSalary: 115000,
-        topCompanies: ['Google', 'Meta', 'Netflix', 'Airbnb'],
-        trending: true,
-        lastUpdated: '2024-01-15'
-      }
-    ];
+  it('shows each chart as a table and filters skills', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Show table' }));
+    const trends = card('Market Trends');
+    expect(trends.getByRole('cell', { name: 'Python' })).toBeInTheDocument();
+    expect(trends.getByRole('cell', { name: '41,000' })).toBeInTheDocument();
 
-    mockedMarketService.getJobTrends.mockResolvedValue([]);
-    mockedMarketService.getSalaryData.mockResolvedValue([]);
-    mockedMarketService.getSkillDemand.mockResolvedValue(mockSkillDemand);
+    fireEvent.change(trends.getByLabelText('Search skills'), { target: { value: 'dock' } });
+    expect(trends.queryByRole('cell', { name: 'Python' })).not.toBeInTheDocument();
+    expect(trends.getByRole('cell', { name: 'Docker' })).toBeInTheDocument();
 
-    render(<MarketInsights />);
+    fireEvent.click(trends.getByRole('button', { name: 'Salary Ranges' }));
+    expect(trends.getByRole('cell', { name: '$120,000' })).toBeInTheDocument();
 
-    await waitFor(() => {
-      expect(screen.getByText('Top Skills in Demand')).toBeInTheDocument();
-    });
+    fireEvent.click(trends.getByRole('button', { name: 'Salary Trends' }));
+    expect(trends.getByRole('cell', { name: '$124,000' })).toBeInTheDocument();
 
-    expect(screen.getByText('React')).toBeInTheDocument();
-    expect(screen.getByText('Trending')).toBeInTheDocument();
-    expect(screen.getByText('92%')).toBeInTheDocument();
-    expect(screen.getByText('$115,000')).toBeInTheDocument();
-    expect(screen.getByText('+15.2%')).toBeInTheDocument();
+    fireEvent.click(trends.getByRole('button', { name: 'Job Trends' }));
+    expect(trends.getByRole('cell', { name: '40,500' })).toBeInTheDocument();
   });
 
-  it('should render salary insights section', async () => {
-    const mockSalaryData = [
-      {
-        skill: 'React',
-        experience: '3-5 years',
-        location: 'San Francisco, CA',
-        salary: {
-          min: 80000,
-          max: 150000,
-          median: 115000,
-          percentiles: {
-            p25: 95000,
-            p50: 115000,
-            p75: 135000,
-            p90: 150000
-          }
-        },
-        demand: 92,
-        growth: 15.2,
-        lastUpdated: '2024-01-15'
-      }
-    ];
-
-    mockedMarketService.getJobTrends.mockResolvedValue([]);
-    mockedMarketService.getSalaryData.mockResolvedValue(mockSalaryData);
-    mockedMarketService.getSkillDemand.mockResolvedValue([]);
-
-    render(<MarketInsights />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Salary Insights')).toBeInTheDocument();
-    });
-
-    expect(screen.getByText('React')).toBeInTheDocument();
-    expect(screen.getByText('3-5 years • San Francisco, CA')).toBeInTheDocument();
-    expect(screen.getByText('$115,000')).toBeInTheDocument();
-    expect(screen.getByText('$80,000 - $150,000')).toBeInTheDocument();
-    expect(screen.getByText('+15.2%')).toBeInTheDocument();
+  it('explains when the job-count history is too short to chart', async () => {
+    invoke.mockResolvedValue({ data: sampleSnapshot({ skills: sampleSnapshot().skills.map(s => ({ ...s, history: [] })) }), error: null });
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: 'Job Trends' }));
+    expect(screen.getByText(/The trend appears once there are two days of data/)).toBeInTheDocument();
   });
 
-  it('should handle API errors gracefully', async () => {
-    mockedMarketService.getJobTrends.mockRejectedValue(new Error('Network error'));
-    mockedMarketService.getSalaryData.mockRejectedValue(new Error('Network error'));
-    mockedMarketService.getSkillDemand.mockRejectedValue(new Error('Network error'));
-
-    render(<MarketInsights />);
-
-    // Should still render the component with fallback data
-    await waitFor(() => {
-      expect(screen.getByText('Total Jobs')).toBeInTheDocument();
-    });
-
-    // Check that fallback data is displayed
-    expect(screen.getByText('45,620')).toBeInTheDocument();
-    expect(screen.getByText('$118K')).toBeInTheDocument();
-    expect(screen.getByText('React')).toBeInTheDocument();
-    expect(screen.getByText('15.2%')).toBeInTheDocument();
+  it('notes skills that are still being fetched', async () => {
+    invoke.mockResolvedValue({ data: sampleSnapshot({ pending: ['go', 'rust'] }), error: null });
+    await renderLoaded();
+    expect(screen.getByText(/Still collecting data for 2 skills/)).toBeInTheDocument();
   });
 
-  it('should display trending indicators correctly', async () => {
-    const mockSkillDemand = [
-      {
-        skill: 'React',
-        category: 'Frontend Development',
-        demand: 92,
-        growth: 15.2,
-        marketValue: 115000,
-        jobCount: 15420,
-        averageSalary: 115000,
-        topCompanies: ['Google', 'Meta', 'Netflix', 'Airbnb'],
-        trending: true,
-        lastUpdated: '2024-01-15'
-      },
-      {
-        skill: 'Python',
-        category: 'Backend Development',
-        demand: 88,
-        growth: 12.8,
-        marketValue: 125000,
-        jobCount: 12850,
-        averageSalary: 125000,
-        topCompanies: ['Amazon', 'Microsoft', 'Google', 'Uber'],
-        trending: false,
-        lastUpdated: '2024-01-15'
-      }
-    ];
-
-    mockedMarketService.getJobTrends.mockResolvedValue([]);
-    mockedMarketService.getSalaryData.mockResolvedValue([]);
-    mockedMarketService.getSkillDemand.mockResolvedValue(mockSkillDemand);
-
-    render(<MarketInsights />);
-
-    await waitFor(() => {
-      expect(screen.getByText('Top Skills in Demand')).toBeInTheDocument();
-    });
-
-    // Check that trending badge is shown for trending skills
-    expect(screen.getByText('Trending')).toBeInTheDocument();
-    
-    // Check that both skills are displayed
-    expect(screen.getByText('React')).toBeInTheDocument();
-    expect(screen.getByText('Python')).toBeInTheDocument();
+  it('explains how to set up live data when the function is not configured', async () => {
+    invoke.mockResolvedValue({ data: null, error: { message: 'Edge Function returned a non-2xx status code', context: { json: async () => ({ error: 'not_configured' }) } } });
+    renderWithProviders(<MarketInsights />);
+    expect(await screen.findByText("Live market data isn't set up yet")).toBeInTheDocument();
   });
-}); 
+
+  it('offers a retry when the data is unavailable', async () => {
+    invoke.mockResolvedValueOnce({ data: null, error: new Error('Failed to fetch') });
+    renderWithProviders(<MarketInsights />);
+    expect(await screen.findByText("Couldn't load market data")).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
+    expect(await screen.findByText('IT Job Ads')).toBeInTheDocument();
+    expect(invoke).toHaveBeenCalledTimes(2);
+  });
+
+  it('saves a new country and reloads the data for it', async () => {
+    await renderLoaded();
+    const trigger = screen.getByRole('combobox', { name: 'Job market country' });
+    trigger.focus();
+    fireEvent.keyDown(trigger, { key: 'ArrowDown' });
+    fireEvent.click(await screen.findByRole('option', { name: 'United Kingdom' }));
+
+    await waitFor(() => expect(invoke).toHaveBeenCalledWith('market-data', { body: { country: 'gb', skills: ['react', 'python'] } }));
+    const saved = writes.find(w => w.table === 'profiles');
+    expect(saved?.payload).toMatchObject({ preferences: expect.objectContaining({ marketCountry: 'gb' }) });
+  });
+});
+
+describe('DashboardHeader stats', () => {
+  const Header = () => {
+    const { user } = useAuth();
+    return <DashboardHeader user={user} />;
+  };
+
+  it('shows matching jobs, salary for the user\'s skills and logged learning time', async () => {
+    const now = Date.now();
+    setTableRows('learning_activity', [
+      { id: 'a1', resource_id: null, skill: 'react', kind: 'study', minutes: 90, occurred_at: new Date(now - 60 * 60 * 1000).toISOString() },
+      { id: 'a2', resource_id: null, skill: 'python', kind: 'study', minutes: 60, occurred_at: new Date(now - 20 * 24 * 60 * 60 * 1000).toISOString() },
+    ]);
+    renderWithProviders(<Header />);
+
+    expect(await screen.findByText('5.3K')).toBeInTheDocument();
+    // Mean of React ($121,000) and Python ($125,000).
+    expect(screen.getByText('$123K')).toBeInTheDocument();
+    expect(await screen.findByText('2.5h')).toBeInTheDocument();
+    expect(screen.getByText('1.5h this week')).toBeInTheDocument();
+    expect(screen.getByText('2')).toBeInTheDocument(); // skills tracked
+  });
+});

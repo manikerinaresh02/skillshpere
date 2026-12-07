@@ -1,5 +1,7 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -12,43 +14,171 @@ import { Badge } from '@/components/ui/badge';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import { User, Mail, Building, Edit, Save, Camera, Settings, Bell, Shield } from 'lucide-react';
+import { User, Mail, Building, Edit, Save, Camera, Settings, Bell, Shield, Briefcase, X } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
+import { UserPreferences, DEFAULT_PREFERENCES } from '@/types';
+import { EXPERIENCE_OPTIONS, experienceLabel, parseList } from '@/components/profile/options';
+import { PasswordCard } from '@/components/profile/PasswordCard';
+import { EmailCard } from '@/components/profile/EmailCard';
+import { TwoFactorCard } from '@/components/profile/TwoFactorCard';
+
+const TABS = ['profile', 'settings', 'notifications', 'security'] as const;
+type Tab = typeof TABS[number];
+
+const MAX_AVATAR_BYTES = 2 * 1024 * 1024;
+
+const emptyForm = {
+  firstName: '',
+  lastName: '',
+  username: '',
+  jobTitle: '',
+  company: '',
+  experience: '',
+  interests: '',
+  bio: '',
+};
+
+// Only the on/off preferences (marketCountry is a string).
+type ToggleKey = Exclude<keyof UserPreferences, 'marketCountry'>;
+
+const NOTIFICATION_TOPICS: { key: ToggleKey; title: string; description: string }[] = [
+  { key: 'jobMatches', title: 'Job Matches', description: 'Get notified about new job opportunities' },
+  { key: 'skillUpdates', title: 'Skill Updates', description: 'Receive updates about skill demand changes' },
+  { key: 'learningReminders', title: 'Learning Reminders', description: 'Get reminded about your learning goals' },
+  { key: 'marketInsights', title: 'Market Insights', description: 'Receive weekly market trend reports' },
+];
 
 const Profile = () => {
-  const [isEditing, setIsEditing] = useState(false);
-  const [activeTab, setActiveTab] = useState('profile');
-  const { user } = useAuth();
+  const { user, updateProfile } = useAuth();
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedTab = searchParams.get('tab') as Tab | null;
+  const activeTab: Tab = requestedTab && TABS.includes(requestedTab) ? requestedTab : 'profile';
+  const setActiveTab = (tab: string) => setSearchParams(tab === 'profile' ? {} : { tab }, { replace: true });
 
-  // Use authenticated user data or fallback to demo data
-  const fallbackData = {
-    name: 'Alex Chen',
-    email: 'alex.chen@example.com',
-    role: 'Senior Developer',
-    company: 'TechCorp',
-    experience: '5 years',
-    interests: ['Full Stack Development'],
-    avatar: '/placeholder.svg',
+  const [isEditing, setIsEditing] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isUploading, setIsUploading] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const preferences = user?.preferences ?? DEFAULT_PREFERENCES;
+
+  // Fill the form from the saved profile whenever editing starts.
+  const resetForm = () => {
+    if (!user) return;
+    setForm({
+      firstName: user.firstName ?? '',
+      lastName: user.lastName ?? '',
+      username: user.username ?? '',
+      jobTitle: user.role === 'User' ? '' : user.role,
+      company: user.company ?? '',
+      experience: user.experience ?? '',
+      interests: (user.interests ?? []).join(', '),
+      bio: user.bio ?? '',
+    });
   };
 
-  const userData = user || fallbackData;
-  const fullName = userData.name || 'User';
-  const nameParts = fullName.split(' ');
-  const initials = nameParts.map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  useEffect(() => {
+    if (!isEditing) resetForm();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [user, isEditing]);
+
+  if (!user) return null; // ProtectedRoute guarantees a user; this keeps TypeScript happy.
+
+  const initials = user.name.split(' ').map(n => n[0]).join('').substring(0, 2).toUpperCase();
+  const field = (key: keyof typeof emptyForm) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setForm(prev => ({ ...prev, [key]: e.target.value }));
+
+  const handleSave = async () => {
+    if (!form.firstName.trim()) {
+      toast.error('First name is required.');
+      return;
+    }
+    if (form.username && !/^[a-zA-Z0-9_.-]{3,30}$/.test(form.username.trim())) {
+      toast.error('Usernames must be 3-30 characters: letters, numbers, dots, dashes or underscores.');
+      return;
+    }
+    setIsSaving(true);
+    try {
+      await updateProfile({
+        firstName: form.firstName,
+        lastName: form.lastName,
+        username: form.username,
+        jobTitle: form.jobTitle,
+        company: form.company,
+        experience: form.experience,
+        interests: parseList(form.interests),
+        bio: form.bio,
+      });
+      setIsEditing(false);
+      toast.success('Profile saved.');
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : 'Could not save your profile.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleAvatarChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = ''; // allow choosing the same file again
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please choose an image file.');
+      return;
+    }
+    if (file.size > MAX_AVATAR_BYTES) {
+      toast.error('Images must be 2 MB or smaller.');
+      return;
+    }
+    setIsUploading(true);
+    try {
+      const extension = file.name.split('.').pop()?.toLowerCase() || 'png';
+      const path = `${user.id}/avatar-${Date.now()}.${extension}`;
+      const { error: uploadError } = await supabase.storage.from('avatars').upload(path, file, { upsert: true, contentType: file.type });
+      if (uploadError) throw uploadError;
+      const { data } = supabase.storage.from('avatars').getPublicUrl(path);
+      await updateProfile({ avatar: data.publicUrl });
+      toast.success('Profile photo updated.');
+    } catch (err) {
+      console.error('Avatar upload failed:', err);
+      toast.error('Could not upload your photo. Please try again.');
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  const savePreference = async (key: ToggleKey, value: boolean) => {
+    if (key === 'pushNotifications' && value) {
+      if (!('Notification' in window)) {
+        toast.error('This browser does not support notifications.');
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission !== 'granted') {
+        toast.error('Notifications are blocked. Allow them in your browser settings to turn this on.');
+        return;
+      }
+    }
+    try {
+      await updateProfile({ preferences: { ...preferences, [key]: value } });
+      toast.success('Preferences saved.');
+    } catch {
+      toast.error('Could not save your preferences. Please try again.');
+    }
+  };
+
+  const subtitle = [user.role !== 'User' ? user.role : null, user.company].filter(Boolean).join(' at ');
 
   return (
     <div className="min-h-screen bg-background">
       <Navigation />
-      
+
       <div className="pt-20">
         <div className="container mx-auto px-6 py-8">
           {/* Profile Header */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="mb-8"
-          >
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-8">
             <Card className="glass-card">
               <CardContent className="p-8">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center space-y-6 lg:space-y-0 lg:space-x-8">
@@ -56,18 +186,24 @@ const Profile = () => {
                   <div className="flex flex-col items-center space-y-4">
                     <div className="relative">
                       <Avatar className="w-32 h-32 border-4 border-primary/20">
-                        <AvatarImage src={userData.avatar} alt={fullName} />
-                        <AvatarFallback className="bg-primary/10 text-primary font-bold text-3xl">
-                          {initials}
-                        </AvatarFallback>
+                        <AvatarImage src={user.avatar} alt={user.name} />
+                        <AvatarFallback className="bg-primary/10 text-primary font-bold text-3xl">{initials}</AvatarFallback>
                       </Avatar>
-                      <Button size="sm" className="absolute -bottom-2 -right-2 rounded-full w-10 h-10 p-0">
-                        <Camera className="w-4 h-4" />
+                      <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={handleAvatarChange} />
+                      <Button
+                        size="sm"
+                        className="absolute -bottom-2 -right-2 rounded-full w-10 h-10 p-0"
+                        onClick={() => fileInputRef.current?.click()}
+                        disabled={isUploading}
+                        aria-label="Change profile photo"
+                      >
+                        {isUploading ? <div className="w-4 h-4 border-2 border-primary-foreground border-t-transparent rounded-full animate-spin" /> : <Camera className="w-4 h-4" />}
                       </Button>
                     </div>
                     <div className="text-center">
-                      <h1 className="text-2xl font-poppins font-bold text-foreground">{fullName}</h1>
-                      <p className="text-muted-foreground">{userData.role} at {userData.company}</p>
+                      <h1 className="text-2xl font-poppins font-bold text-foreground">{user.name}</h1>
+                      {user.username && <p className="text-sm text-muted-foreground">@{user.username}</p>}
+                      {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
                     </div>
                   </div>
 
@@ -76,48 +212,49 @@ const Profile = () => {
                     <div className="grid md:grid-cols-2 gap-4">
                       <div className="flex items-center space-x-3">
                         <Mail className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{userData.email}</span>
+                        <span className="text-sm">{user.email}</span>
                       </div>
                       <div className="flex items-center space-x-3">
-                        <User className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{userData.role}</span>
+                        <Briefcase className="w-4 h-4 text-muted-foreground" />
+                        <span className="text-sm">{user.role !== 'User' ? user.role : 'No job title yet'}</span>
                       </div>
                       <div className="flex items-center space-x-3">
                         <Building className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{userData.company}</span>
+                        <span className="text-sm">{user.company || 'No company yet'}</span>
                       </div>
                       <div className="flex items-center space-x-3">
                         <User className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{userData.experience || 'N/A'} experience</span>
+                        <span className="text-sm">{user.experience ? `${experienceLabel(user.experience)} experience` : 'Experience not set'}</span>
                       </div>
                     </div>
-                    
-                    <div className="flex flex-wrap gap-2">
-                      {userData.interests && Array.isArray(userData.interests) && userData.interests.map((interest, idx) => (
-                        <Badge key={idx} variant="outline" className="text-xs">
-                          {interest}
-                        </Badge>
-                      ))}
-                      <Badge variant="outline" className="text-xs">
-                        {userData.role}
-                      </Badge>
-                    </div>
+
+                    {user.interests && user.interests.length > 0 && (
+                      <div className="flex flex-wrap gap-2">
+                        {user.interests.map(interest => (
+                          <Badge key={interest} variant="outline" className="text-xs">{interest}</Badge>
+                        ))}
+                      </div>
+                    )}
                   </div>
 
                   {/* Action Buttons */}
                   <div className="flex space-x-2">
                     <Button
                       variant="outline"
-                      onClick={() => setIsEditing(!isEditing)}
+                      onClick={() => {
+                        setIsEditing(!isEditing);
+                        setActiveTab('profile');
+                      }}
                       className="glass-card"
+                      disabled={isSaving}
                     >
-                      <Edit className="w-4 h-4 mr-2" />
+                      {isEditing ? <X className="w-4 h-4 mr-2" /> : <Edit className="w-4 h-4 mr-2" />}
                       {isEditing ? 'Cancel' : 'Edit Profile'}
                     </Button>
                     {isEditing && (
-                      <Button className="btn-primary">
+                      <Button className="btn-primary" onClick={handleSave} disabled={isSaving}>
                         <Save className="w-4 h-4 mr-2" />
-                        Save Changes
+                        {isSaving ? 'Saving...' : 'Save Changes'}
                       </Button>
                     )}
                   </div>
@@ -127,29 +264,13 @@ const Profile = () => {
           </motion.div>
 
           {/* Profile Tabs */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-          >
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}>
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-              <TabsList className="glass-card">
-                <TabsTrigger value="profile" className="flex items-center space-x-2">
-                  <User className="w-4 h-4" />
-                  <span>Profile</span>
-                </TabsTrigger>
-                <TabsTrigger value="settings" className="flex items-center space-x-2">
-                  <Settings className="w-4 h-4" />
-                  <span>Settings</span>
-                </TabsTrigger>
-                <TabsTrigger value="notifications" className="flex items-center space-x-2">
-                  <Bell className="w-4 h-4" />
-                  <span>Notifications</span>
-                </TabsTrigger>
-                <TabsTrigger value="security" className="flex items-center space-x-2">
-                  <Shield className="w-4 h-4" />
-                  <span>Security</span>
-                </TabsTrigger>
+              <TabsList className="glass-card flex-wrap h-auto">
+                <TabsTrigger value="profile" className="flex items-center space-x-2"><User className="w-4 h-4" /><span>Profile</span></TabsTrigger>
+                <TabsTrigger value="settings" className="flex items-center space-x-2"><Settings className="w-4 h-4" /><span>Settings</span></TabsTrigger>
+                <TabsTrigger value="notifications" className="flex items-center space-x-2"><Bell className="w-4 h-4" /><span>Notifications</span></TabsTrigger>
+                <TabsTrigger value="security" className="flex items-center space-x-2"><Shield className="w-4 h-4" /><span>Security</span></TabsTrigger>
               </TabsList>
 
               <TabsContent value="profile" className="space-y-6">
@@ -157,84 +278,63 @@ const Profile = () => {
                   {/* Personal Information */}
                   <Card className="glass-card">
                     <CardHeader>
-                      <CardTitle className="flex items-center space-x-2">
-                        <User className="w-5 h-5" />
-                        <span>Personal Information</span>
-                      </CardTitle>
+                      <CardTitle className="flex items-center space-x-2"><User className="w-5 h-5" /><span>Personal Information</span></CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="fullName">Full Name</Label>
-                        <Input
-                          id="fullName"
-                          defaultValue={userData.name}
-                          disabled={!isEditing}
-                        />
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="space-y-2">
+                          <Label htmlFor="firstName">First Name</Label>
+                          <Input id="firstName" value={form.firstName} onChange={field('firstName')} disabled={!isEditing} maxLength={100} />
+                        </div>
+                        <div className="space-y-2">
+                          <Label htmlFor="lastName">Last Name</Label>
+                          <Input id="lastName" value={form.lastName} onChange={field('lastName')} disabled={!isEditing} maxLength={100} />
+                        </div>
                       </div>
-                      
+                      <div className="space-y-2">
+                        <Label htmlFor="username">Username</Label>
+                        <Input id="username" value={form.username} onChange={field('username')} disabled={!isEditing} maxLength={30} placeholder="e.g. jane_doe" />
+                      </div>
                       <div className="space-y-2">
                         <Label htmlFor="email">Email</Label>
-                        <Input
-                          id="email"
-                          type="email"
-                          defaultValue={userData.email}
-                          disabled={!isEditing}
-                        />
+                        <Input id="email" type="email" value={user.email} disabled />
+                        <p className="text-xs text-muted-foreground">
+                          To change your email, go to the{' '}
+                          <button type="button" className="text-primary hover:underline" onClick={() => setActiveTab('security')}>Security tab</button>.
+                        </p>
                       </div>
-
                     </CardContent>
                   </Card>
 
                   {/* Professional Information */}
                   <Card className="glass-card">
                     <CardHeader>
-                      <CardTitle className="flex items-center space-x-2">
-                        <Building className="w-5 h-5" />
-                        <span>Professional Information</span>
-                      </CardTitle>
+                      <CardTitle className="flex items-center space-x-2"><Building className="w-5 h-5" /><span>Professional Information</span></CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-2">
                         <Label htmlFor="jobTitle">Job Title</Label>
-                        <Input
-                          id="jobTitle"
-                          defaultValue={userData.role}
-                          disabled={!isEditing}
-                        />
+                        <Input id="jobTitle" value={form.jobTitle} onChange={field('jobTitle')} disabled={!isEditing} maxLength={100} />
                       </div>
-
                       <div className="space-y-2">
                         <Label htmlFor="company">Company</Label>
-                        <Input
-                          id="company"
-                          defaultValue={userData.company}
-                          disabled={!isEditing}
-                        />
+                        <Input id="company" value={form.company} onChange={field('company')} disabled={!isEditing} maxLength={200} />
                       </div>
-
                       <div className="space-y-2">
                         <Label htmlFor="experience">Years of Experience</Label>
-                        <Select disabled={!isEditing}>
-                          <SelectTrigger>
-                            <SelectValue defaultValue={userData.experience} />
-                          </SelectTrigger>
+                        <Select value={form.experience} onValueChange={(value) => setForm(prev => ({ ...prev, experience: value }))} disabled={!isEditing}>
+                          <SelectTrigger id="experience"><SelectValue placeholder="Select experience level" /></SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="0-1">0-1 years</SelectItem>
-                            <SelectItem value="2-3">2-3 years</SelectItem>
-                            <SelectItem value="4-5">4-5 years</SelectItem>
-                            <SelectItem value="6-10">6-10 years</SelectItem>
-                            <SelectItem value="10+">10+ years</SelectItem>
+                            {EXPERIENCE_OPTIONS.map(option => (
+                              <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>
+                            ))}
                           </SelectContent>
                         </Select>
                       </div>
-
                       <div className="space-y-2">
-                        <Label htmlFor="interests">Primary Interests</Label>
-                        <Input
-                          id="interests"
-                          defaultValue={Array.isArray(userData.interests) ? userData.interests.join(', ') : ''}
-                          disabled={!isEditing}
-                        />
+                        <Label htmlFor="interests">Skills &amp; Interests</Label>
+                        <Input id="interests" value={form.interests} onChange={field('interests')} disabled={!isEditing} placeholder="React, TypeScript, Data Science" />
+                        <p className="text-xs text-muted-foreground">Separate items with commas.</p>
                       </div>
                     </CardContent>
                   </Card>
@@ -242,16 +342,11 @@ const Profile = () => {
 
                 {/* Bio */}
                 <Card className="glass-card">
-                  <CardHeader>
-                    <CardTitle>About</CardTitle>
-                  </CardHeader>
+                  <CardHeader><CardTitle>About</CardTitle></CardHeader>
                   <CardContent>
-                    <Textarea
-                      defaultValue={`Passionate ${userData.role} with ${userData.experience || 'several years'} of experience. Always eager to learn new skills and contribute to innovative projects.`}
-                      rows={4}
-                      disabled={!isEditing}
-                      placeholder="Tell us about yourself..."
-                    />
+                    <Label htmlFor="bio" className="sr-only">About you</Label>
+                    <Textarea id="bio" value={form.bio} onChange={field('bio')} rows={4} disabled={!isEditing} maxLength={1000} placeholder="Tell us about yourself..." />
+                    {isEditing && <p className="text-xs text-muted-foreground mt-1">{form.bio.length}/1000</p>}
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -259,34 +354,22 @@ const Profile = () => {
               <TabsContent value="settings" className="space-y-6">
                 <Card className="glass-card">
                   <CardHeader>
-                    <CardTitle className="flex items-center space-x-2">
-                      <Settings className="w-5 h-5" />
-                      <span>Account Settings</span>
-                    </CardTitle>
+                    <CardTitle className="flex items-center space-x-2"><Settings className="w-5 h-5" /><span>Account Settings</span></CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-4">
                       <div>
-                        <h4 className="font-semibold text-foreground">Email Notifications</h4>
+                        <Label htmlFor="pref-email" className="font-semibold text-foreground">Email Notifications</Label>
                         <p className="text-sm text-muted-foreground">Receive email updates about your account</p>
                       </div>
-                      <Switch defaultChecked />
+                      <Switch id="pref-email" checked={preferences.emailNotifications} onCheckedChange={(v) => savePreference('emailNotifications', v)} />
                     </div>
-                    
-                    <div className="flex items-center justify-between">
+                    <div className="flex items-center justify-between gap-4">
                       <div>
-                        <h4 className="font-semibold text-foreground">Push Notifications</h4>
-                        <p className="text-sm text-muted-foreground">Receive push notifications in your browser</p>
+                        <Label htmlFor="pref-push" className="font-semibold text-foreground">Push Notifications</Label>
+                        <p className="text-sm text-muted-foreground">Receive notifications in this browser</p>
                       </div>
-                      <Switch defaultChecked />
-                    </div>
-                    
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <h4 className="font-semibold text-foreground">Dark Mode</h4>
-                        <p className="text-sm text-muted-foreground">Use dark theme for better experience</p>
-                      </div>
-                      <Switch />
+                      <Switch id="pref-push" checked={preferences.pushNotifications} onCheckedChange={(v) => savePreference('pushNotifications', v)} />
                     </div>
                   </CardContent>
                 </Card>
@@ -295,24 +378,16 @@ const Profile = () => {
               <TabsContent value="notifications" className="space-y-6">
                 <Card className="glass-card">
                   <CardHeader>
-                    <CardTitle className="flex items-center space-x-2">
-                      <Bell className="w-5 h-5" />
-                      <span>Notification Preferences</span>
-                    </CardTitle>
+                    <CardTitle className="flex items-center space-x-2"><Bell className="w-5 h-5" /><span>Notification Preferences</span></CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
-                    {[
-                      { title: 'Job Matches', description: 'Get notified about new job opportunities' },
-                      { title: 'Skill Updates', description: 'Receive updates about skill demand changes' },
-                      { title: 'Learning Reminders', description: 'Get reminded about your learning goals' },
-                      { title: 'Market Insights', description: 'Receive weekly market trend reports' },
-                    ].map((notification, index) => (
-                      <div key={index} className="flex items-center justify-between">
+                    {NOTIFICATION_TOPICS.map(topic => (
+                      <div key={topic.key} className="flex items-center justify-between gap-4">
                         <div>
-                          <h4 className="font-semibold text-foreground">{notification.title}</h4>
-                          <p className="text-sm text-muted-foreground">{notification.description}</p>
+                          <Label htmlFor={`pref-${topic.key}`} className="font-semibold text-foreground">{topic.title}</Label>
+                          <p className="text-sm text-muted-foreground">{topic.description}</p>
                         </div>
-                        <Switch defaultChecked={index < 2} />
+                        <Switch id={`pref-${topic.key}`} checked={preferences[topic.key]} onCheckedChange={(v) => savePreference(topic.key, v)} />
                       </div>
                     ))}
                   </CardContent>
@@ -322,35 +397,12 @@ const Profile = () => {
               <TabsContent value="security" className="space-y-6">
                 <Card className="glass-card">
                   <CardHeader>
-                    <CardTitle className="flex items-center space-x-2">
-                      <Shield className="w-5 h-5" />
-                      <span>Security Settings</span>
-                    </CardTitle>
+                    <CardTitle className="flex items-center space-x-2"><Shield className="w-5 h-5" /><span>Security Settings</span></CardTitle>
                   </CardHeader>
-                  <CardContent className="space-y-6">
-                    <div className="space-y-4">
-                      <div>
-                        <h4 className="font-semibold text-foreground mb-2">Change Password</h4>
-                        <div className="space-y-3">
-                          <Input type="password" placeholder="Current password" />
-                          <Input type="password" placeholder="New password" />
-                          <Input type="password" placeholder="Confirm new password" />
-                          <Button size="sm" className="btn-primary">
-                            Update Password
-                          </Button>
-                        </div>
-                      </div>
-                      
-                      <div className="pt-4 border-t border-glass-border/20">
-                        <h4 className="font-semibold text-foreground mb-2">Two-Factor Authentication</h4>
-                        <p className="text-sm text-muted-foreground mb-3">
-                          Add an extra layer of security to your account
-                        </p>
-                        <Button variant="outline" className="glass-card">
-                          Enable 2FA
-                        </Button>
-                      </div>
-                    </div>
+                  <CardContent className="space-y-8 max-w-xl">
+                    <PasswordCard />
+                    <div className="pt-6 border-t border-glass-border/20"><EmailCard /></div>
+                    <div className="pt-6 border-t border-glass-border/20"><TwoFactorCard /></div>
                   </CardContent>
                 </Card>
               </TabsContent>
@@ -358,10 +410,10 @@ const Profile = () => {
           </motion.div>
         </div>
       </div>
-      
+
       <Footer />
     </div>
   );
 };
 
-export default Profile; 
+export default Profile;

@@ -1,29 +1,34 @@
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
+import { ErrorBoundary } from './components/ErrorBoundary'
 import './index.css'
 
-console.log('Starting SkillSphere application...');
-
-try {
-  const rootElement = document.getElementById("root");
-  if (!rootElement) {
-    throw new Error("Root element not found");
-  }
-  
-  console.log('Root element found, creating React root...');
-  const root = createRoot(rootElement);
-  
-  console.log('Rendering App component...');
-  root.render(<App />);
-  
-  console.log('App rendered successfully!');
-} catch (error) {
-  console.error('Error starting application:', error);
-  document.body.innerHTML = `
-    <div style="padding: 20px; background: white; color: black;">
-      <h1>Error Loading SkillSphere</h1>
-      <p>There was an error loading the application:</p>
-      <pre>${error}</pre>
-    </div>
-  `;
+const rootElement = document.getElementById('root');
+if (!rootElement) {
+  throw new Error('Root element #root not found');
 }
+
+// If anything below crashes, show a recovery screen instead of a blank page.
+const crashScreen = (
+  <div className="min-h-screen flex items-center justify-center bg-background p-6 text-center">
+    <div className="max-w-md space-y-4">
+      <h1 className="text-2xl font-bold text-foreground">Something went wrong</h1>
+      <p className="text-muted-foreground">
+        SkillSphere hit an unexpected error. Reloading the page usually fixes it.
+      </p>
+      <button
+        type="button"
+        onClick={() => window.location.reload()}
+        className="rounded-lg bg-primary px-4 py-2 font-semibold text-primary-foreground"
+      >
+        Reload page
+      </button>
+    </div>
+  </div>
+);
+
+createRoot(rootElement).render(
+  <ErrorBoundary fallback={crashScreen}>
+    <App />
+  </ErrorBoundary>
+);

@@ -1,5 +1,9 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { supabase } from '@/integrations/supabase/client';
+import { useAuth } from '@/contexts/AuthContext';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -8,21 +12,80 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Mail, Phone, MapPin, Clock, Send, MessageSquare, Users, Building } from 'lucide-react';
+import { Mail, Phone, MapPin, Clock, Send, MessageSquare, Building } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 
+const SUBJECTS = ['general', 'sales', 'support', 'partnership', 'feedback', 'meeting'] as const;
+type Subject = typeof SUBJECTS[number];
+
+const emptyForm = {
+  firstName: '',
+  lastName: '',
+  email: '',
+  company: '',
+  message: '',
+};
+
 const Contact = () => {
+  const [searchParams] = useSearchParams();
+  const { user } = useAuth();
+  const formRef = useRef<HTMLDivElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSent, setIsSent] = useState(false);
+  const [form, setForm] = useState(emptyForm);
+
+  const requestedSubject = searchParams.get('subject');
+  const [subject, setSubject] = useState<Subject>(
+    SUBJECTS.includes(requestedSubject as Subject) ? (requestedSubject as Subject) : 'general'
+  );
+
+  // Pre-fill name and email for signed-in users.
+  useEffect(() => {
+    if (!user) return;
+    const [first = '', ...rest] = user.name.split(' ');
+    setForm(prev => ({
+      ...prev,
+      firstName: prev.firstName || first,
+      lastName: prev.lastName || rest.join(' '),
+      email: prev.email || user.email,
+      company: prev.company || user.company || '',
+    }));
+  }, [user]);
+
+  const updateField = (field: keyof typeof emptyForm) =>
+    (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
+      setForm(prev => ({ ...prev, [field]: e.target.value }));
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
-    
-    // Simulate form submission
-    setTimeout(() => {
-      setIsSubmitting(false);
-      // Here you would typically handle the form submission
-    }, 2000);
+    const { error } = await supabase.from('contact_messages').insert({
+      first_name: form.firstName.trim(),
+      last_name: form.lastName.trim(),
+      email: form.email.trim(),
+      company: form.company.trim() || null,
+      subject,
+      message: form.message.trim(),
+      user_id: user?.id ?? null,
+    });
+    setIsSubmitting(false);
+
+    if (error) {
+      console.error('Error sending contact message:', error);
+      toast.error('Your message could not be sent. Please try again, or email us at hello@skillsphere.com.');
+      return;
+    }
+
+    toast.success("Thanks! Your message has been sent. We'll get back to you soon.");
+    setIsSent(true);
+    setForm(emptyForm);
+    setSubject('general');
+  };
+
+  const requestMeeting = () => {
+    setSubject('meeting');
+    setIsSent(false);
+    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
 
   const contactInfo = [
@@ -158,7 +221,7 @@ const Contact = () => {
               animate={{ opacity: 1, x: 0 }}
               transition={{ duration: 0.6, delay: 1.2 }}
             >
-              <Card className="glass-card">
+              <Card className="glass-card scroll-mt-24" ref={formRef}>
                 <CardHeader>
                   <CardTitle className="flex items-center space-x-2">
                     <MessageSquare className="w-5 h-5" />
@@ -166,32 +229,37 @@ const Contact = () => {
                   </CardTitle>
                 </CardHeader>
                 <CardContent>
+                  {isSent && (
+                    <div role="status" className="mb-4 rounded-lg border border-primary/30 bg-primary/10 p-4 text-sm">
+                      Message sent. We usually reply within 24 hours.
+                    </div>
+                  )}
                   <form onSubmit={handleSubmit} className="space-y-4">
                     <div className="grid md:grid-cols-2 gap-4">
                       <div className="space-y-2">
                         <Label htmlFor="firstName">First Name</Label>
-                        <Input id="firstName" required />
+                        <Input id="firstName" required maxLength={100} value={form.firstName} onChange={updateField('firstName')} />
                       </div>
                       <div className="space-y-2">
                         <Label htmlFor="lastName">Last Name</Label>
-                        <Input id="lastName" required />
+                        <Input id="lastName" required maxLength={100} value={form.lastName} onChange={updateField('lastName')} />
                       </div>
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="email">Email</Label>
-                      <Input id="email" type="email" required />
+                      <Input id="email" type="email" required maxLength={320} value={form.email} onChange={updateField('email')} />
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="company">Company</Label>
-                      <Input id="company" />
+                      <Input id="company" maxLength={200} value={form.company} onChange={updateField('company')} />
                     </div>
 
                     <div className="space-y-2">
                       <Label htmlFor="subject">Subject</Label>
-                      <Select>
-                        <SelectTrigger>
+                      <Select value={subject} onValueChange={(value) => setSubject(value as Subject)}>
+                        <SelectTrigger id="subject">
                           <SelectValue placeholder="Select a subject" />
                         </SelectTrigger>
                         <SelectContent>
@@ -200,6 +268,7 @@ const Contact = () => {
                           <SelectItem value="support">Technical Support</SelectItem>
                           <SelectItem value="partnership">Partnership</SelectItem>
                           <SelectItem value="feedback">Feedback</SelectItem>
+                          <SelectItem value="meeting">Schedule a Meeting</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -209,8 +278,12 @@ const Contact = () => {
                       <Textarea 
                         id="message" 
                         rows={6} 
+ 
                         placeholder="Tell us how we can help you..."
-                        required 
+                        required
+                        maxLength={5000}
+                        value={form.message}
+                        onChange={updateField('message')}
                       />
                     </div>
 
@@ -265,7 +338,7 @@ const Contact = () => {
                         <div>
                           <h4 className="font-semibold text-foreground mb-1">{dept.name}</h4>
                           <p className="text-sm text-muted-foreground mb-2">{dept.description}</p>
-                          <p className="text-sm font-medium text-primary">{dept.email}</p>
+                          <a href={`mailto:${dept.email}`} className="text-sm font-medium text-primary hover:underline">{dept.email}</a>
                         </div>
                         <Badge variant="outline" className="text-xs">
                           {dept.response}
@@ -319,7 +392,7 @@ const Contact = () => {
                   <p className="text-sm text-muted-foreground mb-4">
                     Book a meeting with our team
                   </p>
-                  <Button className="btn-primary">
+                  <Button className="btn-primary" onClick={requestMeeting}>
                     Book Meeting
                   </Button>
                 </div>

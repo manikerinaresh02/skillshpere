@@ -14,9 +14,277 @@ export type Database = {
   }
   public: {
     Tables: {
+      contact_messages: {
+        Row: {
+          company: string | null
+          created_at: string
+          email: string
+          first_name: string
+          id: string
+          last_name: string
+          message: string
+          subject: string
+          user_id: string | null
+        }
+        Insert: {
+          company?: string | null
+          created_at?: string
+          email: string
+          first_name: string
+          id?: string
+          last_name: string
+          message: string
+          subject?: string
+          user_id?: string | null
+        }
+        Update: {
+          company?: string | null
+          created_at?: string
+          email?: string
+          first_name?: string
+          id?: string
+          last_name?: string
+          message?: string
+          subject?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
+      learning_activity: {
+        Row: {
+          id: string
+          kind: string
+          minutes: number
+          occurred_at: string
+          resource_id: string | null
+          skill: string | null
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          kind?: string
+          minutes: number
+          occurred_at?: string
+          resource_id?: string | null
+          skill?: string | null
+          user_id: string
+        }
+        Update: {
+          id?: string
+          kind?: string
+          minutes?: number
+          occurred_at?: string
+          resource_id?: string | null
+          skill?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_activity_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "learning_resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      learning_resources: {
+        Row: {
+          created_at: string
+          description: string
+          hours: number
+          id: string
+          is_free: boolean
+          level: string
+          provider: string
+          skills: string[]
+          title: string
+          type: string
+          url: string
+        }
+        Insert: {
+          created_at?: string
+          description: string
+          hours: number
+          id: string
+          is_free?: boolean
+          level: string
+          provider: string
+          skills: string[]
+          title: string
+          type: string
+          url: string
+        }
+        Update: {
+          created_at?: string
+          description?: string
+          hours?: number
+          id?: string
+          is_free?: boolean
+          level?: string
+          provider?: string
+          skills?: string[]
+          title?: string
+          type?: string
+          url?: string
+        }
+        Relationships: []
+      }
+      live_session_messages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          session_id: string
+          user_id?: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_session_messages_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_session_participants: {
+        Row: {
+          joined_at: string
+          role: string
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          joined_at?: string
+          role?: string
+          session_id: string
+          user_id?: string
+        }
+        Update: {
+          joined_at?: string
+          role?: string
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "live_session_participants_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "live_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      live_sessions: {
+        Row: {
+          created_at: string
+          duration_minutes: number
+          ended_at: string | null
+          host_id: string
+          id: string
+          max_participants: number
+          session_type: string
+          start_time: string
+          started_at: string | null
+          status: string
+          tags: string[]
+          title: string
+          topic: string
+        }
+        Insert: {
+          created_at?: string
+          duration_minutes?: number
+          ended_at?: string | null
+          host_id?: string
+          id?: string
+          max_participants?: number
+          session_type?: string
+          start_time: string
+          started_at?: string | null
+          status?: string
+          tags?: string[]
+          title: string
+          topic: string
+        }
+        Update: {
+          created_at?: string
+          duration_minutes?: number
+          ended_at?: string | null
+          host_id?: string
+          id?: string
+          max_participants?: number
+          session_type?: string
+          start_time?: string
+          started_at?: string | null
+          status?: string
+          tags?: string[]
+          title?: string
+          topic?: string
+        }
+        Relationships: []
+      }
+      market_cache: {
+        Row: {
+          data: Json
+          fetched_at: string
+          key: string
+        }
+        Insert: {
+          data: Json
+          fetched_at?: string
+          key: string
+        }
+        Update: {
+          data?: Json
+          fetched_at?: string
+          key?: string
+        }
+        Relationships: []
+      }
+      market_skill_snapshots: {
+        Row: {
+          country: string
+          day: string
+          job_count: number
+          mean_salary: number | null
+          skill: string
+        }
+        Insert: {
+          country: string
+          day?: string
+          job_count: number
+          mean_salary?: number | null
+          skill: string
+        }
+        Update: {
+          country?: string
+          day?: string
+          job_count?: number
+          mean_salary?: number | null
+          skill?: string
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar: string | null
+          bio: string | null
           company: string | null
           created_at: string
           experience: string | null
@@ -25,11 +293,13 @@ export type Database = {
           interests: string | null
           job_title: string | null
           last_name: string | null
+          preferences: Json
           updated_at: string
           username: string | null
         }
         Insert: {
           avatar?: string | null
+          bio?: string | null
           company?: string | null
           created_at?: string
           experience?: string | null
@@ -38,11 +308,13 @@ export type Database = {
           interests?: string | null
           job_title?: string | null
           last_name?: string | null
+          preferences?: Json
           updated_at?: string
           username?: string | null
         }
         Update: {
           avatar?: string | null
+          bio?: string | null
           company?: string | null
           created_at?: string
           experience?: string | null
@@ -51,10 +323,253 @@ export type Database = {
           interests?: string | null
           job_title?: string | null
           last_name?: string | null
+          preferences?: Json
           updated_at?: string
           username?: string | null
         }
         Relationships: []
+      }
+      recommendation_feedback: {
+        Row: {
+          created_at: string
+          helpful: boolean
+          resource_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          helpful: boolean
+          resource_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          helpful?: boolean
+          resource_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recommendation_feedback_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "learning_resources"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      skill_assessment_results: {
+        Row: {
+          assessment_id: string
+          completed_at: string
+          correct_answers: number
+          id: string
+          proficiency: string
+          score: number
+          skill: string
+          time_taken_seconds: number
+          total_questions: number
+          user_id: string
+        }
+        Insert: {
+          assessment_id: string
+          completed_at?: string
+          correct_answers: number
+          id?: string
+          proficiency: string
+          score: number
+          skill: string
+          time_taken_seconds: number
+          total_questions: number
+          user_id: string
+        }
+        Update: {
+          assessment_id?: string
+          completed_at?: string
+          correct_answers?: number
+          id?: string
+          proficiency?: string
+          score?: number
+          skill?: string
+          time_taken_seconds?: number
+          total_questions?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
+      study_group_members: {
+        Row: {
+          group_id: string
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          group_id: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Update: {
+          group_id?: string
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_group_members_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_group_messages: {
+        Row: {
+          body: string
+          created_at: string
+          file_name: string | null
+          file_path: string | null
+          file_size: number | null
+          file_type: string | null
+          group_id: string
+          id: string
+          kind: string
+          user_id: string | null
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          group_id: string
+          id?: string
+          kind?: string
+          user_id?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          file_name?: string | null
+          file_path?: string | null
+          file_size?: number | null
+          file_type?: string | null
+          group_id?: string
+          id?: string
+          kind?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_group_messages_group_id_fkey"
+            columns: ["group_id"]
+            isOneToOne: false
+            referencedRelation: "study_groups"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_groups: {
+        Row: {
+          category: string
+          created_at: string
+          creator_id: string
+          description: string
+          id: string
+          max_members: number
+          meeting_schedule: string | null
+          name: string
+          next_meeting: string | null
+          tags: string[]
+          updated_at: string
+        }
+        Insert: {
+          category: string
+          created_at?: string
+          creator_id?: string
+          description: string
+          id?: string
+          max_members?: number
+          meeting_schedule?: string | null
+          name: string
+          next_meeting?: string | null
+          tags?: string[]
+          updated_at?: string
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          creator_id?: string
+          description?: string
+          id?: string
+          max_members?: number
+          meeting_schedule?: string | null
+          name?: string
+          next_meeting?: string | null
+          tags?: string[]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      user_achievements: {
+        Row: {
+          achievement_id: string
+          unlocked_at: string
+          user_id: string
+        }
+        Insert: {
+          achievement_id: string
+          unlocked_at?: string
+          user_id?: string
+        }
+        Update: {
+          achievement_id?: string
+          unlocked_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_learning_items: {
+        Row: {
+          completed_at: string | null
+          progress: number
+          resource_id: string
+          started_at: string
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          progress?: number
+          resource_id: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          progress?: number
+          resource_id?: string
+          started_at?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "user_learning_items_resource_id_fkey"
+            columns: ["resource_id"]
+            isOneToOne: false
+            referencedRelation: "learning_resources"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       user_roles: {
         Row: {
@@ -79,6 +594,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      is_group_member: {
+        Args: { _group_id: string; _user_id?: string }
+        Returns: boolean
+      }
+      is_session_participant: {
+        Args: { _session_id: string; _user_id?: string }
+        Returns: boolean
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useAuth } from '@/contexts/AuthContext';
 import { Link } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,17 +11,20 @@ import { Mail, ArrowLeft } from 'lucide-react';
 const ForgotPassword = () => {
   const [email, setEmail] = useState('');
   const [isSubmitted, setIsSubmitted] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
+  const { requestPasswordReset, isLoading, error, clearError } = useAuth();
+
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    setIsLoading(true);
-    
-    // Simulate API call
-    await new Promise(resolve => setTimeout(resolve, 1000));
-    
-    setIsSubmitted(true);
-    setIsLoading(false);
+    try {
+      await requestPasswordReset(email.trim());
+      setIsSubmitted(true);
+    } catch {
+      // `error` from the auth context is shown above the form.
+    }
   };
 
   return (
@@ -66,6 +70,11 @@ const ForgotPassword = () => {
           <CardContent>
             {!isSubmitted ? (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {error && (
+                  <div role="alert" className="p-3 bg-destructive/10 border border-destructive/20 rounded-lg">
+                    <p className="text-sm text-destructive">{error}</p>
+                  </div>
+                )}
                 <div className="space-y-2">
                   <Label htmlFor="email">Email</Label>
                   <div className="relative">
@@ -112,8 +121,16 @@ const ForgotPassword = () => {
                     Check your email
                   </h3>
                   <p className="text-muted-foreground">
-                    We've sent a password reset link to <strong>{email}</strong>
+                    If an account exists for <strong>{email}</strong>, we've sent a link to reset your password.
+                    The link expires after an hour.
                   </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsSubmitted(false)}
+                    className="mt-3 text-sm text-primary hover:underline"
+                  >
+                    Use a different email
+                  </button>
                 </div>
               </motion.div>
             )}

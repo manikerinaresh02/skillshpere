@@ -1,12 +1,29 @@
 import { motion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+
+type FooterLink = { label: string; to: string };
+
+const footerLinks: Record<string, FooterLink[]> = {
+  Product: [
+    { label: 'Features', to: '/features' },
+    { label: 'Pricing', to: '/pricing' },
+    { label: 'Dashboard', to: '/dashboard' },
+    { label: 'Enterprise', to: '/contact?subject=sales' },
+  ],
+  Company: [
+    { label: 'Contact', to: '/contact' },
+    { label: 'Support', to: '/contact?subject=support' },
+    { label: 'Partnerships', to: '/contact?subject=partnership' },
+    { label: 'Feedback', to: '/contact?subject=feedback' },
+  ],
+  Legal: [
+    { label: 'Privacy Policy', to: '/privacy' },
+    { label: 'Terms of Service', to: '/terms' },
+    { label: 'Cookies', to: '/privacy#cookies' },
+  ],
+};
 
 export const Footer = () => {
-  const footerLinks = {
-    Product: ['Features', 'Pricing', 'API', 'Enterprise'],
-    Resources: ['Documentation', 'Guides', 'Blog', 'Case Studies'],
-    Company: ['About', 'Careers', 'Contact', 'Privacy'],
-    Social: ['Twitter', 'LinkedIn', 'GitHub', 'Discord']
-  };
 
   return (
     <footer className="relative py-16 border-t border-glass-border/20">
@@ -34,23 +51,6 @@ export const Footer = () => {
               Empowering careers with AI-driven market intelligence. 
               Turn career uncertainty into strategic advantage with real-time insights.
             </p>
-
-            <div className="flex space-x-4">
-              {['Twitter', 'LinkedIn', 'GitHub'].map((social, index) => (
-                <motion.a
-                  key={social}
-                  href="#"
-                  initial={{ opacity: 0, scale: 0 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.4, delay: index * 0.1 }}
-                  whileHover={{ scale: 1.1, y: -2 }}
-                  viewport={{ once: true }}
-                  className="w-10 h-10 glass-card rounded-lg flex items-center justify-center text-muted-foreground hover:text-primary transition-colors duration-300"
-                >
-                  <span className="text-sm font-bold">{social[0]}</span>
-                </motion.a>
-              ))}
-            </div>
           </motion.div>
 
           {/* Links Sections */}
@@ -66,18 +66,18 @@ export const Footer = () => {
               <ul className="space-y-3">
                 {links.map((link, linkIndex) => (
                   <motion.li
-                    key={link}
+                    key={link.label}
                     initial={{ opacity: 0, x: -10 }}
                     whileInView={{ opacity: 1, x: 0 }}
                     transition={{ duration: 0.4, delay: 0.05 * linkIndex }}
                     viewport={{ once: true }}
                   >
-                    <a
-                      href="#"
+                    <Link
+                      to={link.to}
                       className="text-muted-foreground hover:text-primary transition-colors duration-300 font-lato"
                     >
-                      {link}
-                    </a>
+                      {link.label}
+                    </Link>
                   </motion.li>
                 ))}
               </ul>
@@ -95,18 +95,18 @@ export const Footer = () => {
         >
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <p className="text-muted-foreground text-sm">
-              © 2024 SkillSphere. All rights reserved. Built with 💙 for career growth.
+              © {new Date().getFullYear()} SkillSphere. All rights reserved. Built with 💙 for career growth.
             </p>
             <div className="flex space-x-6 text-sm">
-              <a href="#" className="text-muted-foreground hover:text-primary transition-colors duration-300">
+              <Link to="/privacy" className="text-muted-foreground hover:text-primary transition-colors duration-300">
                 Privacy Policy
-              </a>
-              <a href="#" className="text-muted-foreground hover:text-primary transition-colors duration-300">
+              </Link>
+              <Link to="/terms" className="text-muted-foreground hover:text-primary transition-colors duration-300">
                 Terms of Service
-              </a>
-              <a href="#" className="text-muted-foreground hover:text-primary transition-colors duration-300">
+              </Link>
+              <Link to="/privacy#cookies" className="text-muted-foreground hover:text-primary transition-colors duration-300">
                 Cookies
-              </a>
+              </Link>
             </div>
           </div>
         </motion.div>

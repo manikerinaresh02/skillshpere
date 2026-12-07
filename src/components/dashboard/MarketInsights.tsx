@@ -1,274 +1,352 @@
+import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { useState, useEffect } from 'react';
+import { toast } from 'sonner';
+import {
+  Bar, BarChart, CartesianGrid, Cell, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis,
+} from 'recharts';
+import {
+  AlertCircle, Building, Calendar, DollarSign, ExternalLink, MapPin, RefreshCw, Search, Settings, Table2, TrendingDown,
+  TrendingUp, Users,
+} from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Progress } from '@/components/ui/progress';
 import { Input } from '@/components/ui/input';
+import { Progress } from '@/components/ui/progress';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { TrendingUp, DollarSign, Users, Building, MapPin, Calendar, AlertCircle, Search, Filter } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, AreaChart, Area } from 'recharts';
+import { useMarketData } from '@/hooks/use-market-data';
+import { MARKET_COUNTRIES, normalizeSkills } from '@/lib/skills';
+import { useAuth } from '@/contexts/AuthContext';
+import { formatCount, formatSalary, type MarketSnapshot } from '@/services/marketData';
+import { AXIS_STROKE, GRID_STROKE, MUTED_MARK, SEQUENTIAL_BLUE, SERIES_COLORS, tooltipStyle } from './chartTheme';
 
-// Define types locally to avoid import issues
-interface JobTrend {
-  id: string;
-  title: string;
-  category: string;
-  growth: number;
-  demand: number;
-  salary: {
-    min: number;
-    max: number;
-    median: number;
-  };
-  skills: string[];
-  location: string;
-  postedDate: string;
-  company: string;
-}
+type ChartView = 'demand' | 'salaries' | 'salaryTrend' | 'jobTrend';
 
-interface SkillDemand {
-  skillId: string;
-  skillName: string;
-  category: string;
-  demandScore: number;
-  growthRate: number;
-  avgSalary: number;
-  jobCount: number;
-  trend: 'rising' | 'stable' | 'declining';
-}
-
-interface SalaryData {
-  skillId: string;
-  skillName: string;
-  category: string;
-  entryLevel: number;
-  midLevel: number;
-  seniorLevel: number;
-  expertLevel: number;
-  avgSalary: number;
-  growthRate: number;
-}
-
-// Chart data for job market trends
-const jobMarketTrendsData = [
-  { month: 'Jan', activeJobs: 1200, newJobs: 850, growth: 12.5 },
-  { month: 'Feb', activeJobs: 1350, newJobs: 900, growth: 15.2 },
-  { month: 'Mar', activeJobs: 1100, newJobs: 780, growth: 8.7 },
-  { month: 'Apr', activeJobs: 1550, newJobs: 1150, growth: 18.3 },
-  { month: 'May', activeJobs: 1350, newJobs: 900, growth: 14.1 },
-  { month: 'Jun', activeJobs: 1600, newJobs: 1200, growth: 16.8 }
+const CHART_VIEWS: { id: ChartView; label: string }[] = [
+  { id: 'demand', label: 'Skill Demand' },
+  { id: 'salaries', label: 'Salary Ranges' },
+  { id: 'salaryTrend', label: 'Salary Trends' },
+  { id: 'jobTrend', label: 'Job Trends' },
 ];
 
-// Salary trend data with more comprehensive data
-const salaryTrendData = [
-  { month: 'Jan', avgSalary: 92000, entryLevel: 65000, seniorLevel: 130000, frontend: 85000, backend: 95000, fullstack: 110000 },
-  { month: 'Feb', avgSalary: 94000, entryLevel: 67000, seniorLevel: 132000, frontend: 87000, backend: 97000, fullstack: 112000 },
-  { month: 'Mar', avgSalary: 93000, entryLevel: 66000, seniorLevel: 131000, frontend: 86000, backend: 96000, fullstack: 111000 },
-  { month: 'Apr', avgSalary: 96000, entryLevel: 68000, seniorLevel: 135000, frontend: 89000, backend: 99000, fullstack: 114000 },
-  { month: 'May', avgSalary: 95000, entryLevel: 67000, seniorLevel: 134000, frontend: 88000, backend: 98000, fullstack: 113000 },
-  { month: 'Jun', avgSalary: 98000, entryLevel: 70000, seniorLevel: 138000, frontend: 91000, backend: 101000, fullstack: 116000 }
-];
+const relativeTime = (iso: string) => {
+  const minutes = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (minutes < 1) return 'just now';
+  if (minutes < 60) return `${minutes} min ago`;
+  const hours = Math.round(minutes / 60);
+  if (hours < 24) return `${hours} h ago`;
+  const days = Math.round(hours / 24);
+  return `${days} day${days === 1 ? '' : 's'} ago`;
+};
 
-// Comprehensive skill demand data
-const skillDemandData = [
-  { skill: 'React', demand: 95, growth: 12.5, salary: 115000, category: 'Frontend', experience: '2-5 years' },
-  { skill: 'Node.js', demand: 88, growth: 8.3, salary: 108000, category: 'Backend', experience: '3-6 years' },
-  { skill: 'Python', demand: 92, growth: 15.2, salary: 112000, category: 'Programming', experience: '1-4 years' },
-  { skill: 'AWS', demand: 96, growth: 18.7, salary: 125000, category: 'Cloud', experience: '3-7 years' },
-  { skill: 'TypeScript', demand: 89, growth: 10.1, salary: 118000, category: 'Frontend', experience: '2-5 years' },
-  { skill: 'Docker', demand: 91, growth: 14.3, salary: 122000, category: 'DevOps', experience: '2-4 years' },
-  { skill: 'MongoDB', demand: 85, growth: 7.8, salary: 105000, category: 'Database', experience: '2-5 years' },
-  { skill: 'GraphQL', demand: 87, growth: 11.2, salary: 120000, category: 'API', experience: '3-6 years' },
-  { skill: 'Kubernetes', demand: 93, growth: 16.5, salary: 128000, category: 'DevOps', experience: '3-7 years' },
-  { skill: 'Vue.js', demand: 82, growth: 6.9, salary: 102000, category: 'Frontend', experience: '2-4 years' },
-  { skill: 'Angular', demand: 84, growth: 5.2, salary: 110000, category: 'Frontend', experience: '3-6 years' },
-  { skill: 'PostgreSQL', demand: 86, growth: 9.1, salary: 108000, category: 'Database', experience: '2-5 years' }
-];
+const ChangeLabel = ({ value, fallback }: { value: number | null; fallback: string }) => {
+  if (value === null) return <span className="text-muted-foreground">{fallback}</span>;
+  const up = value >= 0;
+  const Icon = up ? TrendingUp : TrendingDown;
+  return (
+    <span className={`flex items-center ${up ? 'text-secondary' : 'text-destructive'}`}>
+      <Icon className="w-4 h-4 mr-1" aria-hidden />
+      {up ? '+' : ''}{value}% in 30 days
+    </span>
+  );
+};
+
+const StatCard = ({ label, value, icon, footer, delay }: {
+  label: string; value: string; icon: React.ReactNode; footer: React.ReactNode; delay: number;
+}) => (
+  <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay }}>
+    <Card className="glass-card h-full">
+      <CardContent className="p-6">
+        <div className="flex items-center justify-between">
+          <div className="min-w-0">
+            <p className="text-sm text-muted-foreground">{label}</p>
+            <p className="text-2xl font-bold text-foreground truncate">{value}</p>
+          </div>
+          <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">{icon}</div>
+        </div>
+        <div className="mt-4 text-sm">{footer}</div>
+      </CardContent>
+    </Card>
+  </motion.div>
+);
+
+// Rows keyed by x value with one column per series, as recharts expects.
+const mergeSeries = <T,>(series: { label: string; points: T[] }[], x: (p: T) => string, y: (p: T) => number) => {
+  const rows = new Map<string, Record<string, string | number>>();
+  for (const s of series) {
+    for (const point of s.points) {
+      const key = x(point);
+      const row = rows.get(key) ?? { x: key };
+      row[s.label] = y(point);
+      rows.set(key, row);
+    }
+  }
+  return [...rows.values()].sort((a, b) => String(a.x).localeCompare(String(b.x)));
+};
+
+const monthLabel = (month: string) =>
+  new Date(`${month}-01T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', year: '2-digit', timeZone: 'UTC' });
+const dayLabel = (day: string) =>
+  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
+
+const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; userSkills: string[] }) => {
+  const [view, setView] = useState<ChartView>('demand');
+  const [search, setSearch] = useState('');
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [showTable, setShowTable] = useState(false);
+  const currency = snapshot.currency;
+  const mine = useMemo(() => new Set(userSkills), [userSkills]);
+
+  const demand = snapshot.skills
+    .filter(s => s.label.toLowerCase().includes(search.trim().toLowerCase()))
+    .filter(s => !onlyMine || mine.has(s.skill))
+    .sort((a, b) => b.jobCount - a.jobCount);
+
+  const salaries = snapshot.skills
+    .filter(s => s.percentiles)
+    .sort((a, b) => (b.percentiles!.p50 - a.percentiles!.p50))
+    .slice(0, 10);
+
+  const salaryTrendRows = mergeSeries(snapshot.salaryTrends, p => p.month, p => p.salary);
+
+  // Job-count history: the user's skills first, otherwise the busiest skills.
+  const historySkills = [...snapshot.skills]
+    .sort((a, b) => Number(mine.has(b.skill)) - Number(mine.has(a.skill)) || b.jobCount - a.jobCount)
+    .slice(0, SERIES_COLORS.length);
+  const jobTrendRows = mergeSeries(historySkills.map(s => ({ label: s.label, points: s.history })), p => p.day, p => p.jobCount);
+  const historyDays = jobTrendRows.length;
+
+  const salaryTick = (value: number) => formatSalary(value, currency, true);
+
+  const table = (() => {
+    if (view === 'demand') {
+      return { head: ['Skill', 'Open jobs', 'Average salary'], rows: demand.map(s => [s.label, formatCount(s.jobCount), formatSalary(s.meanSalary, currency)]) };
+    }
+    if (view === 'salaries') {
+      return {
+        head: ['Skill', '25th percentile', 'Median', '75th percentile'],
+        rows: salaries.map(s => [s.label, formatSalary(s.percentiles!.p25, currency), formatSalary(s.percentiles!.p50, currency), formatSalary(s.percentiles!.p75, currency)]),
+      };
+    }
+    const rows = view === 'salaryTrend' ? salaryTrendRows : jobTrendRows;
+    const labels = view === 'salaryTrend' ? snapshot.salaryTrends.map(t => t.label) : historySkills.map(s => s.label);
+    return {
+      head: [view === 'salaryTrend' ? 'Month' : 'Day', ...labels],
+      rows: rows.map(row => [
+        view === 'salaryTrend' ? monthLabel(String(row.x)) : dayLabel(String(row.x)),
+        ...labels.map(label => (row[label] === undefined ? '—'
+          : view === 'salaryTrend' ? formatSalary(Number(row[label]), currency) : formatCount(Number(row[label])))),
+      ]),
+    };
+  })();
+
+  const empty = (message: string) => (
+    <div className="h-full flex items-center justify-center text-center text-muted-foreground px-6">{message}</div>
+  );
+
+  return (
+    <Card className="glass-card">
+      <CardHeader>
+        <CardTitle className="flex items-center space-x-2">
+          <TrendingUp className="w-5 h-5 text-primary" />
+          <span>Market Trends</span>
+        </CardTitle>
+        <p className="text-sm text-muted-foreground">
+          Live job ads in {MARKET_COUNTRIES[snapshot.country]?.name ?? snapshot.country.toUpperCase()}, salaries in {currency}.
+        </p>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-wrap items-center gap-2 mb-4">
+          {CHART_VIEWS.map(option => (
+            <Button key={option.id} size="sm" variant={view === option.id ? 'default' : 'outline'} onClick={() => setView(option.id)}>
+              {option.label}
+            </Button>
+          ))}
+          <Button size="sm" variant="ghost" className="ml-auto" onClick={() => setShowTable(t => !t)} aria-pressed={showTable}>
+            <Table2 className="w-4 h-4 mr-2" />
+            {showTable ? 'Show chart' : 'Show table'}
+          </Button>
+        </div>
+
+        {view === 'demand' && (
+          <div className="flex flex-col sm:flex-row sm:items-center gap-4 mb-4">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+              <Input placeholder="Search skills..." value={search} onChange={e => setSearch(e.target.value)} className="pl-10" aria-label="Search skills" />
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch id="only-my-skills" checked={onlyMine} onCheckedChange={setOnlyMine} disabled={mine.size === 0} />
+              <Label htmlFor="only-my-skills">Only my skills</Label>
+            </div>
+          </div>
+        )}
+
+        {showTable ? (
+          <div className="overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="text-left text-muted-foreground border-b border-glass-border/20">
+                  {table.head.map(h => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}
+                </tr>
+              </thead>
+              <tbody>
+                {table.rows.map(row => (
+                  <tr key={row[0]} className="border-b border-glass-border/10">
+                    {row.map((cell, i) => <td key={i} className="py-2 pr-4">{cell}</td>)}
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {table.rows.length === 0 && <p className="text-muted-foreground py-4">No data yet.</p>}
+          </div>
+        ) : (
+          <div className="h-80">
+            {view === 'demand' && (demand.length === 0 ? empty('No skills match your search.') : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={demand.slice(0, 15)} layout="vertical" margin={{ left: 16, right: 16 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} horizontal={false} />
+                  <XAxis type="number" stroke={AXIS_STROKE} tickFormatter={v => formatCount(v, true)} />
+                  <YAxis dataKey="label" type="category" stroke={AXIS_STROKE} width={110} />
+                  <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => [formatCount(value), 'Open jobs']} />
+                  <Bar dataKey="jobCount" name="Open jobs" radius={[0, 4, 4, 0]} barSize={14}>
+                    {demand.slice(0, 15).map(s => <Cell key={s.skill} fill={mine.has(s.skill) ? SERIES_COLORS[0] : MUTED_MARK} />)}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            ))}
+            {view === 'salaries' && (salaries.length === 0 ? empty('Salary distributions are still being collected. Check back shortly.') : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={salaries.map(s => ({ label: s.label, ...s.percentiles }))} barGap={2}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="label" stroke={AXIS_STROKE} interval={0} angle={-30} textAnchor="end" height={60} />
+                  <YAxis stroke={AXIS_STROKE} tickFormatter={salaryTick} width={70} />
+                  <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => formatSalary(value, currency)} />
+                  <Legend />
+                  <Bar dataKey="p25" name="25th percentile" fill={SEQUENTIAL_BLUE[0]} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="p50" name="Median" fill={SEQUENTIAL_BLUE[1]} radius={[4, 4, 0, 0]} />
+                  <Bar dataKey="p75" name="75th percentile" fill={SEQUENTIAL_BLUE[2]} radius={[4, 4, 0, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            ))}
+            {view === 'salaryTrend' && (salaryTrendRows.length === 0 ? empty('Salary history is still being collected. Check back shortly.') : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={salaryTrendRows}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickFormatter={monthLabel} />
+                  <YAxis stroke={AXIS_STROKE} tickFormatter={salaryTick} width={70} domain={['auto', 'auto']} />
+                  <Tooltip {...tooltipStyle} labelFormatter={monthLabel} formatter={(value: number) => formatSalary(value, currency)} />
+                  <Legend />
+                  {snapshot.salaryTrends.map((trend, i) => (
+                    <Line key={trend.skill} type="monotone" dataKey={trend.label} stroke={SERIES_COLORS[i]} strokeWidth={2} dot={false} activeDot={{ r: 4 }} connectNulls />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            ))}
+            {view === 'jobTrend' && (historyDays < 2 ? empty(
+              'SkillSphere records the number of open jobs every day. The trend appears once there are two days of data. Check back tomorrow.',
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={jobTrendRows}>
+                  <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
+                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickFormatter={dayLabel} />
+                  <YAxis stroke={AXIS_STROKE} tickFormatter={v => formatCount(v, true)} width={60} />
+                  <Tooltip {...tooltipStyle} labelFormatter={dayLabel} formatter={(value: number) => formatCount(value)} />
+                  <Legend />
+                  {historySkills.map((s, i) => (
+                    <Line key={s.skill} type="monotone" dataKey={s.label} stroke={SERIES_COLORS[i]} strokeWidth={2} dot={historyDays < 10} activeDot={{ r: 4 }} connectNulls />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            ))}
+          </div>
+        )}
+        {view === 'demand' && !showTable && mine.size > 0 && (
+          <p className="text-xs text-muted-foreground mt-2">Your skills are highlighted in blue.</p>
+        )}
+      </CardContent>
+    </Card>
+  );
+};
 
 export const MarketInsights = () => {
-  const [jobTrends, setJobTrends] = useState<JobTrend[]>([]);
-  const [skillDemand, setSkillDemand] = useState<SkillDemand[]>([]);
-  const [salaryData, setSalaryData] = useState<SalaryData[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [selectedChart, setSelectedChart] = useState<'jobs' | 'salary' | 'skills'>('jobs');
-  
-  // Search and filter states
-  const [skillSearchTerm, setSkillSearchTerm] = useState('');
-  const [skillCategoryFilter, setSkillCategoryFilter] = useState('all');
-  const [skillExperienceFilter, setSkillExperienceFilter] = useState('all');
-  const [salaryCategoryFilter, setSalaryCategoryFilter] = useState('all');
-  const [salaryTimeFrame, setSalaryTimeFrame] = useState('6months');
+  const { user } = useAuth();
+  const { snapshot, isLoading, error, country, setCountry, refresh } = useMarketData();
+  const userSkills = useMemo(() => normalizeSkills(user?.interests ?? []), [user?.interests]);
 
-  useEffect(() => {
-    const fetchMarketData = async () => {
-      try {
-        setIsLoading(true);
-        setError(null);
-        
-        // Use mock data directly instead of service calls
-        const mockJobTrends: JobTrend[] = [
-          {
-            id: '1',
-            title: 'Senior React Developer',
-            category: 'Frontend Development',
-            growth: 15.2,
-            demand: 92,
-            salary: { min: 80000, max: 150000, median: 115000 },
-            skills: ['React', 'TypeScript', 'Node.js'],
-            location: 'San Francisco, CA',
-            postedDate: '2024-01-15',
-            company: 'TechCorp'
-          },
-          {
-            id: '2',
-            title: 'Full Stack Engineer',
-            category: 'Full Stack Development',
-            growth: 18.5,
-            demand: 88,
-            salary: { min: 90000, max: 160000, median: 125000 },
-            skills: ['React', 'Node.js', 'MongoDB'],
-            location: 'New York, NY',
-            postedDate: '2024-01-14',
-            company: 'StartupXYZ'
-          },
-          {
-            id: '3',
-            title: 'DevOps Engineer',
-            category: 'DevOps',
-            growth: 22.1,
-            demand: 95,
-            salary: { min: 95000, max: 170000, median: 132000 },
-            skills: ['Docker', 'Kubernetes', 'AWS'],
-            location: 'Austin, TX',
-            postedDate: '2024-01-13',
-            company: 'CloudTech'
-          }
-        ];
+  const changeCountry = async (next: string) => {
+    try {
+      await setCountry(next);
+    } catch {
+      toast.error('Could not change the country. Please try again.');
+    }
+  };
 
-        const mockSkillDemand: SkillDemand[] = [
-          {
-            skillId: 'react',
-            skillName: 'React',
-            category: 'Frontend Development',
-            demandScore: 95,
-            growthRate: 12.5,
-            avgSalary: 115000,
-            jobCount: 15420,
-            trend: 'rising'
-          },
-          {
-            skillId: 'nodejs',
-            skillName: 'Node.js',
-            category: 'Backend Development',
-            demandScore: 88,
-            growthRate: 8.3,
-            avgSalary: 108000,
-            jobCount: 12850,
-            trend: 'rising'
-          },
-          {
-            skillId: 'python',
-            skillName: 'Python',
-            category: 'Programming Languages',
-            demandScore: 92,
-            growthRate: 15.2,
-            avgSalary: 112000,
-            jobCount: 18920,
-            trend: 'rising'
-          },
-          {
-            skillId: 'aws',
-            skillName: 'AWS',
-            category: 'Cloud Computing',
-            demandScore: 96,
-            growthRate: 18.7,
-            avgSalary: 125000,
-            jobCount: 16200,
-            trend: 'rising'
-          }
-        ];
-
-        const mockSalaryData: SalaryData[] = [
-          {
-            skillId: 'react',
-            skillName: 'React',
-            category: 'Frontend Development',
-            entryLevel: 65000,
-            midLevel: 95000,
-            seniorLevel: 130000,
-            expertLevel: 160000,
-            avgSalary: 115000,
-            growthRate: 12.5
-          },
-          {
-            skillId: 'nodejs',
-            skillName: 'Node.js',
-            category: 'Backend Development',
-            entryLevel: 70000,
-            midLevel: 100000,
-            seniorLevel: 135000,
-            expertLevel: 165000,
-            avgSalary: 108000,
-            growthRate: 8.3
-          },
-          {
-            skillId: 'python',
-            skillName: 'Python',
-            category: 'Programming Languages',
-            entryLevel: 75000,
-            midLevel: 105000,
-            seniorLevel: 140000,
-            expertLevel: 170000,
-            avgSalary: 112000,
-            growthRate: 15.2
-          }
-        ];
-        
-        setJobTrends(mockJobTrends);
-        setSkillDemand(mockSkillDemand);
-        setSalaryData(mockSalaryData);
-      } catch (error) {
-        console.error('Error fetching market data:', error);
-        setError('Failed to load market insights. Please try again.');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchMarketData();
-  }, []);
-
-  // Filter skill demand data based on search and filters
-  const filteredSkillDemandData = skillDemandData.filter(skill => {
-    const matchesSearch = skill.skill.toLowerCase().includes(skillSearchTerm.toLowerCase());
-    const matchesCategory = skillCategoryFilter === 'all' || skill.category === skillCategoryFilter;
-    const matchesExperience = skillExperienceFilter === 'all' || skill.experience === skillExperienceFilter;
-    
-    return matchesSearch && matchesCategory && matchesExperience;
-  });
-
-  // Get unique categories and experience levels for filters
-  const skillCategories = [...new Set(skillDemandData.map(skill => skill.category))];
-  const experienceLevels = [...new Set(skillDemandData.map(skill => skill.experience))];
+  const header = (
+    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+      <div>
+        <h2 className="text-2xl font-bold text-foreground flex items-center space-x-2">
+          <TrendingUp className="w-6 h-6 text-primary" />
+          <span>Job Market Insights</span>
+        </h2>
+        <p className="text-sm text-muted-foreground">
+          <a href="https://www.adzuna.com" target="_blank" rel="noopener noreferrer" className="hover:underline">Jobs by Adzuna</a>
+          {snapshot && <> · updated {relativeTime(snapshot.skills[0]?.fetchedAt ?? snapshot.generatedAt)}</>}
+        </p>
+      </div>
+      <div className="flex items-center gap-2">
+        <Select value={country} onValueChange={changeCountry}>
+          <SelectTrigger className="w-48" aria-label="Job market country">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(MARKET_COUNTRIES).map(([code, info]) => (
+              <SelectItem key={code} value={code}>{info.name}</SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button variant="outline" size="icon" onClick={refresh} disabled={isLoading} aria-label="Refresh market data">
+          <RefreshCw className={`w-4 h-4 ${isLoading ? 'animate-spin' : ''}`} />
+        </Button>
+      </div>
+    </div>
+  );
 
   if (error) {
     return (
-      <div className="space-y-6 text-center py-12">
-        <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-        <h3 className="text-lg font-semibold mb-2">Error Loading Market Insights</h3>
-        <p className="text-muted-foreground">{error}</p>
-        <Button onClick={() => window.location.reload()} className="mt-4">
-          Try Again
-        </Button>
+      <div className="space-y-6">
+        {header}
+        <Card className="glass-card">
+          <CardContent className="p-8 text-center space-y-3">
+            {error.code === 'not_configured' ? (
+              <>
+                <Settings className="w-12 h-12 text-muted-foreground mx-auto" />
+                <h3 className="text-lg font-semibold">Live market data isn't set up yet</h3>
+                <p className="text-muted-foreground max-w-xl mx-auto">
+                  This dashboard reads live job ads from Adzuna. An administrator needs to deploy the
+                  <code className="mx-1">market-data</code> Edge Function and add the Adzuna API keys. The README explains how.
+                </p>
+              </>
+            ) : (
+              <>
+                <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                <h3 className="text-lg font-semibold">Couldn't load market data</h3>
+                <p className="text-muted-foreground">{error.message}</p>
+                <Button onClick={refresh}>Try Again</Button>
+              </>
+            )}
+          </CardContent>
+        </Card>
       </div>
     );
   }
 
-  if (isLoading) {
+  if (isLoading && !snapshot) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-6" aria-busy="true">
+        {header}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           {[...Array(4)].map((_, i) => (
             <Card key={i} className="glass-card">
@@ -285,428 +363,116 @@ export const MarketInsights = () => {
     );
   }
 
+  if (!snapshot) return null;
+  const { currency } = snapshot;
+  const topSkills = [...snapshot.skills].sort((a, b) => b.jobCount - a.jobCount).slice(0, 6);
+  const maxJobs = Math.max(1, ...snapshot.skills.map(s => s.jobCount));
+
   return (
     <div className="space-y-6">
-      {/* Market Overview Cards */}
+      {header}
+
+      {snapshot.pending.length > 0 && (
+        <p className="text-sm text-muted-foreground flex items-center gap-2">
+          <AlertCircle className="w-4 h-4" />
+          Still collecting data for {snapshot.pending.length} skill{snapshot.pending.length === 1 ? '' : 's'} (the job data provider limits requests). Refresh in a minute to see them.
+        </p>
+      )}
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
-        >
-          <Card className="glass-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Active Jobs</p>
-                  <p className="text-2xl font-bold text-foreground">2.3K</p>
-                </div>
-                <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center">
-                  <Users className="w-6 h-6 text-primary" />
-                </div>
-              </div>
-              <div className="mt-4">
-                <div className="flex items-center text-sm text-secondary">
-                  <TrendingUp className="w-4 h-4 mr-1" />
-                  +15% from last month
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.1 }}
-        >
-          <Card className="glass-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Avg. Salary</p>
-                  <p className="text-2xl font-bold text-foreground">$92K</p>
-                </div>
-                <div className="w-12 h-12 bg-secondary/10 rounded-lg flex items-center justify-center">
-                  <DollarSign className="w-6 h-6 text-secondary" />
-                </div>
-              </div>
-              <div className="mt-4">
-                <div className="flex items-center text-sm text-secondary">
-                  <TrendingUp className="w-4 h-4 mr-1" />
-                  +8.2% from last month
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.2 }}
-        >
-          <Card className="glass-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Growth Rate</p>
-                  <p className="text-2xl font-bold text-foreground">+15%</p>
-                </div>
-                <div className="w-12 h-12 bg-green-500/10 rounded-lg flex items-center justify-center">
-                  <TrendingUp className="w-6 h-6 text-green-500" />
-                </div>
-              </div>
-              <div className="mt-4">
-                <div className="flex items-center text-sm text-secondary">
-                  <Calendar className="w-4 h-4 mr-1" />
-                  This quarter
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
-
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.3 }}
-        >
-          <Card className="glass-card">
-            <CardContent className="p-6">
-              <div className="flex items-center justify-between">
-                <div>
-                  <p className="text-sm text-muted-foreground">Companies</p>
-                  <p className="text-2xl font-bold text-foreground">450+</p>
-                </div>
-                <div className="w-12 h-12 bg-blue-500/10 rounded-lg flex items-center justify-center">
-                  <Building className="w-6 h-6 text-blue-500" />
-                </div>
-              </div>
-              <div className="mt-4">
-                <div className="flex items-center text-sm text-secondary">
-                  <MapPin className="w-4 h-4 mr-1" />
-                  Hiring actively
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
+        <StatCard
+          label="IT Job Ads"
+          value={formatCount(snapshot.overview.jobCount, true)}
+          icon={<Users className="w-6 h-6 text-primary" />}
+          footer={<ChangeLabel value={snapshot.overview.change30d} fallback="Trend after 30 days of data" />}
+          delay={0}
+        />
+        <StatCard
+          label="Avg. Advertised Salary"
+          value={formatSalary(snapshot.overview.meanSalary, currency, true)}
+          icon={<DollarSign className="w-6 h-6 text-primary" />}
+          footer={<span className="text-muted-foreground">Across all IT job ads</span>}
+          delay={0.1}
+        />
+        <StatCard
+          label="Jobs Matching Your Skills"
+          value={formatCount(snapshot.matchingJobCount, true)}
+          icon={<TrendingUp className="w-6 h-6 text-primary" />}
+          footer={snapshot.matchingJobCount === null
+            ? <Link to="/dashboard" className="text-primary hover:underline">Add skills to see matches</Link>
+            : <span className="text-muted-foreground">Mention at least one of your skills</span>}
+          delay={0.2}
+        />
+        <StatCard
+          label="Top Hiring Company"
+          value={snapshot.companies[0]?.name ?? '—'}
+          icon={<Building className="w-6 h-6 text-primary" />}
+          footer={<span className="text-muted-foreground">
+            {snapshot.companies[0] ? `${formatCount(snapshot.companies[0].jobCount)} open IT jobs` : 'No data yet'}
+          </span>}
+          delay={0.3}
+        />
       </div>
 
-      {/* Chart Selection Tabs */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.4 }}
-      >
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              <span>Market Trends Visualization</span>
-            </CardTitle>
-            <p className="text-sm text-muted-foreground">
-              Interactive charts showing job market trends, salary data, and skill demand
-            </p>
-          </CardHeader>
-          <CardContent>
-            {/* Chart Type Selector */}
-            <div className="flex space-x-2 mb-6">
-              <Button
-                variant={selectedChart === 'jobs' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setSelectedChart('jobs')}
-              >
-                Job Trends
-              </Button>
-              <Button
-                variant={selectedChart === 'salary' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setSelectedChart('salary')}
-              >
-                Salary Trends
-              </Button>
-              <Button
-                variant={selectedChart === 'skills' ? 'default' : 'outline'}
-                size="sm"
-                onClick={() => setSelectedChart('skills')}
-              >
-                Skill Demand
-              </Button>
-            </div>
+      <MarketCharts snapshot={snapshot} userSkills={userSkills} />
 
-            {/* Search and Filter Controls for Skill Demand */}
-            {selectedChart === 'skills' && (
-              <div className="mb-6 space-y-4">
-                <div className="flex flex-col sm:flex-row gap-4">
-                  {/* Search Input */}
-                  <div className="flex-1">
-                    <div className="relative">
-                      <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-                      <Input
-                        placeholder="Search skills..."
-                        value={skillSearchTerm}
-                        onChange={(e) => setSkillSearchTerm(e.target.value)}
-                        className="pl-10"
-                      />
+      <Card className="glass-card">
+        <CardHeader>
+          <CardTitle className="flex items-center space-x-2">
+            <Calendar className="w-5 h-5" />
+            <span>{userSkills.length ? 'Latest Jobs Matching Your Skills' : 'Latest IT Jobs'}</span>
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {snapshot.jobs.length === 0 ? (
+            <p className="text-muted-foreground">No recent job ads found.</p>
+          ) : (
+            <ul className="space-y-3">
+              {snapshot.jobs.map(job => (
+                <li key={job.id} className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors">
+                  <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+                    <div className="min-w-0">
+                      <h4 className="font-semibold text-foreground">{job.title}</h4>
+                      <p className="text-sm text-muted-foreground">{job.company ?? 'Company not listed'}</p>
+                      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mt-2 text-xs text-muted-foreground">
+                        {job.location && <span className="flex items-center gap-1"><MapPin className="w-3 h-3" />{job.location}</span>}
+                        <span className="flex items-center gap-1"><Calendar className="w-3 h-3" />Posted {relativeTime(job.created)}</span>
+                      </div>
+                      {job.matchedSkills.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {job.matchedSkills.map(skill => (
+                            <Badge key={skill} variant="secondary" className="text-xs">
+                              {snapshot.skills.find(s => s.skill === skill)?.label ?? skill}
+                            </Badge>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                    <div className="sm:text-right shrink-0 space-y-2">
+                      {(job.salaryMin || job.salaryMax) && (
+                        <div className="text-sm font-semibold">
+                          {job.salaryMin && job.salaryMax && job.salaryMin !== job.salaryMax
+                            ? `${formatSalary(job.salaryMin, currency, true)} – ${formatSalary(job.salaryMax, currency, true)}`
+                            : formatSalary(job.salaryMax ?? job.salaryMin, currency, true)}
+                          {job.salaryIsPredicted && <span className="block text-xs font-normal text-muted-foreground">estimated by Adzuna</span>}
+                        </div>
+                      )}
+                      <Button asChild size="sm" variant="outline">
+                        <a href={job.url} target="_blank" rel="noopener noreferrer">
+                          View job <ExternalLink className="w-3 h-3 ml-1" />
+                        </a>
+                      </Button>
                     </div>
                   </div>
-                  
-                  {/* Category Filter */}
-                  <Select value={skillCategoryFilter} onValueChange={setSkillCategoryFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
-                      <SelectValue placeholder="Filter by category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
-                      {skillCategories.map(category => (
-                        <SelectItem key={category} value={category}>{category}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-
-                  {/* Experience Filter */}
-                  <Select value={skillExperienceFilter} onValueChange={setSkillExperienceFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
-                      <SelectValue placeholder="Filter by experience" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Experience Levels</SelectItem>
-                      {experienceLevels.map(level => (
-                        <SelectItem key={level} value={level}>{level}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Results Summary */}
-                <div className="flex items-center justify-between text-sm text-muted-foreground">
-                  <span>Showing {filteredSkillDemandData.length} of {skillDemandData.length} skills</span>
-                  {skillSearchTerm && (
-                    <span>Search: "{skillSearchTerm}"</span>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {/* Filter Controls for Salary Analytics */}
-            {selectedChart === 'salary' && (
-              <div className="mb-6 space-y-4">
-                <div className="flex flex-col sm:flex-row gap-4">
-                  {/* Category Filter */}
-                  <Select value={salaryCategoryFilter} onValueChange={setSalaryCategoryFilter}>
-                    <SelectTrigger className="w-full sm:w-48">
-                      <SelectValue placeholder="Filter by category" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="all">All Categories</SelectItem>
-                      <SelectItem value="frontend">Frontend Development</SelectItem>
-                      <SelectItem value="backend">Backend Development</SelectItem>
-                      <SelectItem value="fullstack">Full Stack Development</SelectItem>
-                      <SelectItem value="devops">DevOps</SelectItem>
-                      <SelectItem value="data">Data Science</SelectItem>
-                    </SelectContent>
-                  </Select>
-
-                  {/* Time Frame Filter */}
-                  <Select value={salaryTimeFrame} onValueChange={setSalaryTimeFrame}>
-                    <SelectTrigger className="w-full sm:w-48">
-                      <SelectValue placeholder="Time frame" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="3months">Last 3 Months</SelectItem>
-                      <SelectItem value="6months">Last 6 Months</SelectItem>
-                      <SelectItem value="1year">Last Year</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Filter Summary */}
-                <div className="flex items-center space-x-2 text-sm text-muted-foreground">
-                  <Filter className="w-4 h-4" />
-                  <span>
-                    {(() => {
-                      const parts = [];
-                      if (salaryCategoryFilter !== 'all') {
-                        parts.push(`Category: ${salaryCategoryFilter}`);
-                      }
-                      if (salaryTimeFrame !== '6months') {
-                        parts.push(`Time: ${salaryTimeFrame}`);
-                      }
-                      if (parts.length === 0) {
-                        parts.push('All categories, Last 6 months');
-                      }
-                      return parts.join(' | ');
-                    })()}
-                  </span>
-                </div>
-              </div>
-            )}
-
-            {/* Chart Container */}
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                {selectedChart === 'jobs' && (
-                  <BarChart data={jobMarketTrendsData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis dataKey="month" stroke="#9CA3AF" />
-                    <YAxis stroke="#9CA3AF" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1F2937', 
-                        border: '1px solid #374151',
-                        borderRadius: '8px',
-                        color: '#F9FAFB'
-                      }}
-                    />
-                    <Legend />
-                    <Bar dataKey="activeJobs" fill="#EF4444" name="Active Jobs" />
-                    <Bar dataKey="newJobs" fill="#10B981" name="New Jobs" />
-                  </BarChart>
-                )}
-
-                {selectedChart === 'salary' && (
-                  <AreaChart data={salaryTrendData}>
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis dataKey="month" stroke="#9CA3AF" />
-                    <YAxis stroke="#9CA3AF" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1F2937', 
-                        border: '1px solid #374151',
-                        borderRadius: '8px',
-                        color: '#F9FAFB'
-                      }}
-                    />
-                    <Legend />
-                    <Area type="monotone" dataKey="avgSalary" stackId="1" stroke="#3B82F6" fill="#3B82F6" fillOpacity={0.6} name="Average Salary" />
-                    <Area type="monotone" dataKey="entryLevel" stackId="2" stroke="#F59E0B" fill="#F59E0B" fillOpacity={0.6} name="Entry Level" />
-                    <Area type="monotone" dataKey="seniorLevel" stackId="3" stroke="#10B981" fill="#10B981" fillOpacity={0.6} name="Senior Level" />
-                  </AreaChart>
-                )}
-
-                {selectedChart === 'skills' && (
-                  <BarChart data={filteredSkillDemandData} layout="horizontal">
-                    <CartesianGrid strokeDasharray="3 3" stroke="#374151" />
-                    <XAxis type="number" stroke="#9CA3AF" />
-                    <YAxis dataKey="skill" type="category" stroke="#9CA3AF" />
-                    <Tooltip 
-                      contentStyle={{ 
-                        backgroundColor: '#1F2937', 
-                        border: '1px solid #374151',
-                        borderRadius: '8px',
-                        color: '#F9FAFB'
-                      }}
-                      formatter={(value, name) => [
-                        `${value}%`,
-                        name === 'demand' ? 'Demand Score' : 'Growth Rate'
-                      ]}
-                      labelFormatter={(label) => `Skill: ${label}`}
-                    />
-                    <Legend />
-                    <Bar dataKey="demand" fill="#8B5CF6" name="Demand Score" />
-                    <Bar dataKey="growth" fill="#F59E0B" name="Growth Rate" />
-                  </BarChart>
-                )}
-              </ResponsiveContainer>
-            </div>
-
-            {/* No Results Message for Skill Search */}
-            {selectedChart === 'skills' && filteredSkillDemandData.length === 0 && (
-              <div className="text-center py-8">
-                <Search className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-                <h3 className="text-lg font-semibold mb-2">No skills found</h3>
-                <p className="text-muted-foreground">
-                  Try adjusting your search terms or filters
-                </p>
-                <Button 
-                  variant="outline" 
-                  onClick={() => {
-                    setSkillSearchTerm('');
-                    setSkillCategoryFilter('all');
-                    setSkillExperienceFilter('all');
-                  }}
-                  className="mt-4"
-                >
-                  Clear Filters
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </motion.div>
-
-      {/* Trending Jobs */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.5 }}
-      >
-        <Card className="glass-card">
-          <CardHeader>
-            <CardTitle className="flex items-center space-x-2">
-              <TrendingUp className="w-5 h-5" />
-              <span>Trending Jobs</span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-4">
-              {jobTrends.slice(0, 5).map((job, index) => (
-                <motion.div
-                  key={job.id}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.5, delay: 0.1 * index }}
-                  className="flex items-center justify-between p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors"
-                >
-                  <div className="flex-1">
-                    <div className="flex items-center space-x-3">
-                      <Building className="w-4 h-4 text-muted-foreground" />
-                      <div>
-                        <h4 className="font-semibold text-foreground">{job.title}</h4>
-                        <p className="text-sm text-muted-foreground">{job.company}</p>
-                      </div>
-                    </div>
-                    <div className="flex items-center space-x-4 mt-2">
-                      <div className="flex items-center space-x-1">
-                        <MapPin className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">{job.location}</span>
-                      </div>
-                      <div className="flex items-center space-x-1">
-                        <Calendar className="w-3 h-3 text-muted-foreground" />
-                        <span className="text-xs text-muted-foreground">{job.postedDate}</span>
-                      </div>
-                    </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="flex items-center space-x-2">
-                      <Badge variant="outline" className="text-xs">
-                        {job.category}
-                      </Badge>
-                      <Badge variant="secondary" className="text-xs">
-                        ${job.salary.median.toLocaleString()}
-                      </Badge>
-                    </div>
-                    <div className="flex items-center space-x-1 mt-1">
-                      <TrendingUp className="w-3 h-3 text-secondary" />
-                      <span className="text-xs text-secondary">+{job.growth}%</span>
-                    </div>
-                  </div>
-                </motion.div>
+                </li>
               ))}
-            </div>
-          </CardContent>
-        </Card>
-      </motion.div>
+            </ul>
+          )}
+        </CardContent>
+      </Card>
 
-      {/* Top Skills Demand */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.6 }}
-      >
-        <Card className="glass-card">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <Card className="glass-card lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <TrendingUp className="w-5 h-5" />
@@ -715,89 +481,59 @@ export const MarketInsights = () => {
           </CardHeader>
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {skillDemand.slice(0, 6).map((skill, index) => (
-                <motion.div
-                  key={skill.skillId}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.5, delay: 0.1 * index }}
-                  className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors"
-                >
+              {topSkills.map(skill => (
+                <div key={skill.skill} className="p-4 rounded-lg border border-glass-border/20" data-testid="skill-demand-card">
                   <div className="flex items-center justify-between mb-2">
-                    <h4 className="font-semibold text-foreground">{skill.skillName}</h4>
-                    {skill.trend === 'rising' && (
-                      <Badge variant="secondary" className="text-xs">
-                        Trending
-                      </Badge>
-                    )}
+                    <h4 className="font-semibold text-foreground">{skill.label}</h4>
+                    {userSkills.includes(skill.skill) && <Badge variant="secondary" className="text-xs">Your skill</Badge>}
                   </div>
-                  <div className="space-y-2">
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Demand</span>
-                      <span className="font-semibold">{skill.demandScore}%</span>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Open jobs</span>
+                      <span className="font-semibold">{formatCount(skill.jobCount)}</span>
                     </div>
-                    <Progress value={skill.demandScore} className="h-2" />
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Market Value</span>
-                      <span className="font-semibold">${skill.avgSalary.toLocaleString()}</span>
+                    <Progress value={(skill.jobCount / maxJobs) * 100} className="h-2" aria-label={`${skill.label} demand relative to the most in-demand skill`} />
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">Average salary</span>
+                      <span className="font-semibold">{formatSalary(skill.meanSalary, currency)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-sm">
-                      <span className="text-muted-foreground">Growth</span>
-                      <span className="text-secondary font-semibold">+{skill.growthRate}%</span>
+                    <div className="flex items-center justify-between">
+                      <span className="text-muted-foreground">30-day change</span>
+                      <ChangeLabel value={skill.change30d} fallback="Not enough history yet" />
                     </div>
                   </div>
-                </motion.div>
+                </div>
               ))}
             </div>
           </CardContent>
         </Card>
-      </motion.div>
 
-      {/* Salary Insights */}
-      <motion.div
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5, delay: 0.7 }}
-      >
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <DollarSign className="w-5 h-5" />
-              <span>Salary Insights</span>
+              <Building className="w-5 h-5" />
+              <span>Top Hiring Companies</span>
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="space-y-4">
-              {salaryData.slice(0, 4).map((salary, index) => (
-                <motion.div
-                  key={salary.skillId}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ duration: 0.5, delay: 0.1 * index }}
-                  className="flex items-center justify-between p-4 rounded-lg border border-glass-border/20"
-                >
-                  <div>
-                    <h4 className="font-semibold text-foreground">{salary.skillName}</h4>
-                    <p className="text-sm text-muted-foreground">{salary.category} • Entry Level</p>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-lg font-bold text-foreground">
-                      ${salary.entryLevel.toLocaleString()}
-                    </div>
-                    <div className="text-sm text-muted-foreground">
-                      ${salary.midLevel.toLocaleString()} - ${salary.seniorLevel.toLocaleString()}
-                    </div>
-                    <div className="flex items-center space-x-1 mt-1">
-                      <TrendingUp className="w-3 h-3 text-secondary" />
-                      <span className="text-xs text-secondary">+{salary.growthRate}%</span>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
-            </div>
+            {snapshot.companies.length === 0 ? (
+              <p className="text-muted-foreground">No data yet.</p>
+            ) : (
+              <ol className="space-y-3">
+                {snapshot.companies.slice(0, 6).map((company, index) => (
+                  <li key={company.name} className="flex items-center justify-between text-sm">
+                    <span className="truncate"><span className="text-muted-foreground mr-2">{index + 1}.</span>{company.name}</span>
+                    <span className="text-right shrink-0 ml-2">
+                      <span className="font-semibold">{formatCount(company.jobCount)}</span>
+                      <span className="text-muted-foreground"> jobs</span>
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </CardContent>
         </Card>
-      </motion.div>
+      </div>
     </div>
   );
-}; 
+};

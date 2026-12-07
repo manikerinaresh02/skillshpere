@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -7,7 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Eye, EyeOff, Mail, Lock, User, Building, Github, Chrome } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, Building, Github, Chrome, MailCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
 
 interface RegisterFormData {
@@ -32,12 +33,18 @@ const Register = () => {
   const [stepErrors, setStepErrors] = useState<Record<string, string>>({});
   const navigate = useNavigate();
   const location = useLocation();
-  const { register, isLoading, error, clearError, isAuthenticated } = useAuth();
+  const { register, loginWithProvider, isLoading, error, clearError, isAuthenticated } = useAuth();
+  const [searchParams] = useSearchParams();
+  const selectedPlan = searchParams.get('plan');
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [termsError, setTermsError] = useState('');
+  const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
 
   // Redirect if already authenticated
   useEffect(() => {
     if (isAuthenticated) {
-      const from = location.state?.from?.pathname || '/dashboard';
+      const fromLocation = location.state?.from;
+      const from = fromLocation ? `${fromLocation.pathname}${fromLocation.search || ''}` : '/dashboard';
       navigate(from, { replace: true });
     }
   }, [isAuthenticated, navigate, location]);
@@ -91,36 +98,37 @@ const Register = () => {
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
-    
-    console.log('Form submitted, current step:', step);
-    console.log('Form data:', formData);
-    
-    // Only validate and submit on step 3
-    if (step === 3) {
-      console.log('Processing step 3 registration');
-      try {
-        const fullName = `${formData.firstName || ''} ${formData.lastName || ''}`.trim();
-        
-        await register({
-          name: fullName || formData.username || 'User',
-          email: formData.email || '',
-          password: formData.password || '',
-          confirmPassword: formData.confirmPassword,
-          role: formData.jobTitle,
-          company: formData.company,
-          experience: formData.experience,
-          interests: formData.interests ? [formData.interests] : undefined,
-        });
 
-        console.log('Calling register');
-        console.log('Registration completed successfully');
-        // Navigation will be handled by useEffect when isAuthenticated changes
-      } catch (error) {
-        console.error('Registration error in component:', error);
-        // Error is handled by the auth context
-      }
-    } else {
-      console.log('Not on step 3, current step:', step);
+    // Pressing Enter on an earlier step moves to the next step.
+    if (step < 3) {
+      nextStep();
+      return;
+    }
+
+    if (!acceptedTerms) {
+      setTermsError('Please accept the Terms of Service and Privacy Policy to continue.');
+      return;
+    }
+
+    try {
+      const fullName = `${formData.firstName || ''} ${formData.lastName || ''}`.trim();
+      const result = await register({
+        name: fullName || formData.username || 'User',
+        email: formData.email?.trim() || '',
+        password: formData.password || '',
+        confirmPassword: formData.confirmPassword,
+        username: formData.username,
+        phone: formData.phone,
+        role: formData.jobTitle,
+        company: formData.company,
+        experience: formData.experience,
+        interests: formData.interests ? [formData.interests] : undefined,
+      });
+      // With email confirmation enabled there is no session yet.
+      if (!result.signedIn) setConfirmationEmail(formData.email?.trim() || '');
+      // Otherwise the effect above redirects once the user is signed in.
+    } catch {
+      // The auth context stores a user-facing message in `error`, shown above the form.
     }
   };
 
@@ -162,6 +170,11 @@ const Register = () => {
             <span className="text-3xl font-poppins font-black text-glow">SkillSphere</span>
           </div>
           <p className="text-muted-foreground">Create your account</p>
+          {selectedPlan && ['free', 'professional'].includes(selectedPlan) && (
+            <p className="mt-2 text-sm text-primary">
+              Selected plan: <span className="font-semibold capitalize">{selectedPlan}</span>
+            </p>
+          )}
         </motion.div>
 
         {/* Progress Steps */}
@@ -206,6 +219,22 @@ const Register = () => {
             </p>
           </CardHeader>
           <CardContent>
+            {confirmationEmail !== null ? (
+              <div className="text-center space-y-4 py-4" role="status">
+                <div className="w-16 h-16 bg-secondary/10 rounded-full flex items-center justify-center mx-auto">
+                  <MailCheck className="w-8 h-8 text-secondary" />
+                </div>
+                <h3 className="text-lg font-semibold text-foreground">Check your email</h3>
+                <p className="text-muted-foreground">
+                  We sent a confirmation link to <strong>{confirmationEmail}</strong>. Open it to activate your
+                  account, then sign in.
+                </p>
+                <Button asChild className="btn-primary">
+                  <Link to="/login">Go to sign in</Link>
+                </Button>
+              </div>
+            ) : (
+            <>
             <form onSubmit={handleSubmit} className="space-y-4">
               {/* Error Message */}
               {error && (
@@ -347,6 +376,7 @@ const Register = () => {
                       <button
                         type="button"
                         onClick={() => setShowPassword(!showPassword)}
+                        aria-label={showPassword ? 'Hide password' : 'Show password'}
                         className="absolute right-3 top-3 text-muted-foreground hover:text-foreground disabled:opacity-50"
                         disabled={isLoading}
                       >
@@ -376,6 +406,7 @@ const Register = () => {
                       <button
                         type="button"
                         onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                        aria-label={showConfirmPassword ? 'Hide password' : 'Show password'}
                         className="absolute right-3 top-3 text-muted-foreground hover:text-foreground disabled:opacity-50"
                         disabled={isLoading}
                       >
@@ -469,8 +500,19 @@ const Register = () => {
                 </motion.div>
               )}
 
+              {step === 3 && (
+              <div className="space-y-1">
               <div className="flex items-center space-x-2">
-                <Checkbox id="terms" required disabled={isLoading} />
+                <Checkbox
+                  id="terms"
+                  checked={acceptedTerms}
+                  onCheckedChange={(checked) => {
+                    setAcceptedTerms(checked === true);
+                    setTermsError('');
+                  }}
+                  disabled={isLoading}
+                  aria-invalid={!!termsError}
+                />
                 <Label htmlFor="terms" className="text-sm">
                   I agree to the{' '}
                   <Link to="/terms" className="text-primary hover:underline">
@@ -482,6 +524,9 @@ const Register = () => {
                   </Link>
                 </Label>
               </div>
+              {termsError && <p className="text-sm text-destructive">{termsError}</p>}
+              </div>
+              )}
 
               <div className="flex space-x-2">
                 {step > 1 && (
@@ -536,11 +581,23 @@ const Register = () => {
 
             {step === 1 && (
               <div className="grid grid-cols-2 gap-4 mt-4">
-                <Button variant="outline" className="glass-card" disabled={isLoading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="glass-card"
+                  disabled={isLoading}
+                  onClick={() => loginWithProvider('github').catch(() => {})}
+                >
                   <Github className="w-4 h-4 mr-2" />
                   GitHub
                 </Button>
-                <Button variant="outline" className="glass-card" disabled={isLoading}>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="glass-card"
+                  disabled={isLoading}
+                  onClick={() => loginWithProvider('google').catch(() => {})}
+                >
                   <Chrome className="w-4 h-4 mr-2" />
                   Google
                 </Button>
@@ -555,6 +612,8 @@ const Register = () => {
                 </Link>
               </p>
             </div>
+            </>
+            )}
           </CardContent>
         </Card>
       </motion.div>
