@@ -1,33 +1,25 @@
-# Welcome to your Lovable project
+# SkillSphere
 
-## Project info
+Career-skills platform: live job-market insights, skill assessments, learning
+recommendations, study groups, live sessions and achievements.
 
-**URL**: https://lovable.dev/projects/eb3e7bbd-1a26-4e27-8234-c2a2a6105fb5
+- **Live site:** https://skillshpere-xi.vercel.app (Vercel, deployed from `main`)
+- **Backend:** Supabase project `cpizsbkyanvmbywwmlfc` (database, auth, realtime, storage, Edge Functions)
 
-## How can I edit this code?
+## Running it locally
 
-There are several ways of editing your application.
-
-**Use Lovable**
-
-Simply visit the [Lovable Project](https://lovable.dev/projects/eb3e7bbd-1a26-4e27-8234-c2a2a6105fb5) and start prompting.
-
-Changes made via Lovable will be committed automatically to this repo.
-
-**Use your preferred IDE**
-
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+Requires Node.js 18+ and npm ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)).
+GitHub Codespaces also works: open the repo, choose **Code → Codespaces → Create codespace on main**, then run the
+last two steps below.
 
 Follow these steps:
 
 ```sh
 # Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
+git clone https://github.com/manikerinaresh02/skillshpere.git
 
 # Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
+cd skillshpere
 
 # Step 3: Install the necessary dependencies.
 npm i
@@ -158,14 +150,42 @@ This project is built with:
 - shadcn-ui
 - Tailwind CSS
 
-## How can I deploy this project?
+## Hosting and maintenance
 
-Simply open [Lovable](https://lovable.dev/projects/eb3e7bbd-1a26-4e27-8234-c2a2a6105fb5) and click on Share -> Publish.
+### How changes go live
+- **Website:** Vercel builds and publishes every push to `main` (about 1–2 minutes). `vercel.json` sends every
+  route to `index.html`, so links like `/dashboard` work when opened directly.
+- **Database:** changes are SQL files in `supabase/migrations/`. They are **not** applied automatically: apply each
+  new file to the Supabase project (SQL editor, or `supabase db push`).
+- **Edge Function** (`market-data`): deploy after changing `supabase/functions/`:
+  `npx supabase functions deploy market-data --project-ref cpizsbkyanvmbywwmlfc`.
 
-## Can I connect a custom domain to my Lovable project?
+### Automatic checks (GitHub Actions)
+- **CI** (`.github/workflows/ci.yml`): tests, lint, type check and build on every pull request and push to `main`.
+  Don't merge a red pull request.
+- **Supabase keep-alive** (`.github/workflows/supabase-keepalive.yml`): a tiny request every 3 days, because free
+  Supabase projects are paused after a period of inactivity. If it fails, GitHub emails you: check the Supabase
+  dashboard and restore the project if it was paused. GitHub turns off scheduled workflows in public repos after 60
+  days without commits; re-enable it under **Actions** if that happens.
 
-Yes, you can!
+### Settings that live outside the code
+| Where | Setting | Value / note |
+|---|---|---|
+| Supabase → Authentication → URL Configuration | Site URL | `https://skillshpere-xi.vercel.app` |
+| | Redirect URLs | `https://skillshpere-xi.vercel.app/**`, `https://*.app.github.dev/**`, `http://localhost:8080/**`, `http://127.0.0.1:8080/**` |
+| Supabase → Authentication → Emails → SMTP | Custom SMTP | Gmail (`smtp.gmail.com`, port 465) with a Google **App Password** |
+| Supabase → Authentication → Rate Limits | Emails per hour | 30 |
+| Supabase → Edge Functions → Secrets | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adzuna API credentials (free tier: ~250 calls/day; data is cached) |
+| Vercel → Project | Git integration | Production branch `main` |
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+### If something stops working
+- **New users get no confirmation or reset email:** the Gmail App Password stops working if that Google account's
+  password changes or 2-step verification is turned off. Create a new App Password and paste it into Supabase's SMTP
+  settings. Gmail allows about 500 emails a day; for more, use Resend with your own domain.
+- **Whole app shows errors / nothing loads after sign-in:** the Supabase project may be paused. Restore it in the
+  Supabase dashboard.
+- **Market Insights is empty or partial:** Adzuna's daily allowance may be used up; it recovers the next day. Saved
+  reasons for failed calls are in the `market_cache` table under `errors:<country>`.
+- **You use a new address for the site** (custom domain, new Vercel URL): add it to Site URL / Redirect URLs above.
+- **Security advisor** (Supabase → Advisors): the remaining notices about `market_cache`, `market_skill_snapshots`
+  and the `has_role` / `is_group_*` / `is_session_participant` helpers are expected.
