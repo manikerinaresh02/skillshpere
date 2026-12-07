@@ -273,3 +273,18 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* 3D globe on the sign-in pages */
+@keyframes globe-spin {
+  from { transform: rotateX(-16deg) rotateY(0deg); }
+  to { transform: rotateX(-16deg) rotateY(360deg); }
+}
+.globe-spin {
+  transform: rotateX(-16deg) rotateY(-30deg);
+  animation: globe-spin 28s linear infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .globe-spin {
+    animation: none;
+  }
+}
