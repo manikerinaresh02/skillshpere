@@ -9,6 +9,8 @@ import Privacy from '@/pages/Privacy';
 import { Footer } from '@/components/Footer';
 import { SkillsSection } from '@/components/SkillsSection';
 import { renderWithProviders } from '../../test/renderWithProviders';
+import { enabledProviders, fetchEnabledProviders } from '../../test/supabaseMock';
+import { resetProviderCache } from '@/components/auth/SocialSignIn';
 
 // SkillCard draws d3 charts, which Jest can't load (ESM-only); they're irrelevant here.
 jest.mock('@/components/SkillCard', () => ({ SkillCard: () => null }));
@@ -27,6 +29,8 @@ beforeAll(() => {
 
 beforeEach(() => {
   jest.clearAllMocks();
+  Object.assign(enabledProviders, { email: true, github: true, google: true });
+  resetProviderCache();
 });
 
 const LocationProbe = () => {
@@ -103,12 +107,28 @@ describe('Login page', () => {
   it('signs in with GitHub without submitting the password form', async () => {
     renderWithProviders(<Login />, { route: '/login' });
 
-    fireEvent.click(screen.getByRole('button', { name: 'GitHub' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'GitHub' }));
 
     await waitFor(() => expect(mockedSupabase.auth.signInWithOAuth).toHaveBeenCalledWith(
       expect.objectContaining({ provider: 'github' })
     ));
     expect(mockedSupabase.auth.signInWithPassword).not.toHaveBeenCalled();
+  });
+
+  it('hides sign-in methods that are switched off in Supabase', async () => {
+    enabledProviders.github = false;
+    renderWithProviders(<Login />, { route: '/login' });
+    expect(await screen.findByRole('button', { name: 'Google' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'GitHub' })).not.toBeInTheDocument();
+  });
+
+  it('shows no "continue with" section when only email sign-in is on', async () => {
+    Object.assign(enabledProviders, { github: false, google: false });
+    renderWithProviders(<Login />, { route: '/login' });
+    await waitFor(() => expect(fetchEnabledProviders).toHaveBeenCalled());
+    await act(async () => {});
+    expect(screen.queryByText('Or continue with')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Google' })).not.toBeInTheDocument();
   });
 
   it('shows a friendly message for wrong credentials', async () => {

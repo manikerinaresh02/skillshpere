@@ -8,8 +8,9 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Eye, EyeOff, Mail, Lock, User, Building, Github, Chrome, MailCheck } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock, User, Building, MailCheck } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
+import { SocialSignIn } from '@/components/auth/SocialSignIn';
 
 interface RegisterFormData {
   firstName: string;
@@ -569,39 +570,7 @@ const Register = () => {
             </form>
 
             {step === 1 && (
-              <div className="relative mt-6">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-glass-border/20" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-                </div>
-              </div>
-            )}
-
-            {step === 1 && (
-              <div className="grid grid-cols-2 gap-4 mt-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="glass-card"
-                  disabled={isLoading}
-                  onClick={() => loginWithProvider('github').catch(() => {})}
-                >
-                  <Github className="w-4 h-4 mr-2" />
-                  GitHub
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="glass-card"
-                  disabled={isLoading}
-                  onClick={() => loginWithProvider('google').catch(() => {})}
-                >
-                  <Chrome className="w-4 h-4 mr-2" />
-                  Google
-                </Button>
-              </div>
+              <SocialSignIn className="mt-6" disabled={isLoading} onSelect={provider => loginWithProvider(provider).catch(() => {})} />
             )}
 
             <div className="mt-6 text-center">

@@ -24,7 +24,12 @@ export const setTableRows = (table: string, rows: unknown[]) => {
   tables.set(table, rows);
 };
 
+// Sign-in methods switched on in the (pretend) dashboard.
+export const enabledProviders: Record<string, boolean> = { email: true, github: true, google: true };
+export const fetchEnabledProviders = jest.fn(async () => ({ ...enabledProviders }));
+
 export const resetMockData = () => {
+  Object.assign(enabledProviders, { email: true, github: true, google: true });
   tables.clear();
   writes.length = 0;
   currentSession = null;

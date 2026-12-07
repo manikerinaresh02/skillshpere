@@ -15,3 +15,11 @@ export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABL
     autoRefreshToken: true,
   }
 });
+// Which sign-in methods are switched on in the Supabase dashboard
+// (Authentication → Sign In / Providers). Public, read-only endpoint.
+export const fetchEnabledProviders = async (): Promise<Record<string, boolean>> => {
+  const response = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_PUBLISHABLE_KEY } });
+  if (!response.ok) throw new Error(`Auth settings returned HTTP ${response.status}`);
+  const body = (await response.json()) as { external?: Record<string, boolean> };
+  return body.external ?? {};
+};
