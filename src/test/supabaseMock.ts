@@ -135,7 +135,7 @@ const query = (table: string) => {
   for (const method of ['select', 'order', 'limit']) {
     builder[method] = jest.fn(() => builder);
   }
-  for (const method of ['eq', 'in', 'gte']) {
+  for (const method of ['eq', 'in', 'gte', 'not']) {
     builder[method] = jest.fn((column: string, value: unknown) => {
       filters.push([column, value]);
       return builder;

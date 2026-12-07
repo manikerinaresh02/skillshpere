@@ -2,6 +2,7 @@ import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { StudyGroup } from '../../components/collaboration/StudyGroup';
 import { LiveSession } from '../../components/collaboration/LiveSession';
 import { supabase } from '@/integrations/supabase/client';
+import { deleteStudyGroup } from '@/services/collaboration';
 import { renderWithProviders } from '../../test/renderWithProviders';
 import { emitChange, resetMockData, setPresence, setTableRows, signInTestUser, writes } from '../../test/supabaseMock';
 
@@ -151,6 +152,15 @@ describe('StudyGroup', () => {
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'study_group_members', method: 'delete', filters: [['group_id', 'g2'], ['user_id', 'user-1']],
     })));
+  });
+
+  it('removes a group\'s shared files before deleting it', async () => {
+    setTableRows('study_group_messages', [{ file_path: 'g9/user-1/1-notes.txt' }, { file_path: 'g9/user-2/2-slides.pdf' }]);
+    await deleteStudyGroup('g9');
+    const storageFrom = supabase.storage.from as jest.Mock;
+    const removeCalls = storageFrom.mock.results.flatMap(r => (r.value.remove as jest.Mock).mock.calls);
+    expect(removeCalls).toEqual([[['g9/user-1/1-notes.txt', 'g9/user-2/2-slides.pdf']]]);
+    expect(writes).toContainEqual(expect.objectContaining({ table: 'study_groups', method: 'delete', filters: [['id', 'g9']] }));
   });
 
   it('shows groups created by other people as they happen', async () => {
