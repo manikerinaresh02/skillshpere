@@ -100,9 +100,9 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
       initial={{ opacity: 0, y: -20 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.6 }}
-      className="container mx-auto px-6 py-8"
+      className="container mx-auto px-0 sm:px-6 py-2 sm:py-8"
     >
-      <div className="glass-card rounded-2xl p-6">
+      <div className="glass-card rounded-2xl p-4 sm:p-6">
         <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
           {/* User Info */}
           <div className="flex items-center space-x-4">
@@ -126,7 +126,7 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center space-x-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <Button asChild variant="outline" size="sm" className="glass-card">
               <Link to="/profile?tab=notifications">
                 <Bell className="w-4 h-4 mr-2" />
