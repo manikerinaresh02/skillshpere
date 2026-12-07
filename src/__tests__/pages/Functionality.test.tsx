@@ -73,7 +73,7 @@ describe('Contact page', () => {
     fillForm();
     fireEvent.click(screen.getByRole('button', { name: /send message/i }));
 
-    await screen.findByText('Message sent. We usually reply within 24 hours.');
+    await screen.findByText("Message sent. We'll reply to the email address you gave.");
     expect(mockedSupabase.from).toHaveBeenCalledWith('contact_messages');
     expect(insert).toHaveBeenCalledWith(expect.objectContaining({
       first_name: 'Ada',
@@ -96,7 +96,7 @@ describe('Contact page', () => {
     fireEvent.click(screen.getByRole('button', { name: /send message/i }));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
-    expect(screen.queryByText('Message sent. We usually reply within 24 hours.')).not.toBeInTheDocument();
+    expect(screen.queryByText("Message sent. We'll reply to the email address you gave.")).not.toBeInTheDocument();
     expect(screen.getByLabelText('First Name')).toHaveValue('Ada');
   });
 });

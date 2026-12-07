@@ -9,7 +9,7 @@ const footerLinks: Record<string, FooterLink[]> = {
     { label: 'Features', to: '/features' },
     { label: 'Pricing', to: '/pricing' },
     { label: 'Dashboard', to: '/dashboard' },
-    { label: 'Enterprise', to: '/contact?subject=sales' },
+    { label: 'For teams', to: '/contact?subject=partnership' },
   ],
   Company: [
     { label: 'Contact', to: '/contact' },

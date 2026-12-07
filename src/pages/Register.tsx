@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
-import { useSearchParams } from 'react-router-dom';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -36,8 +35,6 @@ const Register = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { register, loginWithProvider, isLoading, error, clearError, isAuthenticated } = useAuth();
-  const [searchParams] = useSearchParams();
-  const selectedPlan = searchParams.get('plan');
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [termsError, setTermsError] = useState('');
   const [confirmationEmail, setConfirmationEmail] = useState<string | null>(null);
@@ -159,11 +156,6 @@ const Register = () => {
           className="text-center mb-6"
         >
           <p className="text-muted-foreground">Create your account</p>
-          {selectedPlan && ['free', 'professional'].includes(selectedPlan) && (
-            <p className="mt-2 text-sm text-primary">
-              Selected plan: <span className="font-semibold capitalize">{selectedPlan}</span>
-            </p>
-          )}
         </motion.div>
 
         {/* Progress Steps */}

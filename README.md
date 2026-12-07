@@ -128,8 +128,17 @@ load. Check Database → Publications → `supabase_realtime` includes the table
 
 ### Contact form
 
-Contact form messages are stored in the `contact_messages` table. Only users with the `admin`
-role can read them through the API; you can also view them in the Supabase table editor.
+Contact form messages are stored in the `contact_messages` table. Admins read them at
+**/admin/messages** (an "Inbox" link appears in the top bar for admins), where they can reply by
+email, mark messages as handled, or delete them. Nobody else can read, change or delete messages.
+
+To make an account an admin, run this in the Supabase SQL editor (use the account's email):
+
+```sql
+insert into public.user_roles (user_id, role)
+select id, 'admin' from auth.users where email = 'you@example.com'
+on conflict (user_id, role) do nothing;
+```
 
 ## Scripts
 
