@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import { CheckCircle2 } from 'lucide-react';
 import { Logo } from '@/components/brand/Logo';
+import { SkillGlobe } from '@/components/three-d/SkillGlobe';
+import { TiltCard } from '@/components/three-d/TiltCard';
 
 const POINTS = [
   'See which skills employers are hiring for',
@@ -19,6 +21,7 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
       <Logo size={38} className="relative" />
 
       <div className="relative max-w-md">
+        <SkillGlobe size={220} className="mb-14 ml-16 [@media(max-height:760px)]:hidden" />
         <h2 className="mb-6 text-4xl font-extrabold leading-tight xl:text-5xl">
           Build the skills <span className="text-gradient">that get you hired</span>
         </h2>
@@ -41,7 +44,7 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
         <div className="mb-8 flex justify-center lg:hidden">
           <Logo size={38} wordmarkClassName="text-2xl" />
         </div>
-        {children}
+        <TiltCard>{children}</TiltCard>
       </div>
     </main>
   </div>
