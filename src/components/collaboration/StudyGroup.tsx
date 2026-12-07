@@ -147,24 +147,28 @@ export const StudyGroup = () => {
     }
   };
 
+  // Runs an action, then reloads the list; resolves to whether it worked.
   const run = async (key: string, action: () => Promise<void>, success: string) => {
     setBusy(key);
     try {
       await action();
       toast.success(success);
       await load();
+      return true;
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Something went wrong.');
+      return false;
     } finally {
       setBusy(null);
     }
   };
 
-  const handleJoin = (group: StudyGroupType) =>
-    run(`join-${group.id}`, async () => {
-      await joinStudyGroup(group.id, userId!);
-      setOpenGroupId(group.id);
-    }, `You joined ${group.name}.`);
+  const handleJoin = async (group: StudyGroupType) => {
+    const joined = await run(`join-${group.id}`, () => joinStudyGroup(group.id, userId!), `You joined ${group.name}.`);
+    // Open the chat only once the reloaded list shows the new membership;
+    // opening it earlier lets the "no longer a member" check close it again.
+    if (joined) setOpenGroupId(group.id);
+  };
 
   const handleLeave = (group: StudyGroupType) => {
     if (!window.confirm(`Leave ${group.name}?`)) return;

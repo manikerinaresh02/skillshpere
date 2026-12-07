@@ -131,9 +131,16 @@ describe('StudyGroup', () => {
     renderWithProviders(<StudyGroup />);
     await screen.findByRole('heading', { name: 'React Club' });
     fireEvent.click(card('group-card', 'React Club').getByRole('button', { name: 'Join Group' }));
+    // The database now has the membership, so the reload after joining sees it.
+    setTableRows('study_group_members', [...members, { group_id: 'g1', user_id: 'user-1', role: 'member', joined_at: '2026-12-06T00:00:00Z' }]);
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'study_group_members', method: 'insert', payload: { group_id: 'g1', user_id: 'user-1' },
     })));
+    // The chat opens, and stays open.
+    const room = await screen.findByRole('dialog');
+    expect(within(room).getByRole('heading', { name: 'React Club' })).toBeInTheDocument();
+    await act(async () => { await new Promise(resolve => setTimeout(resolve, 50)); });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 
   it('leaves a group after confirming', async () => {
