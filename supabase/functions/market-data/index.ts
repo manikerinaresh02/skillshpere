@@ -4,7 +4,8 @@
 //
 // Secrets (supabase secrets set ...): ADZUNA_APP_ID, ADZUNA_APP_KEY.
 // SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are provided by Supabase.
-// Only signed-in users can call it (JWT verification stays on, the default).
+// Only signed-in users can call it: the caller's session token is checked
+// below, because the platform's JWT check also lets the public key through.
 
 import { createClient } from '@supabase/supabase-js';
 import {
@@ -77,6 +78,15 @@ const store: MarketStore = {
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'method_not_allowed' }, 405);
+
+  // Each call can spend Adzuna quota, so require a real signed-in user.
+  const token = (req.headers.get('Authorization') ?? '').replace(/^Bearer\s+/i, '');
+  const { data: auth, error: authError } = token
+    ? await admin.auth.getUser(token)
+    : { data: { user: null }, error: null };
+  if (authError || !auth.user) {
+    return json({ error: 'unauthorized', message: 'Sign in to load market data.' }, 401);
+  }
 
   if (!adzunaAppId || !adzunaAppKey) {
     return json({

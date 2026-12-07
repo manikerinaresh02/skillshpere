@@ -71,6 +71,20 @@ const fakeAdzuna = () => {
   return { get, calls };
 };
 
+describe('salary trend fallback', () => {
+  it('uses IT-wide salary history when Adzuna has none per skill', async () => {
+    const adzuna = fakeAdzuna();
+    const get = jest.fn(async (country: string, path: string, params: Record<string, string>) =>
+      path === 'history' && (params.what || params.what_phrase) ? { what: params.what, month: {} } : adzuna.get(country, path, params));
+    const snapshot = await buildMarketSnapshot({
+      request: { country: 'in', skills: ['react'] }, store: new MemoryStore(), adzuna: get, now: NOW, callsPerRequest: 100,
+    });
+    expect(snapshot.salaryTrends).toEqual([
+      { skill: 'it-jobs', label: 'All IT jobs', points: [{ month: '2026-10', salary: 98000 }, { month: '2026-11', salary: 101001 }] },
+    ]);
+  });
+});
+
 describe('skills helpers', () => {
   it('normalises aliases and keeps unknown skills', () => {
     expect(normalizeSkill(' React.js ')).toBe('react');

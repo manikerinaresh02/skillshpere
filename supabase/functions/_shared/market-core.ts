@@ -302,6 +302,10 @@ export const buildMarketSnapshot = async (options: BuildOptions): Promise<Market
     add(`history:${country}:${skill}`, TTL.history, () =>
       adzuna(country, 'history', { category: IT_CATEGORY, months: '12', ...skillQuery(skill) }));
   }
+  // Adzuna often has no per-skill salary history (e.g. for India), so also
+  // fetch it for IT jobs as a whole and fall back to that line.
+  add(`history:${country}:${OVERVIEW_SKILL}`, TTL.history, () =>
+    adzuna(country, 'history', { category: IT_CATEGORY, months: '12' }));
   for (const skill of marketSkills) {
     add(`histogram:${country}:${skill}`, TTL.histogram, () =>
       adzuna(country, 'histogram', { category: IT_CATEGORY, ...skillQuery(skill) }));
@@ -409,6 +413,10 @@ export const buildMarketSnapshot = async (options: BuildOptions): Promise<Market
       points: salaryPointsFromHistory(results.get(`history:${country}:${skill}`)?.data),
     }))
     .filter(trend => trend.points.length > 0);
+  if (salaryTrends.length === 0) {
+    const points = salaryPointsFromHistory(results.get(`history:${country}:${OVERVIEW_SKILL}`)?.data);
+    if (points.length > 0) salaryTrends.push({ skill: 'it-jobs', label: 'All IT jobs', points });
+  }
 
   const overview = searchTotals(results.get(`search:${country}:${OVERVIEW_SKILL}`)?.data);
   const feed = results.get(feedKey)?.data;
