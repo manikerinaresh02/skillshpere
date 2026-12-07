@@ -21,7 +21,9 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
       <Logo size={38} className="relative" />
 
       <div className="relative max-w-md">
-        <SkillGlobe size={220} className="mb-14 ml-16 [@media(max-height:760px)]:hidden" />
+        {/* Full size on tall screens, smaller on laptops with short windows. */}
+        <SkillGlobe size={220} className="mb-14 ml-16 [@media(max-height:799px)]:hidden" />
+        <SkillGlobe size={150} className="mb-9 ml-12 hidden [@media(max-height:799px)]:block" />
         <h2 className="mb-6 text-4xl font-extrabold leading-tight xl:text-5xl">
           Build the skills <span className="text-gradient">that get you hired</span>
         </h2>
@@ -41,7 +43,8 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
     <main className="relative flex items-center justify-center px-4 py-10 sm:px-8">
       <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-primary/10 blur-3xl lg:hidden" aria-hidden />
       <div className="relative z-10 w-full max-w-md">
-        <div className="mb-8 flex justify-center lg:hidden">
+        <div className="mb-8 flex flex-col items-center gap-8 lg:hidden">
+          <SkillGlobe size={110} className="mt-6" />
           <Logo size={38} wordmarkClassName="text-2xl" />
         </div>
         <TiltCard>{children}</TiltCard>
