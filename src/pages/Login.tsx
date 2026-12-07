@@ -251,24 +251,6 @@ const Login = () => {
             </div>
           </CardContent>
         </Card>
-
-        {/* Demo Credentials */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.8 }}
-          className="mt-6 text-center"
-        >
-          <Card className="glass-card border-primary/20">
-            <CardContent className="p-4">
-              <h4 className="font-semibold text-foreground mb-2">Demo Credentials</h4>
-              <div className="text-sm text-muted-foreground space-y-1">
-                <p>Email: demo@skillsphere.com</p>
-                <p>Password: demo123</p>
-              </div>
-            </CardContent>
-          </Card>
-        </motion.div>
       </motion.div>
     </div>
   );
