@@ -6,7 +6,8 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Eye, EyeOff, Mail, Lock, Github, Chrome } from 'lucide-react';
+import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
+import { SocialSignIn } from '@/components/auth/SocialSignIn';
 import { useAuth } from '../contexts/AuthContext';
 
 const Login = () => {
@@ -235,37 +236,7 @@ const Login = () => {
                 )}
               </Button>
 
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-glass-border/20" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-background px-2 text-muted-foreground">Or continue with</span>
-                </div>
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="glass-card"
-                  disabled={isLoading}
-                  onClick={() => loginWithProvider('github').catch(() => {})}
-                >
-                  <Github className="w-4 h-4 mr-2" />
-                  GitHub
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="glass-card"
-                  disabled={isLoading}
-                  onClick={() => loginWithProvider('google').catch(() => {})}
-                >
-                  <Chrome className="w-4 h-4 mr-2" />
-                  Google
-                </Button>
-              </div>
+              <SocialSignIn disabled={isLoading} onSelect={provider => loginWithProvider(provider).catch(() => {})} />
             </form>
             </>
             )}
