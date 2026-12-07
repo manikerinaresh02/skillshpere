@@ -13,10 +13,15 @@ import { useAuth } from '@/contexts/AuthContext';
 // user in with a short-lived recovery session, which lets them set a new password.
 const ResetPassword = () => {
   const navigate = useNavigate();
-  const { session, isInitializing, updatePassword, isLoading, error, clearError, setError } = useAuth();
+  const { session, isInitializing, updatePassword, isLoading, error, clearError, setError, mfaRequired, verifyMfa } = useAuth();
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [mfaCode, setMfaCode] = useState('');
   const [isDone, setIsDone] = useState(false);
+  // Accounts with 2-step verification must enter a code before the password can
+  // change (Supabase requires an AAL2 session). The reset link only gives AAL1.
+  const [needsCode, setNeedsCode] = useState(false);
+  const askForCode = mfaRequired || needsCode;
 
   useEffect(() => {
     clearError();
@@ -36,13 +41,28 @@ const ResetPassword = () => {
       setError('Passwords do not match.');
       return;
     }
+    if (askForCode && mfaCode.length !== 6) {
+      setError('Enter the 6-digit code from your authenticator app.');
+      return;
+    }
+    try {
+      if (askForCode) {
+        await verifyMfa(mfaCode);
+        setNeedsCode(false);
+      }
+    } catch {
+      setMfaCode('');
+      return;
+    }
     try {
       await updatePassword(password);
       setIsDone(true);
       toast.success('Your password has been updated.');
       setTimeout(() => navigate('/dashboard', { replace: true }), 1500);
-    } catch {
-      // `error` is shown above the form.
+    } catch (err) {
+      // `error` is shown above the form. If Supabase wants a 2-step code we
+      // didn't know about yet, ask for it.
+      if (err instanceof Error && /authenticator app/.test(err.message)) setNeedsCode(true);
     }
   };
 
@@ -115,6 +135,26 @@ const ResetPassword = () => {
             />
           </div>
         </div>
+        {askForCode && (
+          <div className="space-y-2">
+            <Label htmlFor="mfaCode">Verification code</Label>
+            <p className="text-xs text-muted-foreground">
+              Your account uses 2-step verification. Enter the 6-digit code from your authenticator app.
+            </p>
+            <Input
+              id="mfaCode"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              pattern="[0-9]{6}"
+              maxLength={6}
+              placeholder="123456"
+              required
+              disabled={isLoading}
+              value={mfaCode}
+              onChange={(e) => setMfaCode(e.target.value.replace(/\D/g, ''))}
+            />
+          </div>
+        )}
         <Button type="submit" className="w-full btn-primary" disabled={isLoading}>
           {isLoading ? 'Saving...' : 'Update password'}
         </Button>

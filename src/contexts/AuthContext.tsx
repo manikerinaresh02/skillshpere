@@ -62,6 +62,8 @@ export const friendlyAuthError = (message: string): string => {
     return 'That username is already taken. Please choose another one.';
   }
   if (m.includes('password should be at least')) return message;
+  if (m.includes('aal2')) return 'Enter the 6-digit code from your authenticator app to continue.';
+  if (m.includes('should be different from the old password')) return 'Choose a password different from your current one.';
   if (m.includes('rate limit') || m.includes('too many requests')) return 'Too many attempts. Please wait a minute and try again.';
   if (m.includes('failed to fetch') || m.includes('network')) return 'Could not reach the server. Check your connection and try again.';
   return message;
