@@ -234,6 +234,20 @@ export const leaveStudyGroup = async (groupId: string, userId: string) => {
 };
 
 export const deleteStudyGroup = async (groupId: string) => {
+  // Remove the group's shared files first: once the group is gone, nobody is
+  // its admin any more, so the files could no longer be deleted.
+  const { data: files, error: filesError } = await supabase
+    .from('study_group_messages')
+    .select('file_path')
+    .eq('group_id', groupId)
+    .not('file_path', 'is', null);
+  fail('delete the group', filesError);
+  const paths = (files ?? []).map(f => f.file_path).filter((p): p is string => !!p);
+  if (paths.length > 0) {
+    const { error: removeError } = await supabase.storage.from(GROUP_FILES_BUCKET).remove(paths);
+    // Not fatal: the group is still deleted; leftover files are unreachable.
+    if (removeError) console.error('Could not remove group files:', removeError);
+  }
   const { error } = await supabase.from('study_groups').delete().eq('id', groupId);
   fail('delete the group', error);
 };
