@@ -107,7 +107,7 @@ describe('StudyGroup', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
 
     fireEvent.change(screen.getByLabelText('Group name *'), { target: { value: 'Go' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).slice(-1)[0]);
     expect(screen.getByRole('alert')).toHaveTextContent('at least 3 characters');
     expect(writes).toHaveLength(0);
 
@@ -115,7 +115,7 @@ describe('StudyGroup', () => {
     fireEvent.change(screen.getByLabelText('Description *'), { target: { value: 'Learning Go from the tour onwards.' } });
     await chooseOption(screen.getByRole('combobox', { name: 'Category' }), 'Backend Development');
     fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'Go, backend, go' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).slice(-1)[0]);
 
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'study_groups',
@@ -297,13 +297,13 @@ describe('LiveSession', () => {
     renderWithProviders(<LiveSession />);
     await screen.findByRole('heading', { name: 'Hooks Live' });
     fireEvent.click(screen.getByRole('button', { name: /Create Session/ }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).slice(-1)[0]);
     expect(screen.getByRole('alert')).toHaveTextContent('at least 3 characters');
 
     fireEvent.change(screen.getByLabelText('Session title'), { target: { value: 'Testing Library 101' } });
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Queries, events and async utilities' } });
     fireEvent.change(screen.getByLabelText('Duration (minutes)'), { target: { value: '45' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).at(-1)!);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).slice(-1)[0]);
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'live_sessions', method: 'insert',
       payload: expect.objectContaining({ title: 'Testing Library 101', duration_minutes: 45, max_participants: 20, session_type: 'workshop', host_id: 'user-1' }),

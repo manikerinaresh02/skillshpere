@@ -44,7 +44,7 @@ describe('achievement rules', () => {
     });
     const list = evaluateAchievements(stats, new Map([['finisher', '2026-11-01T00:00:00Z']]));
     expect(list.find(a => a.id === 'finisher')).toMatchObject({ reached: true, current: 0, unlockedAt: '2026-11-01T00:00:00Z' });
-    expect(list.at(-1)).toMatchObject({ id: 'all-rounder', current: 1, reached: false });
+    expect(list[list.length - 1]).toMatchObject({ id: 'all-rounder', current: 1, reached: false });
   });
 
   it('turns points into levels', () => {
