@@ -7,6 +7,6 @@ import { AuthProvider } from '@/contexts/AuthContext';
 export const renderWithProviders = (ui: ReactElement, { route = '/' }: { route?: string } = {}) =>
   render(
     <AuthProvider>
-      <MemoryRouter initialEntries={[route]} future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>{ui}</MemoryRouter>
+      <MemoryRouter initialEntries={[route]}>{ui}</MemoryRouter>
     </AuthProvider>
   );

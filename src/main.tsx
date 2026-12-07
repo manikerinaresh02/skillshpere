@@ -1,3 +1,6 @@
+// Must stay first: fixes the page an email sign-in link landed on before the
+// Supabase client reads its tokens.
+import './lib/authLanding'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
