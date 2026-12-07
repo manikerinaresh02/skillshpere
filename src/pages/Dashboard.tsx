@@ -1,4 +1,6 @@
+import { useRef } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { useTiltCards } from '@/hooks/use-tilt-cards';
 import { motion } from 'framer-motion';
 import { Navigation } from '../components/Navigation';
 import { DashboardHeader } from '../components/dashboard/DashboardHeader';
@@ -28,6 +30,8 @@ import {
 const Dashboard = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
+  const contentRef = useRef<HTMLDivElement>(null);
+  useTiltCards(contentRef);
 
   const tabs = [
     {
@@ -135,14 +139,17 @@ const Dashboard = () => {
           </div>
         </nav>
 
+        <div ref={contentRef}>
         <motion.div
           key={activeTab}
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          initial={{ opacity: 0, y: 14, rotateX: 5, transformPerspective: 1200 }}
+          animate={{ opacity: 1, y: 0, rotateX: 0, transformPerspective: 1200 }}
+          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+          style={{ transformOrigin: '50% 0%' }}
         >
           {activeComponent}
         </motion.div>
+        </div>
       </div>
       <Footer />
     </div>

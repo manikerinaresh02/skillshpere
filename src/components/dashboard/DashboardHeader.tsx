@@ -2,6 +2,7 @@ import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatedValue } from '@/components/motion/AnimatedValue';
+import { SkillGlobe } from '@/components/three-d/SkillGlobe';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -144,6 +145,7 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
               <Plus className="w-4 h-4 mr-2" />
               Add Skill
             </Button>
+            <SkillGlobe size={64} showTags={false} className="ml-3 hidden xl:block" />
           </div>
         </div>
 
@@ -155,6 +157,7 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.1 + index * 0.06 }}
+              data-tilt
               className="rounded-xl border border-border/60 bg-background/40 p-3 sm:p-4"
             >
               <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-1">

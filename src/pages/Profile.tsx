@@ -11,6 +11,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
+import { SkillGlobe } from '@/components/three-d/SkillGlobe';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -182,6 +183,7 @@ const Profile = () => {
             <Card className="glass-card relative overflow-hidden rounded-2xl">
               <div className="h-24 bg-gradient-primary opacity-70 sm:h-28" aria-hidden />
               <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-grid opacity-40" aria-hidden />
+              <SkillGlobe size={78} showTags={false} className="pointer-events-none absolute right-10 top-3 hidden sm:block" />
               <CardContent className="relative p-6 sm:p-8">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center space-y-6 lg:space-y-0 lg:space-x-8">
                   {/* Avatar Section */}

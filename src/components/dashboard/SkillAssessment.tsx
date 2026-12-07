@@ -327,7 +327,7 @@ export const SkillAssessment = () => {
             {ordered.map(assessment => {
               const past = history.get(assessment.id);
               return (
-                <div key={assessment.id} className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors flex flex-col">
+                <div key={assessment.id} data-tilt className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors flex flex-col">
                   <div className="flex items-center justify-between mb-3 gap-2">
                     <h4 className="font-semibold text-foreground">{assessment.title}</h4>
                     <div className="flex gap-1">
