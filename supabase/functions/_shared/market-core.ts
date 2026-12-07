@@ -128,6 +128,12 @@ export const skillQuery = (skill: string): Record<string, string> => {
   return /[\s.]/.test(term) ? { what_phrase: term.replace(/\./g, ' ') } : { what: term };
 };
 
+// The histogram endpoint answers 400 to what_phrase, so it gets plain words.
+export const histogramQuery = (skill: string): Record<string, string> => {
+  const query = skillQuery(skill);
+  return query.what_phrase ? { what: query.what_phrase } : query;
+};
+
 const asNumber = (value: unknown): number | null => {
   const n = typeof value === 'string' ? Number(value) : value;
   return typeof n === 'number' && Number.isFinite(n) ? n : null;
@@ -268,12 +274,22 @@ export interface BuildOptions {
   callsPerRequest?: number;
   callsPerDay?: number;
   log?: (message: string) => void;
+  // Pause between Adzuna calls; tests pass a no-op.
+  wait?: (ms: number) => Promise<void>;
 }
+
+// Adzuna rejects bursts (HTTP 429) and sometimes hiccups (503), so calls go
+// out two at a time with a short pause, and a 429/503 is retried once.
+const CONCURRENCY = 2;
+const PAUSE_MS = 400;
+const RETRY_MS = 2500;
+const RETRYABLE = [429, 500, 502, 503, 504];
 
 export const buildMarketSnapshot = async (options: BuildOptions): Promise<MarketSnapshot> => {
   const { request, store, adzuna } = options;
   const now = options.now ?? new Date();
   const log = options.log ?? (() => {});
+  const wait = options.wait ?? ((ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms)));
   const { country, skills: userSkills } = request;
   const today = dayString(now);
 
@@ -315,7 +331,7 @@ export const buildMarketSnapshot = async (options: BuildOptions): Promise<Market
     adzuna(country, 'history', { category: IT_CATEGORY, months: '12' }));
   for (const skill of marketSkills) {
     add(`histogram:${country}:${skill}`, TTL.histogram, () =>
-      adzuna(country, 'histogram', { category: IT_CATEGORY, ...skillQuery(skill) }));
+      adzuna(country, 'histogram', { category: IT_CATEGORY, ...histogramQuery(skill) }));
   }
 
   const usageKey = `usage:${today}`;
@@ -335,33 +351,48 @@ export const buildMarketSnapshot = async (options: BuildOptions): Promise<Market
   const results = new Map<string, CachedEntry>();
   const fresh: { key: string; data: unknown; fetchedAt: string }[] = [];
 
-  // Small batches keep latency down without bursting past the per-minute limit.
   const due = tasks.filter(task => {
     const entry = cached.get(task.key);
     if (entry) results.set(task.key, entry);
     return !isFresh(entry, task.ttl);
   });
-  for (let i = 0; i < due.length && !stopFetching; i += 4) {
+  let rateLimited = 0;
+  for (let i = 0; i < due.length && !stopFetching; i += CONCURRENCY) {
     const batch: Task[] = [];
-    for (const task of due.slice(i, i + 4)) {
+    for (const task of due.slice(i, i + CONCURRENCY)) {
       if (budget <= 0) break;
       budget -= 1;
       batch.push(task);
     }
     if (batch.length === 0) break;
+    if (i > 0) await wait(PAUSE_MS);
     await Promise.all(batch.map(async task => {
-      calls += 1;
-      try {
-        const data = await task.fetch();
-        const entry = { data, fetchedAt: now.toISOString() };
-        results.set(task.key, entry);
-        fresh.push({ key: task.key, ...entry });
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err);
-        log(`${task.key}: ${message}`);
-        failures.push({ key: task.key, message, at: now.toISOString() });
-        // Out of quota or bad credentials: stop and serve what's cached.
-        if (err instanceof AdzunaError && [401, 403, 429].includes(err.status)) stopFetching = true;
+      let retried = false;
+      for (;;) {
+        calls += 1;
+        try {
+          const data = await task.fetch();
+          const entry = { data, fetchedAt: now.toISOString() };
+          results.set(task.key, entry);
+          fresh.push({ key: task.key, ...entry });
+          return;
+        } catch (err) {
+          const status = err instanceof AdzunaError ? err.status : 0;
+          if (!retried && RETRYABLE.includes(status) && budget > 0 && !stopFetching) {
+            retried = true;
+            budget -= 1;
+            await wait(RETRY_MS);
+            continue;
+          }
+          const message = err instanceof Error ? err.message : String(err);
+          log(`${task.key}: ${message}`);
+          failures.push({ key: task.key, message, at: now.toISOString() });
+          // Bad credentials, or still rate-limited after retrying twice: stop
+          // and serve what's cached.
+          if (status === 401 || status === 403) stopFetching = true;
+          if (status === 429 && ++rateLimited >= 2) stopFetching = true;
+          return;
+        }
       }
     }));
   }

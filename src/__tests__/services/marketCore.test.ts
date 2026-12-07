@@ -15,6 +15,7 @@ import {
 } from '../../../supabase/functions/_shared/market-core';
 import { DEFAULT_MARKET_SKILLS, normalizeSkill, normalizeSkills, skillLabel } from '../../../supabase/functions/_shared/skills';
 
+const noWait = async () => {};
 const NOW = new Date('2026-12-06T12:00:00Z');
 
 class MemoryStore implements MarketStore {
@@ -76,7 +77,7 @@ describe('salary trend fallback', () => {
     const adzuna = fakeAdzuna();
     const get = jest.fn(async (country: string, path: string, params: Record<string, string>) =>
       path === 'history' && (params.what || params.what_phrase) ? { what: params.what, month: {} } : adzuna.get(country, path, params));
-    const snapshot = await buildMarketSnapshot({
+    const snapshot = await buildMarketSnapshot({ wait: noWait,
       request: { country: 'in', skills: ['react'] }, store: new MemoryStore(), adzuna: get, now: NOW, callsPerRequest: 100,
     });
     expect(snapshot.salaryTrends).toEqual([
@@ -180,7 +181,7 @@ describe('buildMarketSnapshot', () => {
     const store = new MemoryStore();
     const adzuna = fakeAdzuna();
 
-    const snapshot = await buildMarketSnapshot({
+    const snapshot = await buildMarketSnapshot({ wait: noWait,
       request: { country: 'us', skills: ['react', 'rust'] },
       store,
       adzuna: adzuna.get,
@@ -210,11 +211,11 @@ describe('buildMarketSnapshot', () => {
   it('serves fresh cache without calling Adzuna again', async () => {
     const store = new MemoryStore();
     const first = fakeAdzuna();
-    await buildMarketSnapshot({ request: { country: 'us', skills: [] }, store, adzuna: first.get, now: NOW, callsPerRequest: 100 });
+    await buildMarketSnapshot({ wait: noWait, request: { country: 'us', skills: [] }, store, adzuna: first.get, now: NOW, callsPerRequest: 100 });
 
     const second = fakeAdzuna();
     const later = new Date(NOW.getTime() + 60 * 60 * 1000);
-    const snapshot = await buildMarketSnapshot({ request: { country: 'us', skills: [] }, store, adzuna: second.get, now: later });
+    const snapshot = await buildMarketSnapshot({ wait: noWait, request: { country: 'us', skills: [] }, store, adzuna: second.get, now: later });
     expect(second.get).not.toHaveBeenCalled();
     expect(snapshot.skills).toHaveLength(DEFAULT_MARKET_SKILLS.length);
     expect(snapshot.matchingJobCount).toBeNull();
@@ -223,7 +224,7 @@ describe('buildMarketSnapshot', () => {
   it('stays within the per-request budget and reports skills still to fetch', async () => {
     const store = new MemoryStore();
     const adzuna = fakeAdzuna();
-    const snapshot = await buildMarketSnapshot({ request: { country: 'us', skills: [] }, store, adzuna: adzuna.get, now: NOW, callsPerRequest: 5 });
+    const snapshot = await buildMarketSnapshot({ wait: noWait, request: { country: 'us', skills: [] }, store, adzuna: adzuna.get, now: NOW, callsPerRequest: 5 });
     expect(adzuna.get).toHaveBeenCalledTimes(5);
     // Overview + feed + 3 skills fit in 5 calls.
     expect(snapshot.skills).toHaveLength(3);
@@ -234,27 +235,47 @@ describe('buildMarketSnapshot', () => {
     const store = new MemoryStore();
     store.cache.set('usage:2026-12-06', { data: { calls: 230 }, fetchedAt: NOW.toISOString() });
     const adzuna = fakeAdzuna();
-    const snapshot = await buildMarketSnapshot({ request: { country: 'us', skills: [] }, store, adzuna: adzuna.get, now: NOW });
+    const snapshot = await buildMarketSnapshot({ wait: noWait, request: { country: 'us', skills: [] }, store, adzuna: adzuna.get, now: NOW });
     expect(adzuna.get).not.toHaveBeenCalled();
     expect(snapshot.skills).toEqual([]);
   });
 
-  it('stops on a quota error and falls back to stale cache', async () => {
+  it('retries a rate limit once, then stops and falls back to stale cache', async () => {
     const store = new MemoryStore();
     const stale = new Date(NOW.getTime() - 3 * 24 * 60 * 60 * 1000).toISOString();
     store.cache.set('search:us:python', { data: { count: 777, mean: 90000 }, fetchedAt: stale });
     const get = jest.fn(async () => { throw new AdzunaError(429, 'Too many requests'); });
+    const wait = jest.fn(async () => {});
 
-    const snapshot = await buildMarketSnapshot({ request: { country: 'us', skills: [] }, store, adzuna: get, now: NOW });
-    // The first batch of four is sent before the error is seen; nothing after.
+    const snapshot = await buildMarketSnapshot({ wait, request: { country: 'us', skills: [] }, store, adzuna: get, now: NOW });
+    // One pair of calls, each retried once after a pause; nothing after.
     expect(get).toHaveBeenCalledTimes(4);
+    expect(wait).toHaveBeenCalledWith(2500);
     expect(snapshot.skills).toEqual([expect.objectContaining({ skill: 'python', jobCount: 777, fetchedAt: stale })]);
+  });
+
+  it('recovers from a passing 503 and asks histograms with plain words', async () => {
+    const store = new MemoryStore();
+    const adzuna = fakeAdzuna();
+    let failed = false;
+    const get = jest.fn(async (country: string, path: string, params: Record<string, string>) => {
+      if (!failed && path === 'search/1') {
+        failed = true;
+        throw new AdzunaError(503, 'Service unavailable');
+      }
+      return adzuna.get(country, path, params);
+    });
+    const snapshot = await buildMarketSnapshot({ wait: noWait, request: { country: 'us', skills: ['machine learning'] }, store, adzuna: get, now: NOW, callsPerRequest: 100 });
+    expect(snapshot.skills.find(s => s.skill === 'machine learning')?.jobCount).not.toBeNull();
+    expect(get).toHaveBeenCalledWith('us', 'histogram', expect.objectContaining({ what: 'machine learning' }));
+    expect(get).not.toHaveBeenCalledWith('us', 'histogram', expect.objectContaining({ what_phrase: expect.anything() }));
+    expect(store.cache.has('errors:us')).toBe(false);
   });
 
   it('works out the 30-day change from stored snapshots', async () => {
     const store = new MemoryStore();
     store.snapshots.push({ country: 'us', skill: 'react', day: '2026-11-01', jobCount: 4000, meanSalary: null });
-    const snapshot = await buildMarketSnapshot({ request: { country: 'us', skills: ['react'] }, store, adzuna: fakeAdzuna().get, now: NOW, callsPerRequest: 100 });
+    const snapshot = await buildMarketSnapshot({ wait: noWait, request: { country: 'us', skills: ['react'] }, store, adzuna: fakeAdzuna().get, now: NOW, callsPerRequest: 100 });
     const react = snapshot.skills.find(s => s.skill === 'react')!;
     expect(react.history).toEqual([{ day: '2026-11-01', jobCount: 4000 }, { day: '2026-12-06', jobCount: 5000 }]);
     expect(react.change30d).toBe(25);
