@@ -167,6 +167,11 @@ describe('createAdzunaClient', () => {
 
     const failing = createAdzunaClient('id', 'key', (async () => ({ ok: false, status: 429 })) as unknown as typeof fetch);
     await expect(failing('us', 'histogram', {})).rejects.toMatchObject({ status: 429 });
+
+    const explained = createAdzunaClient('id', 'secret-key', (async () => ({
+      ok: false, status: 401, text: async () => '{"exception":"AUTH_FAIL","doc":"... app_key=secret-key"}',
+    })) as unknown as typeof fetch);
+    await expect(explained('us', 'search/1', {})).rejects.toThrow('HTTP 401: {"exception":"AUTH_FAIL","doc":"... app_key=***"}');
   });
 });
 

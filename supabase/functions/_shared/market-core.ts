@@ -63,7 +63,14 @@ export const createAdzunaClient = (
 
   const response = await fetchImpl(url.toString(), { headers: { Accept: 'application/json' } });
   if (!response.ok) {
-    throw new AdzunaError(response.status, `Adzuna ${path} returned HTTP ${response.status}`);
+    // Adzuna explains failures (bad key, limit reached...) in the body.
+    let detail = '';
+    try {
+      detail = (await response.text()).split(appKey).join('***').replace(/\s+/g, ' ').slice(0, 200);
+    } catch {
+      // No readable body.
+    }
+    throw new AdzunaError(response.status, `Adzuna ${path} returned HTTP ${response.status}${detail ? `: ${detail}` : ''}`);
   }
   return response.json();
 };
@@ -320,6 +327,7 @@ export const buildMarketSnapshot = async (options: BuildOptions): Promise<Market
   ));
   let calls = 0;
   let stopFetching = false;
+  const failures: { key: string; message: string; at: string }[] = [];
 
   const isFresh = (entry: CachedEntry | undefined, ttl: number) =>
     !!entry && now.getTime() - new Date(entry.fetchedAt).getTime() < ttl;
@@ -349,7 +357,9 @@ export const buildMarketSnapshot = async (options: BuildOptions): Promise<Market
         results.set(task.key, entry);
         fresh.push({ key: task.key, ...entry });
       } catch (err) {
-        log(`${task.key}: ${err instanceof Error ? err.message : String(err)}`);
+        const message = err instanceof Error ? err.message : String(err);
+        log(`${task.key}: ${message}`);
+        failures.push({ key: task.key, message, at: now.toISOString() });
         // Out of quota or bad credentials: stop and serve what's cached.
         if (err instanceof AdzunaError && [401, 403, 429].includes(err.status)) stopFetching = true;
       }
@@ -368,7 +378,12 @@ export const buildMarketSnapshot = async (options: BuildOptions): Promise<Market
 
   await Promise.all([
     fresh.length || calls
-      ? store.setMany([...fresh, { key: usageKey, data: { calls: usedToday + calls }, fetchedAt: now.toISOString() }])
+      ? store.setMany([
+        ...fresh,
+        { key: usageKey, data: { calls: usedToday + calls }, fetchedAt: now.toISOString() },
+        // The latest failures, kept so problems can be diagnosed from the database.
+        ...(failures.length ? [{ key: `errors:${country}`, data: failures.slice(-10), fetchedAt: now.toISOString() }] : []),
+      ])
       : Promise.resolve(),
     snapshotRows.length ? store.saveSnapshots(snapshotRows) : Promise.resolve(),
   ]);
