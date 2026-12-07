@@ -12,8 +12,6 @@ import { renderWithProviders } from '../../test/renderWithProviders';
 import { enabledProviders, fetchEnabledProviders } from '../../test/supabaseMock';
 import { resetProviderCache } from '@/components/auth/SocialSignIn';
 
-// SkillCard draws d3 charts, which Jest can't load (ESM-only); they're irrelevant here.
-jest.mock('@/components/SkillCard', () => ({ SkillCard: () => null }));
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 
 const mockedSupabase = supabase as unknown as {

@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
+import { Logo } from './brand/Logo';
 
 type FooterLink = { label: string; to: string };
 
@@ -26,9 +27,7 @@ const footerLinks: Record<string, FooterLink[]> = {
 export const Footer = () => {
 
   return (
-    <footer className="relative py-16 border-t border-glass-border/20">
-      {/* Background gradient */}
-      <div className="absolute inset-0 bg-gradient-to-t from-background/50 to-transparent" />
+    <footer className="relative py-16 border-t border-border/60 bg-card/30">
       
       <div className="container mx-auto px-6 relative z-10">
         <div className="grid lg:grid-cols-5 gap-12">
@@ -40,16 +39,11 @@ export const Footer = () => {
             viewport={{ once: true }}
             className="lg:col-span-2"
           >
-            <div className="flex items-center space-x-3 mb-6">
-              <div className="w-12 h-12 bg-gradient-primary rounded-xl flex items-center justify-center">
-                <span className="text-xl font-poppins font-black text-primary-foreground">S</span>
-              </div>
-              <span className="text-2xl font-poppins font-black text-glow">SkillSphere</span>
-            </div>
-            
+            <Logo size={36} className="mb-5" />
+
             <p className="text-muted-foreground mb-6 leading-relaxed max-w-md">
-              Empowering careers with AI-driven market intelligence. 
-              Turn career uncertainty into strategic advantage with real-time insights.
+              Live job-market insights, skill assessments and learning paths, with study groups
+              to learn alongside others.
             </p>
           </motion.div>
 
@@ -62,7 +56,7 @@ export const Footer = () => {
               transition={{ duration: 0.6, delay: 0.1 * categoryIndex }}
               viewport={{ once: true }}
             >
-              <h4 className="font-poppins font-bold text-foreground mb-4">{category}</h4>
+              <h4 className="font-poppins text-sm font-semibold uppercase tracking-wider text-foreground/80 mb-4">{category}</h4>
               <ul className="space-y-3">
                 {links.map((link, linkIndex) => (
                   <motion.li
@@ -74,7 +68,7 @@ export const Footer = () => {
                   >
                     <Link
                       to={link.to}
-                      className="text-muted-foreground hover:text-primary transition-colors duration-300 font-lato"
+                      className="text-muted-foreground hover:text-primary transition-colors duration-200 text-sm"
                     >
                       {link.label}
                     </Link>
@@ -91,11 +85,11 @@ export const Footer = () => {
           whileInView={{ opacity: 1 }}
           transition={{ duration: 0.6, delay: 0.4 }}
           viewport={{ once: true }}
-          className="border-t border-glass-border/20 pt-8 mt-12"
+          className="border-t border-border/60 pt-8 mt-12"
         >
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <p className="text-muted-foreground text-sm">
-              © {new Date().getFullYear()} SkillSphere. All rights reserved. Built with 💙 for career growth.
+              © {new Date().getFullYear()} SkillSphere. All rights reserved.
             </p>
             <div className="flex space-x-6 text-sm">
               <Link to="/privacy" className="text-muted-foreground hover:text-primary transition-colors duration-300">

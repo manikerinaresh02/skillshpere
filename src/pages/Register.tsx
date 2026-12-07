@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Eye, EyeOff, Mail, Lock, User, Building, MailCheck } from 'lucide-react';
+import { AuthLayout } from '@/components/auth/AuthLayout';
 import { useAuth } from '../contexts/AuthContext';
 import { SocialSignIn } from '@/components/auth/SocialSignIn';
 
@@ -144,32 +145,19 @@ const Register = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      {/* Background Effects */}
-      <div className="absolute inset-0">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full filter blur-3xl animate-float" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/10 rounded-full filter blur-3xl animate-float" style={{ animationDelay: '3s' }} />
-      </div>
-
+    <AuthLayout>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8 }}
-        className="w-full max-w-md relative z-10"
+        className="w-full"
       >
-        {/* Logo */}
         <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="text-center mb-8"
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="text-center mb-6"
         >
-          <div className="flex items-center justify-center space-x-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-primary rounded-xl flex items-center justify-center">
-              <span className="text-2xl font-poppins font-black text-primary-foreground">S</span>
-            </div>
-            <span className="text-3xl font-poppins font-black text-glow">SkillSphere</span>
-          </div>
           <p className="text-muted-foreground">Create your account</p>
           {selectedPlan && ['free', 'professional'].includes(selectedPlan) && (
             <p className="mt-2 text-sm text-primary">
@@ -185,28 +173,28 @@ const Register = () => {
           transition={{ duration: 0.6, delay: 0.4 }}
           className="mb-6"
         >
-          <div className="flex items-center justify-between">
+          <ol className="flex items-center" aria-label={`Step ${step} of 3`}>
             {[1, 2, 3].map((stepNumber) => (
-              <div key={stepNumber} className="flex items-center">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center text-sm font-semibold ${
+              <li key={stepNumber} className={`flex items-center ${stepNumber < 3 ? 'flex-1' : ''}`}>
+                <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold transition-colors duration-300 ${
                   step >= stepNumber
-                    ? 'bg-primary text-primary-foreground'
+                    ? 'bg-gradient-primary text-primary-foreground shadow-glow'
                     : 'bg-muted text-muted-foreground'
                 }`}>
                   {stepNumber}
                 </div>
                 {stepNumber < 3 && (
-                  <div className={`w-12 h-1 mx-2 ${
-                    step > stepNumber ? 'bg-primary' : 'bg-muted'
-                  }`} />
+                  <div className="mx-2 h-1 flex-1 overflow-hidden rounded-full bg-muted">
+                    <div className={`h-full rounded-full bg-gradient-primary transition-all duration-500 ${step > stepNumber ? 'w-full' : 'w-0'}`} />
+                  </div>
                 )}
-              </div>
+              </li>
             ))}
-          </div>
+          </ol>
         </motion.div>
 
         {/* Registration Form */}
-        <Card className="glass-card">
+        <Card className="glass-card rounded-2xl">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-poppins font-bold">
               {step === 1 && 'Personal Information'}
@@ -586,7 +574,7 @@ const Register = () => {
           </CardContent>
         </Card>
       </motion.div>
-    </div>
+    </AuthLayout>
   );
 };
 

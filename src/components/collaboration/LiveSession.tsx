@@ -91,7 +91,7 @@ const newForm = () => ({
 const PHASE_BADGE: Record<string, { label: string; className: string }> = {
   live: { label: 'Live now', className: 'bg-red-500/15 text-red-400 border-red-500/30' },
   starting: { label: 'Starting soon', className: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
-  scheduled: { label: 'Scheduled', className: 'bg-blue-500/15 text-blue-400 border-blue-500/30' },
+  scheduled: { label: 'Scheduled', className: 'bg-secondary/15 text-secondary border-secondary/30' },
   missed: { label: 'Not started', className: 'bg-muted text-muted-foreground' },
   ended: { label: 'Ended', className: 'bg-muted text-muted-foreground' },
   cancelled: { label: 'Cancelled', className: 'bg-muted text-muted-foreground' },

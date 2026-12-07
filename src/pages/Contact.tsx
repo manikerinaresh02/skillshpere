@@ -1,4 +1,3 @@
-import { motion } from 'framer-motion';
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
@@ -6,6 +5,8 @@ import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
+import { PageHero } from '@/components/marketing/PageHero';
+import { Reveal } from '@/components/motion/Reveal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -137,89 +138,44 @@ const Contact = () => {
   ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navigation />
       
-      <div className="pt-20">
-        {/* Hero Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="container mx-auto px-6 py-16 text-center"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="inline-block px-4 py-2 bg-gradient-cosmic rounded-full text-sm font-semibold text-foreground mb-6 border border-glass-border/30"
-          >
-            📞 Get in Touch
-          </motion.div>
-
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.4 }}
-            className="text-5xl lg:text-6xl font-poppins font-black mb-6"
-          >
-            Let's{' '}
-            <span className="text-glow bg-gradient-primary bg-clip-text text-transparent">
-              Connect
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed"
-          >
-            Have questions about SkillSphere? We're here to help. Reach out to our team and we'll get back to you as soon as possible.
-          </motion.p>
-        </motion.div>
-
+      <PageHero
+        eyebrow="Contact"
+        title={<>Let's <span className="text-gradient">talk</span></>}
+        description="Questions, feedback or partnership ideas? Send us a message and we'll get back to you as soon as we can."
+      />
+      <div>
         {/* Contact Information */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.8 }}
-          className="container mx-auto px-6 py-16"
+        <Reveal
+          className="container mx-auto px-6 pt-4 pb-8"
         >
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
             {contactInfo.map((info, index) => (
-              <motion.div
-                key={info.title}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
+              <Reveal
+                key={info.title} delay={(index % 4) * 0.06}
               >
-                <Card className="glass-card text-center p-6">
-                  <div className="w-12 h-12 bg-glass/20 rounded-lg flex items-center justify-center mx-auto mb-4">
+                <Card className="glass-card card-hover rounded-2xl text-center p-6">
+                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
                     <info.icon className="w-6 h-6 text-primary" />
                   </div>
                   <h3 className="font-semibold text-foreground mb-2">{info.title}</h3>
                   <p className="text-lg font-bold text-primary mb-1">{info.value}</p>
                   <p className="text-sm text-muted-foreground">{info.description}</p>
                 </Card>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
-        </motion.div>
+        </Reveal>
 
         {/* Contact Form and Departments */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1 }}
+        <Reveal
           className="container mx-auto px-6 py-16"
         >
           <div className="grid lg:grid-cols-2 gap-12">
             {/* Contact Form */}
-            <motion.div
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 1.2 }}
+            <Reveal
             >
               <Card className="glass-card scroll-mt-24" ref={formRef}>
                 <CardHeader>
@@ -307,13 +263,10 @@ const Contact = () => {
                   </form>
                 </CardContent>
               </Card>
-            </motion.div>
+            </Reveal>
 
             {/* Departments */}
-            <motion.div
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.6, delay: 1.4 }}
+            <Reveal
               className="space-y-6"
             >
               <div>
@@ -326,11 +279,8 @@ const Contact = () => {
               </div>
 
               {departments.map((dept, index) => (
-                <motion.div
-                  key={dept.name}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 1.6 + index * 0.1 }}
+                <Reveal
+                  key={dept.name} delay={(index % 4) * 0.06}
                 >
                   <Card className="glass-card">
                     <CardContent className="p-6">
@@ -346,17 +296,14 @@ const Contact = () => {
                       </div>
                     </CardContent>
                   </Card>
-                </motion.div>
+                </Reveal>
               ))}
-            </motion.div>
+            </Reveal>
           </div>
-        </motion.div>
+        </Reveal>
 
         {/* Office Location */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.6 }}
+        <Reveal
           className="container mx-auto px-6 py-16"
         >
           <Card className="glass-card">
@@ -384,9 +331,9 @@ const Contact = () => {
                     </div>
                   </div>
                 </div>
-                <div className="bg-glass/20 rounded-lg p-6 text-center">
-                  <div className="w-32 h-32 bg-gradient-primary rounded-full flex items-center justify-center mx-auto mb-4">
-                    <span className="text-4xl">🏢</span>
+                <div className="bg-muted/40 border border-border/60 rounded-2xl p-6 text-center">
+                  <div className="w-20 h-20 bg-gradient-primary rounded-2xl shadow-glow flex items-center justify-center mx-auto mb-4">
+                    <Building className="w-9 h-9 text-primary-foreground" />
                   </div>
                   <h4 className="font-semibold text-foreground mb-2">Schedule a Visit</h4>
                   <p className="text-sm text-muted-foreground mb-4">
@@ -399,22 +346,14 @@ const Contact = () => {
               </div>
             </CardContent>
           </Card>
-        </motion.div>
+        </Reveal>
 
         {/* FAQ Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.8 }}
+        <Reveal
           className="container mx-auto px-6 py-16"
         >
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-poppins font-black mb-4">
-              Frequently Asked{' '}
-              <span className="text-glow bg-gradient-secondary bg-clip-text text-transparent">
-                Questions
-              </span>
-            </h2>
+          <div className="text-center mb-10">
+            <h2 className="text-3xl sm:text-4xl font-extrabold">Frequently asked questions</h2>
           </div>
 
           <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
@@ -436,11 +375,8 @@ const Contact = () => {
                 answer: 'Please include your name, company, specific questions or requirements, and any relevant context to help us assist you better.',
               },
             ].map((faq, index) => (
-              <motion.div
-                key={faq.question}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: 2 + index * 0.1 }}
+              <Reveal
+                key={faq.question} delay={(index % 4) * 0.06}
               >
                 <Card className="glass-card">
                   <CardContent className="p-6">
@@ -448,10 +384,10 @@ const Contact = () => {
                     <p className="text-sm text-muted-foreground">{faq.answer}</p>
                   </CardContent>
                 </Card>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
-        </motion.div>
+        </Reveal>
       </div>
       
       <Footer />

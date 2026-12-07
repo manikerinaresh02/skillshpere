@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { AuthLayout } from '@/components/auth/AuthLayout';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Lock, CheckCircle } from 'lucide-react';
 import { toast } from 'sonner';
@@ -163,29 +164,21 @@ const ResetPassword = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+    <AuthLayout>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6 }}
-        className="w-full max-w-md relative z-10"
+        className="w-full"
       >
-        <div className="text-center mb-8">
-          <Link to="/" className="inline-flex items-center justify-center space-x-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-primary rounded-xl flex items-center justify-center">
-              <span className="text-2xl font-poppins font-black text-primary-foreground">S</span>
-            </div>
-            <span className="text-3xl font-poppins font-black text-glow">SkillSphere</span>
-          </Link>
-        </div>
-        <Card className="glass-card">
+        <Card className="glass-card rounded-2xl">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-poppins font-bold">Set a new password</CardTitle>
           </CardHeader>
           <CardContent>{renderBody()}</CardContent>
         </Card>
       </motion.div>
-    </div>
+    </AuthLayout>
   );
 };
 

@@ -8,6 +8,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Eye, EyeOff, Mail, Lock } from 'lucide-react';
 import { SocialSignIn } from '@/components/auth/SocialSignIn';
+import { AuthLayout } from '@/components/auth/AuthLayout';
 import { useAuth } from '../contexts/AuthContext';
 
 const Login = () => {
@@ -70,37 +71,16 @@ const Login = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background p-4">
-      {/* Background Effects */}
-      <div className="absolute inset-0">
-        <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary/10 rounded-full filter blur-3xl animate-float" />
-        <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-secondary/10 rounded-full filter blur-3xl animate-float" style={{ animationDelay: '3s' }} />
-      </div>
-
+    <AuthLayout>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.8 }}
-        className="w-full max-w-md relative z-10"
+        className="w-full"
       >
-        {/* Logo */}
-        <motion.div
-          initial={{ scale: 0 }}
-          animate={{ scale: 1 }}
-          transition={{ duration: 0.6, delay: 0.2 }}
-          className="text-center mb-8"
-        >
-          <div className="flex items-center justify-center space-x-3 mb-4">
-            <div className="w-12 h-12 bg-gradient-primary rounded-xl flex items-center justify-center">
-              <span className="text-2xl font-poppins font-black text-primary-foreground">S</span>
-            </div>
-            <span className="text-3xl font-poppins font-black text-glow">SkillSphere</span>
-          </div>
-          <p className="text-muted-foreground">Sign in to your account</p>
-        </motion.div>
 
         {/* Login Form */}
-        <Card className="glass-card">
+        <Card className="glass-card rounded-2xl">
           <CardHeader className="text-center">
             <CardTitle className="text-2xl font-poppins font-bold">
               Welcome Back
@@ -252,7 +232,7 @@ const Login = () => {
           </CardContent>
         </Card>
       </motion.div>
-    </div>
+    </AuthLayout>
   );
 };
 
