@@ -1,8 +1,10 @@
-import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
+import { PageHero } from '@/components/marketing/PageHero';
+import { CtaBanner } from '@/components/marketing/CtaBanner';
+import { Reveal } from '@/components/motion/Reveal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -70,107 +72,47 @@ const Pricing = () => {
     },
   ];
 
-  const getCurrentPrice = (plan: any) => {
+  const getCurrentPrice = (plan: (typeof plans)[number]) => {
     return isAnnual ? plan.price.annual : plan.price.monthly;
   };
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navigation />
       
-      <div className="pt-20">
-        {/* Hero Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          className="container mx-auto px-6 py-16 text-center"
-        >
-          <motion.div
-            initial={{ opacity: 0, scale: 0.8 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="inline-block px-4 py-2 bg-gradient-cosmic rounded-full text-sm font-semibold text-foreground mb-6 border border-glass-border/30"
-          >
-            💰 Simple Pricing
-          </motion.div>
+      <PageHero
+        eyebrow="Pricing"
+        title={<>Simple plans, <span className="text-gradient">start free</span></>}
+        description="Start free and upgrade as you grow. Every plan includes the core features."
+      >
+        <div className="mt-8 inline-flex items-center gap-3 rounded-full border border-border/60 bg-card/50 px-4 py-2">
+          <span className={`text-sm ${!isAnnual ? 'text-foreground' : 'text-muted-foreground'}`}>Monthly</span>
+          <Switch checked={isAnnual} onCheckedChange={setIsAnnual} aria-label="Bill annually" />
+          <span className={`text-sm ${isAnnual ? 'text-foreground' : 'text-muted-foreground'}`}>Annual</span>
+          <Badge variant="outline" className={`border-secondary/40 text-secondary transition-opacity ${isAnnual ? 'opacity-100' : 'opacity-0'}`}>
+            Save up to 20%
+          </Badge>
+        </div>
+      </PageHero>
 
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 1, delay: 0.4 }}
-            className="text-5xl lg:text-6xl font-poppins font-black mb-6"
-          >
-            Choose Your{' '}
-            <span className="text-glow bg-gradient-primary bg-clip-text text-transparent">
-              Plan
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.6 }}
-            className="text-xl text-muted-foreground max-w-3xl mx-auto leading-relaxed mb-8"
-          >
-            Start free and upgrade as you grow. All plans include our core features with no hidden fees.
-          </motion.p>
-
-          {/* Billing Toggle */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.8 }}
-            className="flex items-center justify-center space-x-4 mb-8"
-          >
-            <span className={`text-sm ${!isAnnual ? 'text-foreground' : 'text-muted-foreground'}`}>
-              Monthly
-            </span>
-            <Switch
-              checked={isAnnual}
-              onCheckedChange={setIsAnnual}
-            />
-            <span className={`text-sm ${isAnnual ? 'text-foreground' : 'text-muted-foreground'}`}>
-              Annual
-            </span>
-            {isAnnual && (
-              <Badge className="bg-primary text-primary-foreground">
-                Save up to 20%
-              </Badge>
-            )}
-          </motion.div>
-        </motion.div>
-
+      <div>
         {/* Pricing Cards */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1 }}
-          className="container mx-auto px-6 py-16"
-        >
+        <div className="container mx-auto px-6 py-12">
           <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
             {plans.map((plan, index) => (
-              <motion.div
-                key={plan.name}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-                className="relative"
-              >
+              <Reveal key={plan.name} delay={index * 0.1} className="relative">
                 {plan.popular && (
-                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-primary text-primary-foreground px-4 py-1">
+                  <div className="absolute -top-4 left-1/2 z-10 -translate-x-1/2">
+                    <Badge className="bg-gradient-primary text-primary-foreground border-0 px-4 py-1 shadow-glow">
                       <Star className="w-3 h-3 mr-1" />
                       Most Popular
                     </Badge>
                   </div>
                 )}
                 
-                <Card className={`glass-card h-full relative ${
-                  plan.popular 
-                    ? 'border-primary/50 bg-primary/5' 
-                    : 'hover:bg-glass/30'
-                } transition-all duration-300`}>
+                <Card className={`glass-card card-hover h-full relative rounded-2xl ${
+                  plan.popular ? 'border-primary/50 ring-1 ring-primary/30' : ''
+                }`}>
                   <CardHeader className="text-center pb-6">
                     <div className={`w-12 h-12 ${plan.bgColor} ${plan.color} rounded-lg flex items-center justify-center mx-auto mb-4`}>
                       <plan.icon className="w-6 h-6" />
@@ -187,7 +129,7 @@ const Pricing = () => {
                     {/* Pricing */}
                     <div className="text-center">
                       <div className="flex items-baseline justify-center space-x-1">
-                        <span className="text-4xl font-poppins font-black text-foreground">
+                        <span className="text-5xl font-poppins font-extrabold text-foreground tabular-nums">
                           ${getCurrentPrice(plan)}
                         </span>
                         {plan.price.monthly > 0 && (
@@ -219,7 +161,7 @@ const Pricing = () => {
                       className={`w-full ${
                         plan.popular 
                           ? 'btn-primary' 
-                          : 'glass-card hover:bg-glass/30'
+                          : 'bg-muted text-foreground hover:bg-muted/70'
                       }`}
                     >
                       <Link
@@ -238,26 +180,16 @@ const Pricing = () => {
                     </Button>
                   </CardContent>
                 </Card>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
-        </motion.div>
+        </div>
 
         {/* FAQ Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.2 }}
-          className="container mx-auto px-6 py-16"
-        >
-          <div className="text-center mb-12">
-            <h2 className="text-4xl font-poppins font-black mb-4">
-              Frequently Asked{' '}
-              <span className="text-glow bg-gradient-secondary bg-clip-text text-transparent">
-                Questions
-              </span>
-            </h2>
-          </div>
+        <div className="container mx-auto px-6 py-16">
+          <Reveal className="text-center mb-10">
+            <h2 className="text-3xl sm:text-4xl font-extrabold">Frequently asked questions</h2>
+          </Reveal>
 
           <div className="grid md:grid-cols-2 gap-8 max-w-4xl mx-auto">
             {[
@@ -286,49 +218,21 @@ const Pricing = () => {
                 answer: 'Absolutely. We use enterprise-grade security and never share your personal data.',
               },
             ].map((faq, index) => (
-              <motion.div
-                key={faq.question}
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, delay: index * 0.1 }}
-              >
-                <Card className="glass-card">
+              <Reveal key={faq.question} delay={(index % 2) * 0.08}>
+                <Card className="glass-card h-full rounded-2xl">
                   <CardContent className="p-6">
                     <h3 className="font-semibold text-foreground mb-2">{faq.question}</h3>
                     <p className="text-sm text-muted-foreground">{faq.answer}</p>
                   </CardContent>
                 </Card>
-              </motion.div>
+              </Reveal>
             ))}
           </div>
-        </motion.div>
+        </div>
 
-        {/* CTA Section */}
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 1.4 }}
-          className="container mx-auto px-6 py-16"
-        >
-          <Card className="glass-card text-center p-12">
-            <h2 className="text-3xl font-poppins font-black mb-4">
-              Ready to Get Started?
-            </h2>
-            <p className="text-xl text-muted-foreground mb-8 max-w-2xl mx-auto">
-              Join thousands of professionals who are already using SkillSphere to accelerate their career growth.
-            </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <Button asChild className="btn-primary text-lg px-8 py-4">
-                <Link to="/register">Start Free Trial</Link>
-              </Button>
-              <Button asChild variant="outline" className="glass-card text-lg px-8 py-4">
-                <Link to="/contact?subject=sales">Contact Sales</Link>
-              </Button>
-            </div>
-          </Card>
-        </motion.div>
       </div>
-      
+
+      <CtaBanner title="Ready to get started?" />
       <Footer />
     </div>
   );

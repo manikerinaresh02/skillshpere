@@ -172,22 +172,24 @@ const Profile = () => {
   const subtitle = [user.role !== 'User' ? user.role : null, user.company].filter(Boolean).join(' at ');
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Navigation />
 
       <div className="pt-20">
         <div className="container mx-auto px-6 py-8">
           {/* Profile Header */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-8">
-            <Card className="glass-card">
-              <CardContent className="p-8">
+            <Card className="glass-card relative overflow-hidden rounded-2xl">
+              <div className="h-24 bg-gradient-primary opacity-70 sm:h-28" aria-hidden />
+              <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-grid opacity-40" aria-hidden />
+              <CardContent className="relative p-6 sm:p-8">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center space-y-6 lg:space-y-0 lg:space-x-8">
                   {/* Avatar Section */}
-                  <div className="flex flex-col items-center space-y-4">
+                  <div className="-mt-20 flex flex-col items-center space-y-4 self-center sm:-mt-24 lg:self-start">
                     <div className="relative">
-                      <Avatar className="w-32 h-32 border-4 border-primary/20">
+                      <Avatar className="w-28 h-28 sm:w-32 sm:h-32 border-4 border-card shadow-glow">
                         <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback className="bg-primary/10 text-primary font-bold text-3xl">{initials}</AvatarFallback>
+                        <AvatarFallback className="bg-card bg-gradient-to-br from-primary/20 to-card text-primary font-bold text-3xl">{initials}</AvatarFallback>
                       </Avatar>
                       <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={handleAvatarChange} />
                       <Button
@@ -211,8 +213,8 @@ const Profile = () => {
                   <div className="flex-1 space-y-4">
                     <div className="grid md:grid-cols-2 gap-4">
                       <div className="flex items-center space-x-3">
-                        <Mail className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm">{user.email}</span>
+                        <Mail className="w-4 h-4 shrink-0 text-muted-foreground" />
+                        <span className="min-w-0 break-all text-sm">{user.email}</span>
                       </div>
                       <div className="flex items-center space-x-3">
                         <Briefcase className="w-4 h-4 text-muted-foreground" />
@@ -245,7 +247,7 @@ const Profile = () => {
                         setIsEditing(!isEditing);
                         setActiveTab('profile');
                       }}
-                      className="glass-card"
+                      className="bg-card/60"
                       disabled={isSaving}
                     >
                       {isEditing ? <X className="w-4 h-4 mr-2" /> : <Edit className="w-4 h-4 mr-2" />}
@@ -266,7 +268,7 @@ const Profile = () => {
           {/* Profile Tabs */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.2 }}>
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-              <TabsList className="glass-card flex-wrap h-auto">
+              <TabsList className="flex-wrap h-auto">
                 <TabsTrigger value="profile" className="flex items-center space-x-2"><User className="w-4 h-4" /><span>Profile</span></TabsTrigger>
                 <TabsTrigger value="settings" className="flex items-center space-x-2"><Settings className="w-4 h-4" /><span>Settings</span></TabsTrigger>
                 <TabsTrigger value="notifications" className="flex items-center space-x-2"><Bell className="w-4 h-4" /><span>Notifications</span></TabsTrigger>
@@ -276,7 +278,7 @@ const Profile = () => {
               <TabsContent value="profile" className="space-y-6">
                 <div className="grid md:grid-cols-2 gap-6">
                   {/* Personal Information */}
-                  <Card className="glass-card">
+                  <Card className="glass-card rounded-2xl">
                     <CardHeader>
                       <CardTitle className="flex items-center space-x-2"><User className="w-5 h-5" /><span>Personal Information</span></CardTitle>
                     </CardHeader>
@@ -307,7 +309,7 @@ const Profile = () => {
                   </Card>
 
                   {/* Professional Information */}
-                  <Card className="glass-card">
+                  <Card className="glass-card rounded-2xl">
                     <CardHeader>
                       <CardTitle className="flex items-center space-x-2"><Building className="w-5 h-5" /><span>Professional Information</span></CardTitle>
                     </CardHeader>
@@ -341,7 +343,7 @@ const Profile = () => {
                 </div>
 
                 {/* Bio */}
-                <Card className="glass-card">
+                <Card className="glass-card rounded-2xl">
                   <CardHeader><CardTitle>About</CardTitle></CardHeader>
                   <CardContent>
                     <Label htmlFor="bio" className="sr-only">About you</Label>
@@ -352,7 +354,7 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="settings" className="space-y-6">
-                <Card className="glass-card">
+                <Card className="glass-card rounded-2xl">
                   <CardHeader>
                     <CardTitle className="flex items-center space-x-2"><Settings className="w-5 h-5" /><span>Account Settings</span></CardTitle>
                   </CardHeader>
@@ -376,7 +378,7 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="notifications" className="space-y-6">
-                <Card className="glass-card">
+                <Card className="glass-card rounded-2xl">
                   <CardHeader>
                     <CardTitle className="flex items-center space-x-2"><Bell className="w-5 h-5" /><span>Notification Preferences</span></CardTitle>
                   </CardHeader>
@@ -395,7 +397,7 @@ const Profile = () => {
               </TabsContent>
 
               <TabsContent value="security" className="space-y-6">
-                <Card className="glass-card">
+                <Card className="glass-card rounded-2xl">
                   <CardHeader>
                     <CardTitle className="flex items-center space-x-2"><Shield className="w-5 h-5" /><span>Security Settings</span></CardTitle>
                   </CardHeader>

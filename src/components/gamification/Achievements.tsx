@@ -14,9 +14,9 @@ import {
 } from '@/services/achievements';
 
 const RARITY_STYLES: Record<Rarity, string> = {
-  legendary: 'text-purple-300 bg-purple-500/15 border-purple-500/30',
-  epic: 'text-blue-300 bg-blue-500/15 border-blue-500/30',
-  rare: 'text-emerald-300 bg-emerald-500/15 border-emerald-500/30',
+  legendary: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
+  epic: 'text-primary-glow bg-primary/15 border-primary/30',
+  rare: 'text-secondary bg-secondary/15 border-secondary/30',
   common: 'text-muted-foreground bg-muted border-border',
 };
 
@@ -198,21 +198,21 @@ export const Achievements = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="glass-card">
           <CardContent className="p-6 text-center">
-            <CheckCircle className="w-8 h-8 text-emerald-400 mx-auto mb-2" />
+            <CheckCircle className="w-8 h-8 text-secondary mx-auto mb-2" />
             <div className="text-2xl font-bold">{reached.length}</div>
             <div className="text-sm text-muted-foreground">Unlocked</div>
           </CardContent>
         </Card>
         <Card className="glass-card">
           <CardContent className="p-6 text-center">
-            <Target className="w-8 h-8 text-blue-400 mx-auto mb-2" />
+            <Target className="w-8 h-8 text-primary mx-auto mb-2" />
             <div className="text-2xl font-bold">{inProgress.length}</div>
             <div className="text-sm text-muted-foreground">In Progress</div>
           </CardContent>
         </Card>
         <Card className="glass-card">
           <CardContent className="p-6 text-center">
-            <TrendingUp className="w-8 h-8 text-purple-400 mx-auto mb-2" />
+            <TrendingUp className="w-8 h-8 text-amber-400 mx-auto mb-2" />
             <div className="text-2xl font-bold">{achievements.length ? Math.round((reached.length / achievements.length) * 100) : 0}%</div>
             <div className="text-sm text-muted-foreground">Completion</div>
           </CardContent>

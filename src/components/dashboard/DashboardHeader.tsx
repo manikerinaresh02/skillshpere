@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
+import { AnimatedValue } from '@/components/motion/AnimatedValue';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -97,16 +98,16 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: -20 }}
+      initial={{ opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.6 }}
-      className="container mx-auto px-0 sm:px-6 py-2 sm:py-8"
+      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
     >
-      <div className="glass-card rounded-2xl p-4 sm:p-6">
-        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
+      <div className="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-6">
+        <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-primary/15 blur-3xl" aria-hidden />
+        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
           {/* User Info */}
           <div className="flex items-center space-x-4">
-            <Avatar className="w-16 h-16 border-2 border-primary/20">
+            <Avatar className="w-16 h-16 ring-2 ring-primary/40 ring-offset-2 ring-offset-card">
               <AvatarImage src={user?.avatar} alt={name} />
               <AvatarFallback className="bg-primary/10 text-primary font-bold text-xl">
                 {name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'U'}
@@ -114,8 +115,8 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
             </Avatar>
 
             <div>
-              <h1 className="text-2xl font-poppins font-bold text-foreground">
-                Welcome back, {firstName}! 👋
+              <h1 className="text-xl sm:text-2xl font-poppins font-bold text-foreground">
+                Welcome back, <span className="text-gradient">{firstName}</span>
               </h1>
               <p className="text-muted-foreground">
                 {subtitle || (
@@ -127,13 +128,13 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
 
           {/* Quick Actions */}
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <Button asChild variant="outline" size="sm" className="glass-card">
+            <Button asChild variant="outline" size="sm" className="bg-card/50">
               <Link to="/profile?tab=notifications">
                 <Bell className="w-4 h-4 mr-2" />
                 Notifications
               </Link>
             </Button>
-            <Button asChild variant="outline" size="sm" className="glass-card">
+            <Button asChild variant="outline" size="sm" className="bg-card/50">
               <Link to="/profile?tab=settings">
                 <Settings className="w-4 h-4 mr-2" />
                 Settings
@@ -147,20 +148,20 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
         </div>
 
         {/* Quick Stats */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mt-6 pt-6 border-t border-glass-border/20">
+        <div className="relative grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
           {stats.map((stat, index) => (
             <motion.div
               key={stat.label}
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.5, delay: index * 0.1 }}
-              className="text-center"
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.4, delay: 0.1 + index * 0.06 }}
+              className="rounded-xl border border-border/60 bg-background/40 p-3 sm:p-4"
             >
-              <div className="text-2xl font-poppins font-bold text-foreground">
-                {stat.value}
-              </div>
-              <div className="text-sm text-muted-foreground mb-1">
+              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-1">
                 {stat.label}
+              </div>
+              <div className="text-xl sm:text-2xl font-poppins font-bold text-foreground mb-1">
+                <AnimatedValue value={stat.value} />
               </div>
               <div className="text-xs text-muted-foreground">
                 {stat.note}
@@ -169,7 +170,7 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
           ))}
         </div>
         {skills.length > 0 && (
-          <div className="mt-6 pt-6 border-t border-glass-border/20">
+          <div className="relative mt-6 pt-6 border-t border-border/60">
             <p className="text-sm text-muted-foreground mb-2">Skills you're tracking</p>
             <div className="flex flex-wrap gap-2">
               {skills.map(skill => (
@@ -216,7 +217,7 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
                     key={skill}
                     type="button"
                     onClick={() => setNewSkills(prev => (prev.trim() ? `${prev.replace(/,\s*$/, '')}, ${skill}` : skill))}
-                    className="text-xs rounded-full border border-glass-border/40 px-3 py-1 hover:bg-glass/30"
+                    className="text-xs rounded-full border border-border px-3 py-1 hover:border-primary/40 hover:bg-primary/10"
                   >
                     + {skill}
                   </button>

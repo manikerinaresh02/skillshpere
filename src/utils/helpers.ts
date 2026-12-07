@@ -98,7 +98,7 @@ export const getStatusColor = (status: string): string => {
       return 'text-secondary';
     case 'intermediate':
     case 'warning':
-      return 'text-accent';
+      return 'text-amber-400';
     case 'beginner':
     case 'upcoming':
     case 'error':
@@ -119,7 +119,7 @@ export const getStatusBgColor = (status: string): string => {
       return 'bg-secondary/10';
     case 'intermediate':
     case 'warning':
-      return 'bg-accent/10';
+      return 'bg-amber-500/10';
     case 'beginner':
     case 'upcoming':
     case 'error':

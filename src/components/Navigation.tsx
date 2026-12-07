@@ -3,7 +3,8 @@ import { Button } from '@/components/ui/button';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { LogOut, Menu, X } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { Logo } from './brand/Logo';
 
 export const Navigation = () => {
   const location = useLocation();
@@ -14,13 +15,21 @@ export const Navigation = () => {
     navigate('/', { replace: true });
   };
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [scrolled, setScrolled] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 8);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   const navItems = [
     { label: 'Home', href: '/', active: location.pathname === '/' },
     { label: 'Dashboard', href: '/dashboard', active: location.pathname === '/dashboard' },
-    { label: 'Features', href: '/features' },
-    { label: 'Pricing', href: '/pricing' },
-    { label: 'Contact', href: '/contact' },
+    { label: 'Features', href: '/features', active: location.pathname === '/features' },
+    { label: 'Pricing', href: '/pricing', active: location.pathname === '/pricing' },
+    { label: 'Contact', href: '/contact', active: location.pathname === '/contact' },
   ];
 
   const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
@@ -33,66 +42,52 @@ export const Navigation = () => {
     <motion.nav
       initial={{ y: -20, opacity: 0 }}
       animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.8 }}
-      className="fixed top-0 left-0 right-0 z-50 glass-card border-b border-glass-border/20"
+      transition={{ duration: 0.5 }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300 border-b ${
+        scrolled || isMobileMenuOpen
+          ? 'bg-background/80 backdrop-blur-xl border-border/60'
+          : 'bg-transparent border-transparent'
+      }`}
     >
-      <div className="container mx-auto px-6 py-4">
+      <div className="container mx-auto px-6 py-3">
         <div className="flex items-center justify-between">
-          {/* Logo */}
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.2 }}
-            className="flex items-center space-x-3"
-          >
-            <Link to="/" className="flex items-center space-x-3">
-              <div className="w-10 h-10 bg-gradient-primary rounded-xl flex items-center justify-center">
-                <span className="text-lg font-poppins font-black text-primary-foreground">S</span>
-              </div>
-              <span className="text-2xl font-poppins font-black text-glow">SkillSphere</span>
-            </Link>
-          </motion.div>
+          <Logo size={34} />
 
           {/* Desktop Navigation Items */}
-          <div className="hidden md:flex items-center space-x-8">
-            {navItems.map((item, index) => (
-              <motion.div
+          <div className="hidden md:flex items-center gap-1 rounded-full border border-border/60 bg-card/40 p-1">
+            {navItems.map(item => (
+              <Link
                 key={item.label}
-                initial={{ y: -10, opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.1 * index }}
+                to={item.href}
+                aria-current={item.active ? 'page' : undefined}
+                className={`relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${
+                  item.active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                }`}
               >
-                <Link
-                  to={item.href}
-                  className={`font-lato font-medium transition-all duration-300 hover:text-primary ${
-                    item.active
-                      ? 'text-primary text-glow'
-                      : 'text-muted-foreground hover:text-foreground'
-                  }`}
-                >
-                  {item.label}
-                </Link>
-              </motion.div>
+                {item.active && (
+                  <motion.span
+                    layoutId="nav-pill"
+                    className="absolute inset-0 rounded-full bg-muted"
+                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
+                  />
+                )}
+                <span className="relative">{item.label}</span>
+              </Link>
             ))}
           </div>
 
           {/* Desktop CTA Buttons */}
-          <motion.div
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.6, delay: 0.4 }}
-            className="hidden md:flex items-center space-x-3"
-          >
+          <div className="hidden md:flex items-center gap-2">
             {isAuthenticated ? (
               <>
-                <Button asChild variant="outline" className="glass-card">
+                <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
                   <Link to="/profile">
                     Profile
                   </Link>
                 </Button>
                 <Button 
-                  variant="outline" 
-                  className="glass-card text-destructive hover:text-destructive"
+                  variant="ghost" 
+                  className="text-muted-foreground hover:text-destructive"
                   onClick={handleLogout}
                 >
                   <LogOut className="w-4 h-4 mr-2" />
@@ -101,7 +96,7 @@ export const Navigation = () => {
               </>
             ) : (
               <>
-                <Button asChild variant="outline" className="glass-card">
+                <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
                   <Link to="/login">
                     Sign In
                   </Link>
@@ -113,7 +108,7 @@ export const Navigation = () => {
                 </Button>
               </>
             )}
-          </motion.div>
+          </div>
 
           {/* Mobile Menu Button */}
           <div className="md:hidden">
@@ -121,7 +116,7 @@ export const Navigation = () => {
               variant="outline"
               size="sm"
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="glass-card"
+              className="bg-card/60"
               aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
               aria-expanded={isMobileMenuOpen}
             >
@@ -136,7 +131,7 @@ export const Navigation = () => {
             initial={{ opacity: 0, y: -10 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
-            className="md:hidden mt-4 pt-4 border-t border-glass-border/20"
+            className="md:hidden mt-3 pt-3 pb-2 border-t border-border/60"
           >
             {/* Mobile Navigation Items */}
             <div className="space-y-2 mb-4">
@@ -145,10 +140,10 @@ export const Navigation = () => {
                   key={item.label}
                   to={item.href}
                   onClick={() => setIsMobileMenuOpen(false)}
-                  className={`block py-2 px-3 rounded-lg font-lato font-medium transition-all duration-300 ${
+                  className={`block py-2 px-3 rounded-lg font-medium transition-colors duration-200 ${
                     item.active
-                      ? 'bg-primary text-primary-foreground'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-glass/20'
+                      ? 'bg-muted text-foreground'
+                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
                   }`}
                 >
                   {item.label}
@@ -160,14 +155,14 @@ export const Navigation = () => {
             <div className="space-y-2">
               {isAuthenticated ? (
                 <>
-                  <Button asChild variant="outline" className="glass-card w-full">
+                  <Button asChild variant="outline" className="w-full">
                     <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
                       Profile
                     </Link>
                   </Button>
                   <Button 
                     variant="outline" 
-                    className="glass-card text-destructive hover:text-destructive w-full"
+                    className="text-destructive hover:text-destructive w-full"
                     onClick={() => {
                       setIsMobileMenuOpen(false);
                       handleLogout();
@@ -179,7 +174,7 @@ export const Navigation = () => {
                 </>
               ) : (
                 <>
-                  <Button asChild variant="outline" className="glass-card w-full">
+                  <Button asChild variant="outline" className="w-full">
                     <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
                       Sign In
                     </Link>

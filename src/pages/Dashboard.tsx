@@ -21,7 +21,8 @@ import {
   Activity,
   Users,
   Trophy,
-  Video
+  Video,
+  Sparkles
 } from 'lucide-react';
 
 const Dashboard = () => {
@@ -42,13 +43,13 @@ const Dashboard = () => {
     },
     {
       id: 'market',
-      label: 'Market Insights',
+      label: 'Market',
       icon: <TrendingUp className="w-4 h-4" />,
       component: (<ErrorBoundary><MarketInsights /></ErrorBoundary>)
     },
     {
       id: 'skills',
-      label: 'Skill Assessment',
+      label: 'Assessment',
       icon: <Brain className="w-4 h-4" />,
       component: (<ErrorBoundary><SkillAssessment /></ErrorBoundary>)
     },
@@ -66,13 +67,13 @@ const Dashboard = () => {
     },
     {
       id: 'ai',
-      label: 'AI Recommendations',
-      icon: <Brain className="w-4 h-4" />,
+      label: 'Recommendations',
+      icon: <Sparkles className="w-4 h-4" />,
       component: (<ErrorBoundary><LearningRecommendations /></ErrorBoundary>)
     },
     {
       id: 'analytics',
-      label: 'Learning Analytics',
+      label: 'Analytics',
       icon: <Activity className="w-4 h-4" />,
       component: (<ErrorBoundary><LearningAnalytics /></ErrorBoundary>)
     },
@@ -100,33 +101,45 @@ const Dashboard = () => {
   const activeComponent = tabs.find(tab => tab.id === activeTab)?.component;
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-muted/20">
+    <div className="min-h-screen">
       <Navigation />
-      <div className="container mx-auto px-4 sm:px-6 py-4 sm:py-8 pt-20 sm:pt-24">
-        <div className="glass-card rounded-xl p-1 mb-8">
-          <div className="flex space-x-1 overflow-x-auto scrollbar-hide">
-            {tabs.map((tab) => (
-              <button
-                key={tab.id}
-                onClick={() => setActiveTab(tab.id)}
-                className={`flex-shrink-0 flex items-center justify-center space-x-1 sm:space-x-2 py-2 sm:py-3 px-2 sm:px-4 rounded-lg font-medium transition-all duration-300 whitespace-nowrap text-sm sm:text-base ${
-                  activeTab === tab.id
-                    ? 'bg-primary text-primary-foreground shadow-glow'
-                    : 'text-muted-foreground hover:text-foreground hover:bg-glass/20'
-                }`}
-              >
-                <span className="w-4 h-4">{tab.icon}</span>
-                <span className="hidden xs:inline sm:inline">{tab.label}</span>
-              </button>
-            ))}
+      <div className="container mx-auto px-4 sm:px-6 pb-12 pt-20 sm:pt-24">
+        <nav
+          aria-label="Dashboard sections"
+          className="sticky top-16 z-30 -mx-4 mb-6 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl sm:mx-0 sm:mb-8 sm:rounded-2xl sm:border sm:bg-card/60 sm:px-1.5"
+        >
+          <div className="flex gap-1 overflow-x-auto py-1.5 scrollbar-hide">
+            {tabs.map((tab) => {
+              const active = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  onClick={() => setActiveTab(tab.id)}
+                  aria-current={active ? 'page' : undefined}
+                  className={`relative flex flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-200 xl:px-4 ${
+                    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="dashboard-tab"
+                      className="absolute inset-0 rounded-xl border border-primary/30 bg-primary/10"
+                      transition={{ type: 'spring', stiffness: 400, damping: 34 }}
+                    />
+                  )}
+                  <span className={`relative ${active ? 'text-primary' : ''}`}>{tab.icon}</span>
+                  <span className="relative">{tab.label}</span>
+                </button>
+              );
+            })}
           </div>
-        </div>
-        
+        </nav>
+
         <motion.div
           key={activeTab}
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         >
           {activeComponent}
         </motion.div>
