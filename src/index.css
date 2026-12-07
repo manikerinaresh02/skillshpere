@@ -288,3 +288,15 @@
     animation: none;
   }
 }
+
+/* Light spot on cards tilted by useTiltCards */
+.glass-card.tilt-active {
+  background-image:
+    radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), hsl(0 0% 100% / 0.06), transparent 45%),
+    var(--gradient-glass);
+  border-color: hsl(var(--primary) / 0.35);
+}
+[data-tilt].tilt-active:not(.glass-card) {
+  background-image: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), hsl(0 0% 100% / 0.06), transparent 50%);
+  border-color: hsl(var(--primary) / 0.35);
+}

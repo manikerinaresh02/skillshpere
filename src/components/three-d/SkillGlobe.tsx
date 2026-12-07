@@ -14,7 +14,7 @@ const TAGS = [
  * A slowly turning wireframe globe with skill tags orbiting it, drawn with CSS
  * 3D transforms. Purely decorative. It holds still when reduce-motion is on.
  */
-export const SkillGlobe = ({ size = 260, className }: { size?: number; className?: string }) => {
+export const SkillGlobe = ({ size = 260, className, showTags = true }: { size?: number; className?: string; showTags?: boolean }) => {
   const r = size / 2;
   return (
     <div
@@ -52,7 +52,7 @@ export const SkillGlobe = ({ size = 260, className }: { size?: number; className
           );
         })}
 
-        {TAGS.map(tag => (
+        {showTags && TAGS.map(tag => (
           <div
             key={tag.label}
             className="absolute left-1/2 top-1/2"

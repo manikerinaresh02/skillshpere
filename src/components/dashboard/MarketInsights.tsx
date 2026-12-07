@@ -429,7 +429,7 @@ export const MarketInsights = () => {
           ) : (
             <ul className="space-y-3">
               {snapshot.jobs.map(job => (
-                <li key={job.id} className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors">
+                <li key={job.id} data-tilt className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="min-w-0">
                       <h4 className="font-semibold text-foreground">{job.title}</h4>
@@ -482,7 +482,7 @@ export const MarketInsights = () => {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {topSkills.map(skill => (
-                <div key={skill.skill} className="p-4 rounded-lg border border-glass-border/20" data-testid="skill-demand-card">
+                <div key={skill.skill} data-tilt className="p-4 rounded-lg border border-glass-border/20" data-testid="skill-demand-card">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-foreground">{skill.label}</h4>
                     {userSkills.includes(skill.skill) && <Badge variant="secondary" className="text-xs">Your skill</Badge>}
