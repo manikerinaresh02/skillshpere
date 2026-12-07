@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { motion, useMotionTemplate, useMotionValue, useReducedMotion, useSpring, useTransform } from 'framer-motion';
+import { useReducedMotion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 
 const MAX_TILT = 6; // degrees
@@ -9,7 +9,9 @@ const MAX_TILT = 6; // degrees
  * reflection. Does nothing on touch screens or when reduce-motion is on.
  */
 export const TiltCard = ({ children, className }: { children: ReactNode; className?: string }) => {
-  const ref = useRef<HTMLDivElement>(null);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const glareRef = useRef<HTMLDivElement>(null);
+  const frame = useRef<number>();
   const reduce = useReducedMotion();
   const [finePointer, setFinePointer] = useState(false);
 
@@ -22,49 +24,57 @@ export const TiltCard = ({ children, className }: { children: ReactNode; classNa
     return () => query.removeEventListener?.('change', onChange);
   }, []);
 
-  const px = useMotionValue(0.5);
-  const py = useMotionValue(0.5);
-  const spring = { stiffness: 160, damping: 18, mass: 0.4 };
-  const rotateX = useSpring(useTransform(py, [0, 1], [MAX_TILT, -MAX_TILT]), spring);
-  const rotateY = useSpring(useTransform(px, [0, 1], [-MAX_TILT, MAX_TILT]), spring);
-  const glareX = useTransform(px, v => `${v * 100}%`);
-  const glareY = useTransform(py, v => `${v * 100}%`);
-  const glare = useMotionTemplate`radial-gradient(500px circle at ${glareX} ${glareY}, hsl(0 0% 100% / 0.07), transparent 45%)`;
-  const [hovering, setHovering] = useState(false);
+  useEffect(() => () => {
+    if (frame.current) cancelAnimationFrame(frame.current);
+  }, []);
 
   const enabled = finePointer && !reduce;
+  if (!enabled) return <div className={className}>{children}</div>;
 
   const onMove = (e: React.PointerEvent) => {
-    const rect = ref.current?.getBoundingClientRect();
-    if (!rect) return;
-    px.set((e.clientX - rect.left) / rect.width);
-    py.set((e.clientY - rect.top) / rect.height);
-  };
-  const reset = () => {
-    px.set(0.5);
-    py.set(0.5);
-    setHovering(false);
+    const card = cardRef.current;
+    if (!card) return;
+    const rect = card.getBoundingClientRect();
+    const x = (e.clientX - rect.left) / rect.width;
+    const y = (e.clientY - rect.top) / rect.height;
+    if (frame.current) cancelAnimationFrame(frame.current);
+    frame.current = requestAnimationFrame(() => {
+      card.style.transition = 'transform 120ms ease-out';
+      card.style.transform = `rotateX(${(0.5 - y) * 2 * MAX_TILT}deg) rotateY(${(x - 0.5) * 2 * MAX_TILT}deg)`;
+      if (glareRef.current) {
+        glareRef.current.style.opacity = '1';
+        glareRef.current.style.background =
+          `radial-gradient(500px circle at ${x * 100}% ${y * 100}%, hsl(0 0% 100% / 0.07), transparent 45%)`;
+      }
+    });
   };
 
-  if (!enabled) return <div className={className}>{children}</div>;
+  const onLeave = () => {
+    if (frame.current) cancelAnimationFrame(frame.current);
+    const card = cardRef.current;
+    if (card) {
+      card.style.transition = 'transform 500ms cubic-bezier(0.22, 1, 0.36, 1)';
+      card.style.transform = 'rotateX(0deg) rotateY(0deg)';
+    }
+    if (glareRef.current) glareRef.current.style.opacity = '0';
+  };
 
   return (
     <div className={cn('[perspective:1200px]', className)}>
-      <motion.div
-        ref={ref}
+      <div
+        ref={cardRef}
+        data-tilt-card
         onPointerMove={onMove}
-        onPointerEnter={() => setHovering(true)}
-        onPointerLeave={reset}
-        style={{ rotateX, rotateY, transformStyle: 'preserve-3d' }}
-        className="relative"
+        onPointerLeave={onLeave}
+        className="relative will-change-transform [transform-style:preserve-3d]"
       >
         {children}
-        <motion.div
+        <div
+          ref={glareRef}
           aria-hidden
-          className="pointer-events-none absolute inset-0 rounded-2xl transition-opacity duration-300"
-          style={{ background: glare, opacity: hovering ? 1 : 0 }}
+          className="pointer-events-none absolute inset-0 rounded-2xl opacity-0 transition-opacity duration-300"
         />
-      </motion.div>
+      </div>
     </div>
   );
 };
