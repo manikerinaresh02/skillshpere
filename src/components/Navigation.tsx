@@ -2,13 +2,15 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import { LogOut, Menu, X } from 'lucide-react';
+import { Inbox, LogOut, Menu, X } from 'lucide-react';
+import { useIsAdmin } from '@/hooks/use-is-admin';
 import { useEffect, useState } from 'react';
 import { Logo } from './brand/Logo';
 
 export const Navigation = () => {
   const location = useLocation();
   const { isAuthenticated, logout } = useAuth();
+  const { isAdmin } = useIsAdmin();
   const navigate = useNavigate();
   const handleLogout = async () => {
     await logout();
@@ -80,6 +82,14 @@ export const Navigation = () => {
           <div className="hidden md:flex items-center gap-2">
             {isAuthenticated ? (
               <>
+                {isAdmin && (
+                  <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
+                    <Link to="/admin/messages">
+                      <Inbox className="w-4 h-4 mr-2" />
+                      Inbox
+                    </Link>
+                  </Button>
+                )}
                 <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
                   <Link to="/profile">
                     Profile
@@ -155,6 +165,14 @@ export const Navigation = () => {
             <div className="space-y-2">
               {isAuthenticated ? (
                 <>
+                  {isAdmin && (
+                    <Button asChild variant="outline" className="w-full">
+                      <Link to="/admin/messages" onClick={() => setIsMobileMenuOpen(false)}>
+                        <Inbox className="w-4 h-4 mr-2" />
+                        Inbox
+                      </Link>
+                    </Button>
+                  )}
                   <Button asChild variant="outline" className="w-full">
                     <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
                       Profile

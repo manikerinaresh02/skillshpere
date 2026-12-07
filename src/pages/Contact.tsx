@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
@@ -13,11 +13,10 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Mail, Phone, MapPin, Clock, Send, MessageSquare, Building } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
+import { CONTACT_SUBJECTS as SUBJECTS, CONTACT_SUBJECT_LABELS as SUBJECT_LABELS, type ContactSubject as Subject } from '@/lib/contact';
+import { Bug, KeyRound, Lightbulb, Mail, MessageSquare, Send } from 'lucide-react';
 
-const SUBJECTS = ['general', 'sales', 'support', 'partnership', 'feedback', 'meeting'] as const;
-type Subject = typeof SUBJECTS[number];
+const SENT_MESSAGE = "Message sent. We'll reply to the email address you gave.";
 
 const emptyForm = {
   firstName: '',
@@ -27,10 +26,51 @@ const emptyForm = {
   message: '',
 };
 
+const TIPS = [
+  {
+    icon: KeyRound,
+    title: "Can't sign in?",
+    text: (
+      <>
+        Try <Link to="/forgot-password" className="text-primary hover:underline">resetting your password</Link> first.
+        If the reset email doesn't arrive, check your spam folder.
+      </>
+    ),
+  },
+  {
+    icon: Bug,
+    title: 'Found a bug?',
+    text: 'Tell us what you clicked, what you expected and what happened instead. The page address helps too.',
+  },
+  {
+    icon: Lightbulb,
+    title: 'Have an idea?',
+    text: 'Feature requests are welcome. Tell us what you are trying to do and we will see how SkillSphere can help.',
+  },
+];
+
+const FAQ = [
+  {
+    question: 'How quickly will I hear back?',
+    answer: 'SkillSphere is run by a small team. We read every message and reply by email, usually within a few days.',
+  },
+  {
+    question: 'Is SkillSphere free?',
+    answer: 'Yes. Everything you see in the dashboard today is free. Paid plans may come later; see the Pricing page.',
+  },
+  {
+    question: 'How do I delete my account?',
+    answer: 'Send us a message from the email address on your account with the subject "Help with my account" and we will delete it and your data.',
+  },
+  {
+    question: 'Where does the job data come from?',
+    answer: 'Job counts, salaries and job ads come from the Adzuna jobs API and are refreshed regularly.',
+  },
+];
+
 const Contact = () => {
   const [searchParams] = useSearchParams();
   const { user } = useAuth();
-  const formRef = useRef<HTMLDivElement>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSent, setIsSent] = useState(false);
   const [form, setForm] = useState(emptyForm);
@@ -73,326 +113,145 @@ const Contact = () => {
 
     if (error) {
       console.error('Error sending contact message:', error);
-      toast.error('Your message could not be sent. Please try again, or email us at hello@skillsphere.com.');
+      toast.error('Your message could not be sent. Please check your connection and try again.');
       return;
     }
 
-    toast.success("Thanks! Your message has been sent. We'll get back to you soon.");
+    toast.success("Thanks! Your message has been sent.");
     setIsSent(true);
     setForm(emptyForm);
     setSubject('general');
   };
 
-  const requestMeeting = () => {
-    setSubject('meeting');
-    setIsSent(false);
-    formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-  };
-
-  const contactInfo = [
-    {
-      icon: Mail,
-      title: 'Email',
-      value: 'hello@skillsphere.com',
-      description: 'We\'ll respond within 24 hours',
-    },
-    {
-      icon: Phone,
-      title: 'Phone',
-      value: '+1 (555) 123-4567',
-      description: 'Mon-Fri from 8am to 6pm PST',
-    },
-    {
-      icon: MapPin,
-      title: 'Office',
-      value: 'San Francisco, CA',
-      description: 'Visit us at our headquarters',
-    },
-    {
-      icon: Clock,
-      title: 'Support Hours',
-      value: '24/7 Available',
-      description: 'Get help anytime, anywhere',
-    },
-  ];
-
-  const departments = [
-    {
-      name: 'Sales',
-      description: 'Get pricing and plan information',
-      email: 'sales@skillsphere.com',
-      response: 'Within 2 hours',
-    },
-    {
-      name: 'Support',
-      description: 'Technical help and troubleshooting',
-      email: 'support@skillsphere.com',
-      response: 'Within 4 hours',
-    },
-    {
-      name: 'Partnerships',
-      description: 'Business development and partnerships',
-      email: 'partnerships@skillsphere.com',
-      response: 'Within 24 hours',
-    },
-  ];
-
   return (
     <div className="min-h-screen">
       <Navigation />
-      
+
       <PageHero
         eyebrow="Contact"
         title={<>Let's <span className="text-gradient">talk</span></>}
-        description="Questions, feedback or partnership ideas? Send us a message and we'll get back to you as soon as we can."
+        description="Questions, feedback or a problem with your account? Send us a message and we'll reply by email."
       />
-      <div>
-        {/* Contact Information */}
-        <Reveal
-          className="container mx-auto px-6 pt-4 pb-8"
-        >
-          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
-            {contactInfo.map((info, index) => (
-              <Reveal
-                key={info.title} delay={(index % 4) * 0.06}
-              >
-                <Card className="glass-card card-hover rounded-2xl text-center p-6">
-                  <div className="w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center mx-auto mb-4">
-                    <info.icon className="w-6 h-6 text-primary" />
+
+      <section className="container mx-auto px-6 pb-16">
+        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+          <Reveal>
+            <Card className="glass-card rounded-2xl">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <MessageSquare className="h-5 w-5 text-primary" />
+                  Send us a message
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {isSent && (
+                  <div role="status" className="mb-4 rounded-lg border border-secondary/30 bg-secondary/10 p-4 text-sm">
+                    {SENT_MESSAGE}
                   </div>
-                  <h3 className="font-semibold text-foreground mb-2">{info.title}</h3>
-                  <p className="text-lg font-bold text-primary mb-1">{info.value}</p>
-                  <p className="text-sm text-muted-foreground">{info.description}</p>
-                </Card>
-              </Reveal>
-            ))}
-          </div>
-        </Reveal>
-
-        {/* Contact Form and Departments */}
-        <Reveal
-          className="container mx-auto px-6 py-16"
-        >
-          <div className="grid lg:grid-cols-2 gap-12">
-            {/* Contact Form */}
-            <Reveal
-            >
-              <Card className="glass-card scroll-mt-24" ref={formRef}>
-                <CardHeader>
-                  <CardTitle className="flex items-center space-x-2">
-                    <MessageSquare className="w-5 h-5" />
-                    <span>Send us a Message</span>
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {isSent && (
-                    <div role="status" className="mb-4 rounded-lg border border-primary/30 bg-primary/10 p-4 text-sm">
-                      Message sent. We usually reply within 24 hours.
+                )}
+                <form onSubmit={handleSubmit} className="space-y-4">
+                  <div className="grid gap-4 md:grid-cols-2">
+                    <div className="space-y-2">
+                      <Label htmlFor="firstName">First Name</Label>
+                      <Input id="firstName" required maxLength={100} value={form.firstName} onChange={updateField('firstName')} />
                     </div>
-                  )}
-                  <form onSubmit={handleSubmit} className="space-y-4">
-                    <div className="grid md:grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="firstName">First Name</Label>
-                        <Input id="firstName" required maxLength={100} value={form.firstName} onChange={updateField('firstName')} />
-                      </div>
-                      <div className="space-y-2">
-                        <Label htmlFor="lastName">Last Name</Label>
-                        <Input id="lastName" required maxLength={100} value={form.lastName} onChange={updateField('lastName')} />
-                      </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">Last Name</Label>
+                      <Input id="lastName" required maxLength={100} value={form.lastName} onChange={updateField('lastName')} />
                     </div>
+                  </div>
 
+                  <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
                       <Label htmlFor="email">Email</Label>
                       <Input id="email" type="email" required maxLength={320} value={form.email} onChange={updateField('email')} />
                     </div>
-
                     <div className="space-y-2">
-                      <Label htmlFor="company">Company</Label>
+                      <Label htmlFor="company">Company <span className="text-muted-foreground">(optional)</span></Label>
                       <Input id="company" maxLength={200} value={form.company} onChange={updateField('company')} />
                     </div>
+                  </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="subject">Subject</Label>
-                      <Select value={subject} onValueChange={(value) => setSubject(value as Subject)}>
-                        <SelectTrigger id="subject">
-                          <SelectValue placeholder="Select a subject" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="general">General Inquiry</SelectItem>
-                          <SelectItem value="sales">Sales Question</SelectItem>
-                          <SelectItem value="support">Technical Support</SelectItem>
-                          <SelectItem value="partnership">Partnership</SelectItem>
-                          <SelectItem value="feedback">Feedback</SelectItem>
-                          <SelectItem value="meeting">Schedule a Meeting</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="subject">Subject</Label>
+                    <Select value={subject} onValueChange={(value) => setSubject(value as Subject)}>
+                      <SelectTrigger id="subject">
+                        <SelectValue placeholder="Select a subject" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {SUBJECTS.map(s => (
+                          <SelectItem key={s} value={s}>{SUBJECT_LABELS[s]}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
 
-                    <div className="space-y-2">
-                      <Label htmlFor="message">Message</Label>
-                      <Textarea 
-                        id="message" 
-                        rows={6} 
- 
-                        placeholder="Tell us how we can help you..."
-                        required
-                        maxLength={5000}
-                        value={form.message}
-                        onChange={updateField('message')}
-                      />
-                    </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="message">Message</Label>
+                    <Textarea
+                      id="message"
+                      rows={6}
+                      placeholder="Tell us how we can help..."
+                      required
+                      maxLength={5000}
+                      value={form.message}
+                      onChange={updateField('message')}
+                    />
+                  </div>
 
-                    <Button 
-                      type="submit" 
-                      className="w-full btn-primary" 
-                      disabled={isSubmitting}
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <Send className="w-4 h-4 mr-2 animate-spin" />
-                          Sending...
-                        </>
-                      ) : (
-                        <>
-                          <Send className="w-4 h-4 mr-2" />
-                          Send Message
-                        </>
-                      )}
-                    </Button>
-                  </form>
+                  <Button type="submit" className="btn-primary w-full" disabled={isSubmitting}>
+                    <Send className={`mr-2 h-4 w-4 ${isSubmitting ? 'animate-pulse' : ''}`} />
+                    {isSubmitting ? 'Sending...' : 'Send Message'}
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </Reveal>
+
+          <Reveal delay={0.1} className="space-y-4">
+            <div className="rounded-2xl border border-border/60 bg-card/40 p-6">
+              <Mail className="mb-3 h-5 w-5 text-secondary" />
+              <h2 className="mb-1 text-lg font-semibold">How we reply</h2>
+              <p className="text-sm leading-relaxed text-muted-foreground">
+                Every message goes straight to the SkillSphere team. We answer by email, usually within a few days.
+              </p>
+            </div>
+            {TIPS.map(tip => (
+              <div key={tip.title} className="flex gap-4 rounded-2xl border border-border/60 bg-card/40 p-5">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                  <tip.icon className="h-5 w-5" />
+                </span>
+                <div>
+                  <h3 className="mb-1 font-semibold">{tip.title}</h3>
+                  <p className="text-sm leading-relaxed text-muted-foreground">{tip.text}</p>
+                </div>
+              </div>
+            ))}
+          </Reveal>
+        </div>
+      </section>
+
+      <section className="container mx-auto px-6 pb-24">
+        <Reveal className="mb-10 text-center">
+          <h2 className="text-3xl font-extrabold sm:text-4xl">Frequently asked questions</h2>
+        </Reveal>
+        <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
+          {FAQ.map((faq, index) => (
+            <Reveal key={faq.question} delay={(index % 2) * 0.08}>
+              <Card className="glass-card h-full rounded-2xl">
+                <CardContent className="p-6">
+                  <h3 className="mb-2 font-semibold text-foreground">{faq.question}</h3>
+                  <p className="text-sm text-muted-foreground">{faq.answer}</p>
                 </CardContent>
               </Card>
             </Reveal>
+          ))}
+        </div>
+      </section>
 
-            {/* Departments */}
-            <Reveal
-              className="space-y-6"
-            >
-              <div>
-                <h3 className="text-2xl font-poppins font-bold text-foreground mb-4">
-                  Contact Specific Departments
-                </h3>
-                <p className="text-muted-foreground mb-6">
-                  Need to reach a specific team? Here's who to contact for different inquiries.
-                </p>
-              </div>
-
-              {departments.map((dept, index) => (
-                <Reveal
-                  key={dept.name} delay={(index % 4) * 0.06}
-                >
-                  <Card className="glass-card">
-                    <CardContent className="p-6">
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <h4 className="font-semibold text-foreground mb-1">{dept.name}</h4>
-                          <p className="text-sm text-muted-foreground mb-2">{dept.description}</p>
-                          <a href={`mailto:${dept.email}`} className="text-sm font-medium text-primary hover:underline">{dept.email}</a>
-                        </div>
-                        <Badge variant="outline" className="text-xs">
-                          {dept.response}
-                        </Badge>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Reveal>
-              ))}
-            </Reveal>
-          </div>
-        </Reveal>
-
-        {/* Office Location */}
-        <Reveal
-          className="container mx-auto px-6 py-16"
-        >
-          <Card className="glass-card">
-            <CardContent className="p-8">
-              <div className="grid md:grid-cols-2 gap-8 items-center">
-                <div>
-                  <h3 className="text-2xl font-poppins font-bold text-foreground mb-4">
-                    Visit Our Office
-                  </h3>
-                  <p className="text-muted-foreground mb-6">
-                    Located in the heart of San Francisco's tech district, our office is easily accessible and open for meetings by appointment.
-                  </p>
-                  <div className="space-y-3">
-                    <div className="flex items-center space-x-3">
-                      <Building className="w-4 h-4 text-primary" />
-                      <span className="text-sm">SkillSphere HQ</span>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <MapPin className="w-4 h-4 text-primary" />
-                      <span className="text-sm">123 Tech Street, San Francisco, CA 94105</span>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <Clock className="w-4 h-4 text-primary" />
-                      <span className="text-sm">Mon-Fri: 9:00 AM - 6:00 PM PST</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="bg-muted/40 border border-border/60 rounded-2xl p-6 text-center">
-                  <div className="w-20 h-20 bg-gradient-primary rounded-2xl shadow-glow flex items-center justify-center mx-auto mb-4">
-                    <Building className="w-9 h-9 text-primary-foreground" />
-                  </div>
-                  <h4 className="font-semibold text-foreground mb-2">Schedule a Visit</h4>
-                  <p className="text-sm text-muted-foreground mb-4">
-                    Book a meeting with our team
-                  </p>
-                  <Button className="btn-primary" onClick={requestMeeting}>
-                    Book Meeting
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </Reveal>
-
-        {/* FAQ Section */}
-        <Reveal
-          className="container mx-auto px-6 py-16"
-        >
-          <div className="text-center mb-10">
-            <h2 className="text-3xl sm:text-4xl font-extrabold">Frequently asked questions</h2>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-6 max-w-4xl mx-auto">
-            {[
-              {
-                question: 'How quickly do you respond to inquiries?',
-                answer: 'We typically respond to all inquiries within 24 hours, with most getting a response within 4-6 hours during business hours.',
-              },
-              {
-                question: 'Do you offer demos for enterprise customers?',
-                answer: 'Yes, we provide personalized demos for enterprise customers. Contact our sales team to schedule a demo.',
-              },
-              {
-                question: 'Can I get technical support over the phone?',
-                answer: 'Yes, we offer phone support for all paid plans. Free users can access our knowledge base and community forums.',
-              },
-              {
-                question: 'What information should I include in my message?',
-                answer: 'Please include your name, company, specific questions or requirements, and any relevant context to help us assist you better.',
-              },
-            ].map((faq, index) => (
-              <Reveal
-                key={faq.question} delay={(index % 4) * 0.06}
-              >
-                <Card className="glass-card">
-                  <CardContent className="p-6">
-                    <h3 className="font-semibold text-foreground mb-2">{faq.question}</h3>
-                    <p className="text-sm text-muted-foreground">{faq.answer}</p>
-                  </CardContent>
-                </Card>
-              </Reveal>
-            ))}
-          </div>
-        </Reveal>
-      </div>
-      
       <Footer />
     </div>
   );
 };
 
-export default Contact; 
+export default Contact;
