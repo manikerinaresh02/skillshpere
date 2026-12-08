@@ -50,9 +50,9 @@ describe('LearningPath', () => {
 
     it('groups items by status with progress and logged time', async () => {
       renderWithProviders(<LearningPath />);
-      await screen.findByText('My Learning Path');
-      expect(within(screen.getByRole('region', { name: 'In Progress' })).getByText('React Escape Hatches')).toBeInTheDocument();
-      expect(within(screen.getByRole('region', { name: 'Up Next' })).getByText('React TypeScript Cheatsheet')).toBeInTheDocument();
+      await screen.findByText('My learning path');
+      expect(within(screen.getByRole('region', { name: 'In progress' })).getByText('React Escape Hatches')).toBeInTheDocument();
+      expect(within(screen.getByRole('region', { name: 'Up next' })).getByText('React TypeScript Cheatsheet')).toBeInTheDocument();
       expect(within(screen.getByRole('region', { name: 'Completed' })).getByText('Learn React')).toBeInTheDocument();
       expect(entry('React Escape Hatches').getByText('40%')).toBeInTheDocument();
       expect(entry('React Escape Hatches').getByText('1.5h logged')).toBeInTheDocument();
@@ -63,7 +63,7 @@ describe('LearningPath', () => {
 
     it('starts, completes, reopens and removes items', async () => {
       renderWithProviders(<LearningPath />);
-      await screen.findByText('My Learning Path');
+      await screen.findByText('My learning path');
 
       fireEvent.click(entry('React TypeScript Cheatsheet').getByRole('button', { name: 'Start' }));
       await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
@@ -83,7 +83,7 @@ describe('LearningPath', () => {
 
     it('logs time and progress', async () => {
       renderWithProviders(<LearningPath />);
-      await screen.findByText('My Learning Path');
+      await screen.findByText('My learning path');
       fireEvent.click(entry('React Escape Hatches').getByRole('button', { name: 'Log time' }));
 
       const dialog = await screen.findByRole('dialog');
@@ -104,7 +104,7 @@ describe('LearningPath', () => {
     it('rejects invalid minutes', async () => {
       const { toast } = jest.requireMock('sonner');
       renderWithProviders(<LearningPath />);
-      await screen.findByText('My Learning Path');
+      await screen.findByText('My learning path');
       fireEvent.click(entry('React Escape Hatches').getByRole('button', { name: 'Log time' }));
       const dialog = await screen.findByRole('dialog');
       const minutes = within(dialog).getByLabelText('Minutes spent') as HTMLInputElement;

@@ -1,213 +1,128 @@
-import { motion } from 'framer-motion';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Menu, X } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 import { useAuth } from '../contexts/AuthContext';
-import { Inbox, LogOut, Menu, X } from 'lucide-react';
 import { useIsAdmin } from '@/hooks/use-is-admin';
-import { useEffect, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { Logo } from './brand/Logo';
+
+const NAV_ITEMS = [
+  { label: 'Home', href: '/' },
+  { label: 'Dashboard', href: '/dashboard' },
+  { label: 'Features', href: '/features' },
+  { label: 'Pricing', href: '/pricing' },
+  { label: 'Contact', href: '/contact' },
+];
+
+const linkClass = (active: boolean) =>
+  cn(
+    'rounded-lg px-3 py-1.5 text-sm transition-colors duration-150',
+    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground',
+  );
 
 export const Navigation = () => {
   const location = useLocation();
+  const navigate = useNavigate();
   const { isAuthenticated, logout } = useAuth();
   const { isAdmin } = useIsAdmin();
-  const navigate = useNavigate();
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  if (location.pathname === '/login' || location.pathname === '/register') return null;
+
   const handleLogout = async () => {
+    setMenuOpen(false);
     await logout();
     navigate('/', { replace: true });
   };
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [scrolled, setScrolled] = useState(false);
 
-  useEffect(() => {
-    const onScroll = () => setScrolled(window.scrollY > 8);
-    onScroll();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
-  }, []);
-
-  const navItems = [
-    { label: 'Home', href: '/', active: location.pathname === '/' },
-    { label: 'Dashboard', href: '/dashboard', active: location.pathname === '/dashboard' },
-    { label: 'Features', href: '/features', active: location.pathname === '/features' },
-    { label: 'Pricing', href: '/pricing', active: location.pathname === '/pricing' },
-    { label: 'Contact', href: '/contact', active: location.pathname === '/contact' },
-  ];
-
-  const isAuthPage = location.pathname === '/login' || location.pathname === '/register';
-
-  if (isAuthPage) {
-    return null; // Don't show navigation on auth pages
-  }
+  const accountLinks = isAuthenticated
+    ? [
+        ...(isAdmin ? [{ label: 'Inbox', href: '/admin/messages' }] : []),
+        { label: 'Profile', href: '/profile' },
+      ]
+    : [];
 
   return (
-    <motion.nav
-      initial={{ y: -20, opacity: 0 }}
-      animate={{ y: 0, opacity: 1 }}
-      transition={{ duration: 0.5 }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-[background-color,border-color,backdrop-filter] duration-300 border-b ${
-        scrolled || isMobileMenuOpen
-          ? 'bg-background/80 backdrop-blur-xl border-border/60'
-          : 'bg-transparent border-transparent'
-      }`}
-    >
-      <div className="container mx-auto px-6 py-3">
-        <div className="flex items-center justify-between">
-          <Logo size={34} />
+    <nav className="fixed inset-x-0 top-0 z-50 border-b border-border bg-background/95">
+      <div className="container mx-auto flex h-14 items-center justify-between px-6">
+        <Logo />
 
-          {/* Desktop Navigation Items */}
-          <div className="hidden md:flex items-center gap-1 rounded-full border border-border/60 bg-card/40 p-1">
-            {navItems.map(item => (
-              <Link
-                key={item.label}
-                to={item.href}
-                aria-current={item.active ? 'page' : undefined}
-                className={`relative rounded-full px-4 py-1.5 text-sm font-medium transition-colors duration-200 ${
-                  item.active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {item.active && (
-                  <motion.span
-                    layoutId="nav-pill"
-                    className="absolute inset-0 rounded-full bg-muted"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                  />
-                )}
-                <span className="relative">{item.label}</span>
+        <div className="hidden items-center gap-1 md:flex">
+          {NAV_ITEMS.map(item => {
+            const active = location.pathname === item.href;
+            return (
+              <Link key={item.href} to={item.href} aria-current={active ? 'page' : undefined} className={linkClass(active)}>
+                {item.label}
               </Link>
-            ))}
-          </div>
-
-          {/* Desktop CTA Buttons */}
-          <div className="hidden md:flex items-center gap-2">
-            {isAuthenticated ? (
-              <>
-                {isAdmin && (
-                  <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
-                    <Link to="/admin/messages">
-                      <Inbox className="w-4 h-4 mr-2" />
-                      Inbox
-                    </Link>
-                  </Button>
-                )}
-                <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
-                  <Link to="/profile">
-                    Profile
-                  </Link>
-                </Button>
-                <Button 
-                  variant="ghost" 
-                  className="text-muted-foreground hover:text-destructive"
-                  onClick={handleLogout}
-                >
-                  <LogOut className="w-4 h-4 mr-2" />
-                  Logout
-                </Button>
-              </>
-            ) : (
-              <>
-                <Button asChild variant="ghost" className="text-muted-foreground hover:text-foreground">
-                  <Link to="/login">
-                    Sign In
-                  </Link>
-                </Button>
-                <Button asChild className="btn-primary">
-                  <Link to="/register">
-                    Get Started
-                  </Link>
-                </Button>
-              </>
-            )}
-          </div>
-
-          {/* Mobile Menu Button */}
-          <div className="md:hidden">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-              className="bg-card/60"
-              aria-label={isMobileMenuOpen ? 'Close menu' : 'Open menu'}
-              aria-expanded={isMobileMenuOpen}
-            >
-              {isMobileMenuOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-            </Button>
-          </div>
+            );
+          })}
         </div>
 
-        {/* Mobile Menu */}
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0, y: -10 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            className="md:hidden mt-3 pt-3 pb-2 border-t border-border/60"
-          >
-            {/* Mobile Navigation Items */}
-            <div className="space-y-2 mb-4">
-              {navItems.map((item) => (
-                <Link
-                  key={item.label}
-                  to={item.href}
-                  onClick={() => setIsMobileMenuOpen(false)}
-                  className={`block py-2 px-3 rounded-lg font-medium transition-colors duration-200 ${
-                    item.active
-                      ? 'bg-muted text-foreground'
-                      : 'text-muted-foreground hover:text-foreground hover:bg-muted/60'
-                  }`}
-                >
+        <div className="hidden items-center gap-1 md:flex">
+          {isAuthenticated ? (
+            <>
+              {accountLinks.map(item => (
+                <Link key={item.href} to={item.href} className={linkClass(location.pathname === item.href)}>
                   {item.label}
                 </Link>
               ))}
-            </div>
+              <button type="button" onClick={handleLogout} className={linkClass(false)}>
+                Sign out
+              </button>
+            </>
+          ) : (
+            <>
+              <Link to="/login" className={linkClass(false)}>Sign in</Link>
+              <Button asChild size="sm" className="btn-primary ml-2 h-8 rounded-lg px-3">
+                <Link to="/register">Get started</Link>
+              </Button>
+            </>
+          )}
+        </div>
 
-            {/* Mobile CTA Buttons */}
-            <div className="space-y-2">
-              {isAuthenticated ? (
-                <>
-                  {isAdmin && (
-                    <Button asChild variant="outline" className="w-full">
-                      <Link to="/admin/messages" onClick={() => setIsMobileMenuOpen(false)}>
-                        <Inbox className="w-4 h-4 mr-2" />
-                        Inbox
-                      </Link>
-                    </Button>
-                  )}
-                  <Button asChild variant="outline" className="w-full">
-                    <Link to="/profile" onClick={() => setIsMobileMenuOpen(false)}>
-                      Profile
-                    </Link>
-                  </Button>
-                  <Button 
-                    variant="outline" 
-                    className="text-destructive hover:text-destructive w-full"
-                    onClick={() => {
-                      setIsMobileMenuOpen(false);
-                      handleLogout();
-                    }}
-                  >
-                    <LogOut className="w-4 h-4 mr-2" />
-                    Logout
-                  </Button>
-                </>
-              ) : (
-                <>
-                  <Button asChild variant="outline" className="w-full">
-                    <Link to="/login" onClick={() => setIsMobileMenuOpen(false)}>
-                      Sign In
-                    </Link>
-                  </Button>
-                  <Button asChild className="btn-primary w-full">
-                    <Link to="/register" onClick={() => setIsMobileMenuOpen(false)}>
-                      Get Started
-                    </Link>
-                  </Button>
-                </>
-              )}
-            </div>
-          </motion.div>
-        )}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => setMenuOpen(open => !open)}
+          className="h-9 w-9 p-0 md:hidden"
+          aria-label={menuOpen ? 'Close menu' : 'Open menu'}
+          aria-expanded={menuOpen}
+        >
+          {menuOpen ? <X className="h-[18px] w-[18px]" /> : <Menu className="h-[18px] w-[18px]" />}
+        </Button>
       </div>
-    </motion.nav>
+
+      {menuOpen && (
+        <div className="border-t border-border bg-background px-6 pb-4 pt-2 md:hidden">
+          <div className="flex flex-col">
+            {[...NAV_ITEMS, ...accountLinks].map(item => (
+              <Link
+                key={item.href}
+                to={item.href}
+                onClick={() => setMenuOpen(false)}
+                className={cn('rounded-lg px-3 py-2.5 text-[15px]', location.pathname === item.href ? 'bg-raised text-foreground' : 'text-muted-foreground')}
+              >
+                {item.label}
+              </Link>
+            ))}
+          </div>
+          <div className="mt-3 border-t border-border pt-3">
+            {isAuthenticated ? (
+              <button type="button" onClick={handleLogout} className="w-full rounded-lg px-3 py-2.5 text-left text-[15px] text-muted-foreground">
+                Sign out
+              </button>
+            ) : (
+              <div className="flex flex-col gap-2">
+                <Link to="/login" onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2.5 text-[15px] text-muted-foreground">Sign in</Link>
+                <Button asChild className="btn-primary h-11 rounded-[10px]">
+                  <Link to="/register" onClick={() => setMenuOpen(false)}>Get started</Link>
+                </Button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </nav>
   );
 };

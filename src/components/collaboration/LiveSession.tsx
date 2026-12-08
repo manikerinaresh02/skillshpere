@@ -22,9 +22,9 @@ import { subscribeToChanges, useLiveRefresh, usePresence } from '@/hooks/use-rea
 
 const TYPE_LABELS: Record<SessionType, string> = {
   workshop: 'Workshop',
-  coding: 'Coding Session',
+  coding: 'Coding session',
   discussion: 'Discussion',
-  review: 'Code Review',
+  review: 'Code review',
 };
 
 const typeIcon = (type: SessionType) => {
@@ -54,7 +54,7 @@ const downloadCalendarFile = (session: LiveSessionType) => {
   const ics = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//SkillSphere//Live Sessions//EN',
+    'PRODID:-//SkillSphere//Live sessions//EN',
     'BEGIN:VEVENT',
     `UID:${session.id}@skillsphere`,
     `DTSTAMP:${toIcsDate(new Date())}`,
@@ -89,9 +89,9 @@ const newForm = () => ({
 });
 
 const PHASE_BADGE: Record<string, { label: string; className: string }> = {
-  live: { label: 'Live now', className: 'bg-red-500/15 text-red-400 border-red-500/30' },
-  starting: { label: 'Starting soon', className: 'bg-amber-500/15 text-amber-400 border-amber-500/30' },
-  scheduled: { label: 'Scheduled', className: 'bg-secondary/15 text-secondary border-secondary/30' },
+  live: { label: 'Live now', className: 'bg-secondary/10 text-secondary border-secondary/30' },
+  starting: { label: 'Starting soon', className: 'text-foreground border-border' },
+  scheduled: { label: 'Scheduled', className: 'text-muted-foreground border-border' },
   missed: { label: 'Not started', className: 'bg-muted text-muted-foreground' },
   ended: { label: 'Ended', className: 'bg-muted text-muted-foreground' },
   cancelled: { label: 'Cancelled', className: 'bg-muted text-muted-foreground' },
@@ -284,14 +284,14 @@ export const LiveSession = () => {
     if (!finished) {
       if (isHost) {
         primary = session.status === 'live'
-          ? <Button className="flex-1" onClick={() => setRoomId(session.id)}>Open Session</Button>
+          ? <Button className="flex-1" onClick={() => setRoomId(session.id)}>Open session</Button>
           : <Button className="flex-1" disabled={busy === `start-${session.id}`} onClick={() => startSession(session)}>
-              <Play className="w-4 h-4 mr-1" /> Start Session
+              <Play className="w-4 h-4 mr-1" /> Start session
             </Button>;
       } else if (session.status === 'live') {
         primary = (
           <Button className="flex-1" disabled={(!registered && full) || busy === `join-${session.id}`} onClick={() => enterRoom(session)}>
-            {!registered && full ? 'Session is full' : 'Join Live'}
+            {!registered && full ? 'Session is full' : 'Join live'}
           </Button>
         );
       } else if (registered) {
@@ -380,15 +380,15 @@ export const LiveSession = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Video className="w-6 h-6 text-primary" />
-            <span>Live Sessions</span>
+          <h2 className="text-2xl font-medium text-foreground flex items-center gap-2">
+            <Video className="h-[18px] w-[18px] text-subtle" />
+            <span>Live sessions</span>
           </h2>
           <p className="text-muted-foreground">Host or join real-time learning sessions</p>
         </div>
         <Button onClick={() => setShowCreateForm(open => !open)}>
           <Video className="w-4 h-4 mr-2" />
-          Create Session
+          Create session
         </Button>
       </div>
 
@@ -402,7 +402,7 @@ export const LiveSession = () => {
 
       {showCreateForm && (
         <Card className="glass-card">
-          <CardHeader><CardTitle>Create New Live Session</CardTitle></CardHeader>
+          <CardHeader><CardTitle>Create new live session</CardTitle></CardHeader>
           <CardContent>
             <form onSubmit={handleCreate} className="space-y-4" noValidate>
               <div className="space-y-1">
@@ -449,7 +449,7 @@ export const LiveSession = () => {
               {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
               <div className="flex gap-2">
                 <Button type="submit" className="flex-1" disabled={busy === 'create'}>
-                  {busy === 'create' ? 'Creating…' : 'Create Session'}
+                  {busy === 'create' ? 'Creating…' : 'Create session'}
                 </Button>
                 <Button type="button" variant="outline" className="flex-1" onClick={() => setShowCreateForm(false)}>Cancel</Button>
               </div>
@@ -462,7 +462,7 @@ export const LiveSession = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">{upcoming.map(renderCard)}</div>
       ) : (
         <div className="text-center py-12">
-          <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <Video className="h-6 w-6 text-subtle mx-auto mb-4" />
           <h3 className="text-lg font-semibold mb-2">No upcoming live sessions</h3>
           <p className="text-muted-foreground">Create the first live session to start collaborative learning.</p>
         </div>
@@ -539,8 +539,8 @@ const SessionRoom = ({ session, userId, onBack, onEnd, onStart, busy }: SessionR
           <Button variant="ghost" size="sm" onClick={onBack} className="mb-2 -ml-2">
             <ArrowLeft className="w-4 h-4 mr-1" /> All sessions
           </Button>
-          <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-            <Video className="w-6 h-6 text-primary" />
+          <h2 className="text-2xl font-medium text-foreground flex items-center gap-2">
+            <Video className="h-[18px] w-[18px] text-subtle" />
             <span>{session.title}</span>
           </h2>
           <p className="text-muted-foreground">
@@ -552,11 +552,11 @@ const SessionRoom = ({ session, userId, onBack, onEnd, onStart, busy }: SessionR
         <div className="flex items-center gap-2">
           {isLive && (
             <Badge variant="destructive" className="flex items-center gap-1">
-              <span className="w-2 h-2 bg-white rounded-full animate-pulse" /> LIVE
+              <span className="w-2 h-2 bg-white rounded-full" /> Live
             </Badge>
           )}
           {isHost && !isLive && (
-            <Button onClick={onStart} disabled={busy === `start-${session.id}`}><Play className="w-4 h-4 mr-2" /> Start Session</Button>
+            <Button onClick={onStart} disabled={busy === `start-${session.id}`}><Play className="w-4 h-4 mr-2" /> Start session</Button>
           )}
           {isHost && isLive && (
             <Button variant="outline" onClick={onEnd} disabled={busy === `end-${session.id}`}>
@@ -593,14 +593,14 @@ const SessionRoom = ({ session, userId, onBack, onEnd, onStart, busy }: SessionR
                     </p>
                     <p className="text-xs text-muted-foreground">{p.role === 'host' ? 'Host' : `Joined ${formatDistanceToNow(new Date(p.joinedAt), { addSuffix: true })}`}</p>
                   </div>
-                  {online.includes(p.userId) && <span className="w-2 h-2 bg-green-500 rounded-full" aria-label="In the room" />}
+                  {online.includes(p.userId) && <span className="w-2 h-2 bg-secondary rounded-full" aria-label="In the room" />}
                 </div>
               ))}
             </CardContent>
           </Card>
           <Card className="glass-card">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2"><Calendar className="w-5 h-5" /><span>Session Info</span></CardTitle>
+              <CardTitle className="flex items-center gap-2"><Calendar className="w-5 h-5" /><span>Session info</span></CardTitle>
             </CardHeader>
             <CardContent>
               <dl className="space-y-3 text-sm">

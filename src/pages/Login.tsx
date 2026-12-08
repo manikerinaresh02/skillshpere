@@ -73,21 +73,17 @@ const Login = () => {
   return (
     <AuthLayout>
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8 }}
+        transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
         className="w-full"
       >
 
         {/* Login Form */}
         <Card className="glass-card rounded-2xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-poppins font-bold">
-              Welcome Back
-            </CardTitle>
-            <p className="text-muted-foreground">
-              Enter your credentials to access your dashboard
-            </p>
+            <CardTitle className="text-2xl">Sign in to SkillSphere</CardTitle>
+            <p className="text-muted-foreground">Use the email and password you signed up with</p>
           </CardHeader>
           <CardContent>
             {mfaRequired ? (
@@ -212,7 +208,7 @@ const Login = () => {
                     Signing in...
                   </>
                 ) : (
-                  'Sign In'
+                  'Sign in'
                 )}
               </Button>
 

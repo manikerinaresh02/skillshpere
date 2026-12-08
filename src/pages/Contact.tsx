@@ -14,7 +14,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { CONTACT_SUBJECTS as SUBJECTS, CONTACT_SUBJECT_LABELS as SUBJECT_LABELS, type ContactSubject as Subject } from '@/lib/contact';
-import { Bug, KeyRound, Lightbulb, Mail, MessageSquare, Send } from 'lucide-react';
+import { Bug, KeyRound, Lightbulb, Send } from 'lucide-react';
 
 const SENT_MESSAGE = "Message sent. We'll reply to the email address you gave.";
 
@@ -29,7 +29,7 @@ const emptyForm = {
 const TIPS = [
   {
     icon: KeyRound,
-    title: "Can't sign in?",
+    title: "Can't sign in",
     text: (
       <>
         Try <Link to="/forgot-password" className="text-primary hover:underline">resetting your password</Link> first.
@@ -39,12 +39,12 @@ const TIPS = [
   },
   {
     icon: Bug,
-    title: 'Found a bug?',
+    title: 'Found a bug',
     text: 'Tell us what you clicked, what you expected and what happened instead. The page address helps too.',
   },
   {
     icon: Lightbulb,
-    title: 'Have an idea?',
+    title: 'Have an idea',
     text: 'Feature requests are welcome. Tell us what you are trying to do and we will see how SkillSphere can help.',
   },
 ];
@@ -117,7 +117,7 @@ const Contact = () => {
       return;
     }
 
-    toast.success("Thanks! Your message has been sent.");
+    toast.success("Message sent");
     setIsSent(true);
     setForm(emptyForm);
     setSubject('general');
@@ -129,34 +129,33 @@ const Contact = () => {
 
       <PageHero
         eyebrow="Contact"
-        title={<>Let's <span className="text-gradient">talk</span></>}
-        description="Questions, feedback or a problem with your account? Send us a message and we'll reply by email."
+        title="Questions, feedback or a problem with your account"
+        description="Send us a message and we'll reply by email, usually within a few days"
       />
 
-      <section className="container mx-auto px-6 pb-16">
-        <div className="mx-auto grid max-w-6xl gap-8 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+      <section className="container mx-auto max-w-6xl px-6 pb-16">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
           <Reveal>
-            <Card className="glass-card rounded-2xl">
+            <Card className="rounded-2xl">
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <MessageSquare className="h-5 w-5 text-primary" />
-                  Send us a message
+                  Send a message
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 {isSent && (
-                  <div role="status" className="mb-4 rounded-lg border border-secondary/30 bg-secondary/10 p-4 text-sm">
+                  <div role="status" className="mb-4 rounded-lg border border-border bg-raised p-4 text-sm">
                     {SENT_MESSAGE}
                   </div>
                 )}
                 <form onSubmit={handleSubmit} className="space-y-4">
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="space-y-2">
-                      <Label htmlFor="firstName">First Name</Label>
+                      <Label htmlFor="firstName">First name</Label>
                       <Input id="firstName" required maxLength={100} value={form.firstName} onChange={updateField('firstName')} />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="lastName">Last Name</Label>
+                      <Label htmlFor="lastName">Last name</Label>
                       <Input id="lastName" required maxLength={100} value={form.lastName} onChange={updateField('lastName')} />
                     </div>
                   </div>
@@ -199,30 +198,27 @@ const Contact = () => {
                     />
                   </div>
 
-                  <Button type="submit" className="btn-primary w-full" disabled={isSubmitting}>
-                    <Send className={`mr-2 h-4 w-4 ${isSubmitting ? 'animate-pulse' : ''}`} />
-                    {isSubmitting ? 'Sending...' : 'Send Message'}
+                  <Button type="submit" className="btn-primary h-11 rounded-[10px] px-6" disabled={isSubmitting}>
+                    <Send className="mr-2 h-4 w-4" strokeWidth={1.5} />
+                    {isSubmitting ? 'Sending…' : 'Send message'}
                   </Button>
                 </form>
               </CardContent>
             </Card>
           </Reveal>
 
-          <Reveal delay={0.1} className="space-y-4">
-            <div className="rounded-2xl border border-border/60 bg-card/40 p-6">
-              <Mail className="mb-3 h-5 w-5 text-secondary" />
-              <h2 className="mb-1 text-lg font-semibold">How we reply</h2>
+          <Reveal className="space-y-0">
+            <div className="border-t border-border py-5">
+              <h2 className="mb-1 text-[15px] text-foreground">How we reply</h2>
               <p className="text-sm leading-relaxed text-muted-foreground">
                 Every message goes straight to the SkillSphere team. We answer by email, usually within a few days.
               </p>
             </div>
             {TIPS.map(tip => (
-              <div key={tip.title} className="flex gap-4 rounded-2xl border border-border/60 bg-card/40 p-5">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
-                  <tip.icon className="h-5 w-5" />
-                </span>
+              <div key={tip.title} className="flex gap-3 border-t border-border py-5">
+                <tip.icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-subtle" strokeWidth={1.5} />
                 <div>
-                  <h3 className="mb-1 font-semibold">{tip.title}</h3>
+                  <h3 className="mb-1 text-[15px] text-foreground">{tip.title}</h3>
                   <p className="text-sm leading-relaxed text-muted-foreground">{tip.text}</p>
                 </div>
               </div>
@@ -231,20 +227,14 @@ const Contact = () => {
         </div>
       </section>
 
-      <section className="container mx-auto px-6 pb-24">
-        <Reveal className="mb-10 text-center">
-          <h2 className="text-3xl font-extrabold sm:text-4xl">Frequently asked questions</h2>
-        </Reveal>
-        <div className="mx-auto grid max-w-4xl gap-5 md:grid-cols-2">
-          {FAQ.map((faq, index) => (
-            <Reveal key={faq.question} delay={(index % 2) * 0.08}>
-              <Card className="glass-card h-full rounded-2xl">
-                <CardContent className="p-6">
-                  <h3 className="mb-2 font-semibold text-foreground">{faq.question}</h3>
-                  <p className="text-sm text-muted-foreground">{faq.answer}</p>
-                </CardContent>
-              </Card>
-            </Reveal>
+      <section className="container mx-auto max-w-6xl px-6 pb-24">
+        <h2 className="mb-8 text-[28px]">Frequently asked questions</h2>
+        <div className="grid gap-x-12 md:grid-cols-2">
+          {FAQ.map(faq => (
+            <div key={faq.question} className="border-t border-border py-6">
+              <h3 className="mb-2 text-foreground">{faq.question}</h3>
+              <p className="text-sm leading-relaxed text-muted-foreground">{faq.answer}</p>
+            </div>
           ))}
         </div>
       </section>

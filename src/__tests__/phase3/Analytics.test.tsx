@@ -64,18 +64,18 @@ describe('LearningAnalytics', () => {
       expect(screen.getByText('2 days')).toBeInTheDocument();
       expect(screen.getByText('1')).toBeInTheDocument(); // items completed
       expect(screen.getByText('67%')).toBeInTheDocument(); // (83 + 50) / 2
-      expect(screen.getByText('Avg. Score (2 assessments)')).toBeInTheDocument();
+      expect(screen.getByText('Average score (2 assessments)')).toBeInTheDocument();
       expect(screen.getByText('2 active days in this period.')).toBeInTheDocument();
     });
 
     it('shows score changes, time by skill and skill gaps', async () => {
       renderWithProviders(<LearningAnalytics />);
       await screen.findByText('1.6h');
-      const scores = card('Assessment Scores');
+      const scores = card('Assessment scores');
       expect(scores.getByText('83%')).toBeInTheDocument();
       expect(scores.getByText('+33 pts')).toBeInTheDocument();
 
-      const time = card('Time by Skill');
+      const time = card('Time by skill');
       expect(time.getByText('React')).toBeInTheDocument();
       expect(time.getByText('1.1h')).toBeInTheDocument();
 
@@ -96,14 +96,14 @@ describe('LearningAnalytics', () => {
       fireEvent.keyDown(trigger, { key: 'ArrowDown' });
       fireEvent.click(await screen.findByRole('option', { name: '90 days' }));
       expect(await screen.findByText('3.6h')).toBeInTheDocument();
-      expect(screen.getByText('Avg. Score (3 assessments)')).toBeInTheDocument();
+      expect(screen.getByText('Average score (3 assessments)')).toBeInTheDocument();
     });
 
     it('shows the data as tables', async () => {
       renderWithProviders(<LearningAnalytics />);
       await screen.findByText('1.6h');
       fireEvent.click(screen.getByRole('button', { name: 'Show tables' }));
-      const minutes = card('Minutes Learned per Day');
+      const minutes = card('Minutes learned per day');
       expect(minutes.getByRole('cell', { name: '60' })).toBeInTheDocument();
       expect(minutes.getByRole('cell', { name: '36' })).toBeInTheDocument();
     });

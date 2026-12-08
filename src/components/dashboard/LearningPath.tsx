@@ -28,8 +28,8 @@ interface Entry {
 }
 
 const SECTIONS: { status: ItemStatus; title: string }[] = [
-  { status: 'in_progress', title: 'In Progress' },
-  { status: 'planned', title: 'Up Next' },
+  { status: 'in_progress', title: 'In progress' },
+  { status: 'planned', title: 'Up next' },
   { status: 'completed', title: 'Completed' },
 ];
 
@@ -79,7 +79,7 @@ export const LearningPath = () => {
       status,
       ...(status === 'planned' ? { progress: 0 } : {}),
       ...(status === 'in_progress' && entry.item.status === 'completed' ? { progress: 90 } : {}),
-    }), status === 'completed' ? `Completed "${entry.resource.title}". Well done!` : `Updated "${entry.resource.title}".`);
+    }), status === 'completed' ? `Completed "${entry.resource.title}"` : `Updated "${entry.resource.title}".`);
 
   const remove = (entry: Entry) =>
     run(entry.resource.id, () => removeLearningItem(userId!, entry.resource.id), `Removed "${entry.resource.title}".`);
@@ -131,9 +131,9 @@ export const LearningPath = () => {
     return (
       <Card className="glass-card">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <AlertCircle className="h-6 w-6 text-subtle mx-auto" />
           <p className="text-muted-foreground">{error}</p>
-          <Button onClick={reload}>Try Again</Button>
+          <Button onClick={reload}>Try again</Button>
         </CardContent>
       </Card>
     );
@@ -143,7 +143,7 @@ export const LearningPath = () => {
     return (
       <Card className="glass-card">
         <CardContent className="p-10 text-center space-y-4">
-          <BookOpen className="w-12 h-12 text-muted-foreground mx-auto" />
+          <BookOpen className="h-6 w-6 text-subtle mx-auto" />
           <h3 className="text-lg font-semibold">Your learning path is empty</h3>
           <p className="text-muted-foreground">Start a recommended course, project or learning path and it will appear here.</p>
           <Button asChild><Link to="/dashboard?tab=ai">Browse recommendations</Link></Button>
@@ -157,16 +157,16 @@ export const LearningPath = () => {
       <Card className="glass-card">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <BookOpen className="w-5 h-5 text-primary" />
-            <span>My Learning Path</span>
+            <BookOpen className="h-[18px] w-[18px] text-subtle" />
+            <span>My learning path</span>
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
-            <div><div className="text-2xl font-bold">{entries.length}</div><div className="text-sm text-muted-foreground">Items</div></div>
-            <div><div className="text-2xl font-bold">{completed}</div><div className="text-sm text-muted-foreground">Completed</div></div>
-            <div><div className="text-2xl font-bold">{hours(loggedMinutes)}</div><div className="text-sm text-muted-foreground">Time logged</div></div>
-            <div><div className="text-2xl font-bold">{overall}%</div><div className="text-sm text-muted-foreground">Overall progress</div></div>
+            <div><div className="text-2xl font-medium">{entries.length}</div><div className="text-sm text-muted-foreground">Items</div></div>
+            <div><div className="text-2xl font-medium">{completed}</div><div className="text-sm text-muted-foreground">Completed</div></div>
+            <div><div className="text-2xl font-medium">{hours(loggedMinutes)}</div><div className="text-sm text-muted-foreground">Time logged</div></div>
+            <div><div className="text-2xl font-medium">{overall}%</div><div className="text-sm text-muted-foreground">Overall progress</div></div>
           </div>
           <Progress value={overall} className="h-2" aria-label="Overall progress" />
           <p className="text-xs text-muted-foreground">Overall progress is weighted by each item's estimated hours.</p>

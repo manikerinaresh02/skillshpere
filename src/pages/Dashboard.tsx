@@ -1,7 +1,6 @@
-import { Suspense, useRef } from 'react';
+import { Suspense } from 'react';
 import { lazyPage } from '@/lib/lazyPage';
 import { useSearchParams } from 'react-router-dom';
-import { useTiltCards } from '@/hooks/use-tilt-cards';
 import { motion } from 'framer-motion';
 import { Navigation } from '../components/Navigation';
 import { DashboardHeader } from '../components/dashboard/DashboardHeader';
@@ -21,7 +20,6 @@ const TabLoading = () => (
   </div>
 );
 
-import { Footer } from '../components/Footer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -33,20 +31,18 @@ import {
   Users,
   Trophy,
   Video,
-  Sparkles
+  Compass
 } from 'lucide-react';
 
 const Dashboard = () => {
   const { user } = useAuth();
   const [searchParams, setSearchParams] = useSearchParams();
-  const contentRef = useRef<HTMLDivElement>(null);
-  useTiltCards(contentRef);
 
   const tabs = [
     {
       id: 'overview',
       label: 'Overview',
-      icon: <BarChart3 className="w-4 h-4" />,
+      icon: <BarChart3 className="h-4 w-4" strokeWidth={1.5} />,
       component: (
         <div className="space-y-6">
           <ErrorBoundary><DashboardHeader user={user} /></ErrorBoundary>
@@ -57,49 +53,49 @@ const Dashboard = () => {
     {
       id: 'market',
       label: 'Market',
-      icon: <TrendingUp className="w-4 h-4" />,
+      icon: <TrendingUp className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><MarketInsights /></ErrorBoundary>)
     },
     {
       id: 'skills',
       label: 'Assessment',
-      icon: <Brain className="w-4 h-4" />,
+      icon: <Brain className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><SkillAssessment /></ErrorBoundary>)
     },
     {
       id: 'collaboration',
-      label: 'Study Groups',
-      icon: <Users className="w-4 h-4" />,
+      label: 'Study groups',
+      icon: <Users className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><StudyGroup /></ErrorBoundary>)
     },
     {
       id: 'live-sessions',
-      label: 'Live Sessions',
-      icon: <Video className="w-4 h-4" />,
+      label: 'Live sessions',
+      icon: <Video className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><LiveSession /></ErrorBoundary>)
     },
     {
       id: 'ai',
       label: 'Recommendations',
-      icon: <Sparkles className="w-4 h-4" />,
+      icon: <Compass className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><LearningRecommendations /></ErrorBoundary>)
     },
     {
       id: 'analytics',
       label: 'Analytics',
-      icon: <Activity className="w-4 h-4" />,
+      icon: <Activity className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><LearningAnalytics /></ErrorBoundary>)
     },
     {
       id: 'achievements',
       label: 'Achievements',
-      icon: <Trophy className="w-4 h-4" />,
+      icon: <Trophy className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><Achievements /></ErrorBoundary>)
     },
     {
       id: 'learning',
-      label: 'Learning Path',
-      icon: <BookOpen className="w-4 h-4" />,
+      label: 'Learning path',
+      icon: <BookOpen className="h-4 w-4" strokeWidth={1.5} />,
       component: (<ErrorBoundary><LearningPath /></ErrorBoundary>)
     }
   ];
@@ -116,51 +112,65 @@ const Dashboard = () => {
   return (
     <div className="min-h-screen">
       <Navigation />
-      <div className="container mx-auto px-4 sm:px-6 pb-12 pt-20 sm:pt-24">
-        <nav
-          aria-label="Dashboard sections"
-          className="sticky top-16 z-30 -mx-4 mb-6 border-b border-border/60 bg-background/80 px-4 backdrop-blur-xl sm:mx-0 sm:mb-8 sm:rounded-2xl sm:border sm:bg-card/60 sm:px-1.5"
-        >
-          <div className="flex gap-1 overflow-x-auto py-1.5 scrollbar-hide">
-            {tabs.map((tab) => {
+      <div className="mx-auto flex max-w-[1600px] pt-14">
+        <aside className="sticky top-14 hidden h-[calc(100vh-3.5rem)] w-60 shrink-0 border-r border-border px-3 py-6 lg:block">
+          <p className="mb-2 px-3 text-[13px] text-subtle">Dashboard</p>
+          <nav aria-label="Dashboard sections" className="flex flex-col gap-0.5">
+            {tabs.map(tab => {
               const active = activeTab === tab.id;
               return (
                 <button
                   key={tab.id}
                   onClick={() => setActiveTab(tab.id)}
                   aria-current={active ? 'page' : undefined}
-                  className={`relative flex flex-shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-200 xl:px-4 ${
-                    active ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
+                  className={`flex h-9 items-center gap-2.5 rounded-lg px-3 text-left text-sm transition-colors duration-150 ${
+                    active
+                      ? 'bg-raised text-foreground shadow-[inset_0_1px_0_hsl(0_0%_100%/0.06)]'
+                      : 'text-muted-foreground hover:bg-raised/60 hover:text-foreground'
                   }`}
                 >
-                  {active && (
-                    <motion.span
-                      layoutId="dashboard-tab"
-                      className="absolute inset-0 rounded-xl border border-primary/30 bg-primary/10"
-                      transition={{ type: 'spring', stiffness: 400, damping: 34 }}
-                    />
-                  )}
-                  <span className={`relative ${active ? 'text-primary' : ''}`}>{tab.icon}</span>
-                  <span className="relative">{tab.label}</span>
+                  <span className={active ? 'text-primary' : 'text-subtle'}>{tab.icon}</span>
+                  {tab.label}
                 </button>
               );
             })}
-          </div>
-        </nav>
+          </nav>
+        </aside>
 
-        <div ref={contentRef}>
-        <motion.div
-          key={activeTab}
-          initial={{ opacity: 0, y: 14, rotateX: 5, transformPerspective: 1200 }}
-          animate={{ opacity: 1, y: 0, rotateX: 0, transformPerspective: 1200 }}
-          transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
-          style={{ transformOrigin: '50% 0%' }}
-        >
-          <Suspense fallback={<TabLoading />}>{activeComponent}</Suspense>
-        </motion.div>
-        </div>
+        <main className="min-w-0 flex-1 px-4 pb-16 pt-4 sm:px-6 lg:px-8 lg:pt-8">
+          <nav
+            aria-label="Dashboard sections"
+            className="sticky top-14 z-30 -mx-4 mb-5 border-b border-border bg-background px-4 sm:-mx-6 sm:px-6 lg:hidden"
+          >
+            <div className="flex gap-1 overflow-x-auto py-2 scrollbar-hide">
+              {tabs.map(tab => {
+                const active = activeTab === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    onClick={() => setActiveTab(tab.id)}
+                    aria-current={active ? 'page' : undefined}
+                    className={`flex h-8 shrink-0 items-center gap-2 whitespace-nowrap rounded-lg px-3 text-sm transition-colors duration-150 ${
+                      active ? 'bg-raised text-foreground' : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    {tab.label}
+                  </button>
+                );
+              })}
+            </div>
+          </nav>
+
+          <motion.div
+            key={activeTab}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+          >
+            <Suspense fallback={<TabLoading />}>{activeComponent}</Suspense>
+          </motion.div>
+        </main>
       </div>
-      <Footer />
     </div>
   );
 };

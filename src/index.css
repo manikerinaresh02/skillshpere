@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@500;600;700;800;900&family=Inter:wght@400;500;600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap');
 
 @tailwind base;
 @tailwind components;
@@ -6,69 +6,63 @@
 
 /*
  * SkillSphere design system
- * Dark navy surfaces, coral brand colour (logo, buttons, links) and teal as the
- * single supporting accent (success, live states, highlights).
- * Headings: Poppins. Body: Inter.
+ *
+ * Direction: exact, encouraging, grounded. The world is the jobs board and the
+ * study notebook. Quiet graphite surfaces carry the content; coral is the one
+ * brand accent (primary action, selection, the figure that matters); teal only
+ * means "good" or "live". Type is Geist, with Geist Mono for counts and meta.
+ * Depth comes from surface steps and hairlines, never from glows.
+ *
+ * Interface clean-up follows unslop by Damir Sokolovsky (@heydamir), CC BY 4.0.
  */
 
 @layer base {
   :root {
-    /* Surfaces */
-    --background: 222 38% 6%;
-    --foreground: 210 33% 97%;
-    --card: 222 30% 9%;
-    --card-foreground: 210 33% 97%;
-    --popover: 222 30% 10%;
-    --popover-foreground: 210 33% 97%;
-    --glass: 222 28% 14%;
-    --glass-border: 220 24% 22%;
+    /* Graphite ramp */
+    --background: 240 2% 8%;        /* #141415 page */
+    --deep: 240 3% 6%;              /* #0f0f10 deepest, footer and nav */
+    --card: 240 4% 10%;             /* #19191b */
+    --card-foreground: 0 0% 93%;
+    --popover: 240 4% 10%;
+    --popover-foreground: 0 0% 93%;
+    --raised: 240 3% 14%;           /* #232325 active row, input */
 
-    /* Brand: coral, with a peach end for gradients */
-    --primary: 0 69% 64%;
-    --primary-glow: 16 86% 70%;
-    --primary-foreground: 0 0% 100%;
+    --foreground: 0 0% 93%;         /* #ededed primary text */
+    --muted-foreground: 240 3% 64%; /* #a1a1a6 secondary text */
+    --subtle-foreground: 240 3% 53%;/* #85858b meta and icons */
 
-    /* Supporting accent: teal */
-    --secondary: 172 66% 48%;
-    --secondary-glow: 168 70% 60%;
-    --secondary-foreground: 222 38% 6%;
+    /* Brand accent: coral. Dark text on it keeps 4.5:1 contrast. */
+    --primary: 0 72% 66%;
+    --primary-foreground: 240 2% 8%;
 
-    /* Neutral states */
-    --muted: 222 24% 14%;
-    --muted-foreground: 216 16% 66%;
-    /* Hover/selected surfaces used by menus, ghost buttons and the like */
-    --accent: 222 22% 17%;
-    --accent-foreground: 210 33% 97%;
+    /* Positive and live states only */
+    --secondary: 160 45% 52%;
+    --secondary-foreground: 240 2% 8%;
 
-    --destructive: 0 78% 60%;
+    --muted: 240 3% 14%;
+    --accent: 240 3% 14%;
+    --accent-foreground: 0 0% 93%;
+
+    --destructive: 358 75% 59%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 222 22% 17%;
-    --input: 222 24% 15%;
-    --ring: 0 69% 64%;
+    /* Hairlines: primary text at about 8% */
+    --border: 240 2% 16%;
+    --input: 240 2% 18%;
+    --ring: 0 72% 66%;
 
-    --radius: 0.875rem;
+    --radius: 0.625rem; /* 10px controls; cards use 12 to 16 */
 
-    --gradient-primary: linear-gradient(135deg, hsl(var(--primary)) 0%, hsl(var(--primary-glow)) 100%);
-    --gradient-secondary: linear-gradient(135deg, hsl(var(--secondary)) 0%, hsl(var(--secondary-glow)) 100%);
-    /* Used for headline highlights: coral into peach */
-    --gradient-cosmic: linear-gradient(120deg, hsl(var(--primary)) 0%, hsl(var(--primary-glow)) 100%);
-    --gradient-glass: linear-gradient(160deg, hsl(var(--glass) / 0.75) 0%, hsl(var(--card) / 0.65) 100%);
+    --ease: cubic-bezier(0.22, 1, 0.36, 1);
 
-    --shadow-glow: 0 10px 30px -10px hsl(var(--primary) / 0.55);
-    --shadow-aqua: 0 10px 30px -10px hsl(var(--secondary) / 0.5);
-    --shadow-glass: 0 1px 0 0 hsl(0 0% 100% / 0.04) inset, 0 20px 40px -24px hsl(222 60% 2% / 0.9);
-
-    --transition-smooth: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
-
-    --sidebar-background: 222 30% 9%;
-    --sidebar-foreground: 210 33% 97%;
-    --sidebar-primary: 0 69% 64%;
-    --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 222 22% 17%;
-    --sidebar-accent-foreground: 210 33% 97%;
-    --sidebar-border: 222 22% 17%;
-    --sidebar-ring: 0 69% 64%;
+    --sidebar-background: 240 3% 6%;
+    --sidebar-foreground: 0 0% 93%;
+    --sidebar-primary: 0 72% 66%;
+    --sidebar-primary-foreground: 240 2% 8%;
+    --sidebar-accent: 240 3% 14%;
+    --sidebar-accent-foreground: 0 0% 93%;
+    --sidebar-border: 240 2% 16%;
+    --sidebar-ring: 0 72% 66%;
   }
 }
 
@@ -83,20 +77,17 @@
   }
 
   body {
-    @apply bg-background text-foreground font-lato antialiased;
-    font-feature-settings: 'cv11', 'ss01';
-    background-image:
-      radial-gradient(60rem 40rem at 10% -10%, hsl(var(--primary) / 0.10), transparent 60%),
-      radial-gradient(50rem 40rem at 100% 110%, hsl(var(--secondary) / 0.07), transparent 60%);
-    background-attachment: fixed;
+    @apply bg-background text-foreground font-sans antialiased;
+    font-size: 15px;
+    line-height: 1.5;
   }
 
   h1, h2, h3, h4, h5, h6 {
-    @apply font-poppins font-bold tracking-tight;
+    @apply font-medium;
   }
 
   ::selection {
-    background: hsl(var(--primary) / 0.35);
+    background: hsl(var(--primary) / 0.3);
   }
 
   :focus-visible {
@@ -106,94 +97,59 @@
 }
 
 @layer components {
-  /* Frosted card used across the site */
+  /* Raised surface with a hairline (the old frosted card, kept as a class name) */
   .glass-card {
-    background: var(--gradient-glass);
-    border: 1px solid hsl(var(--glass-border) / 0.6);
-    box-shadow: var(--shadow-glass);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    background: hsl(var(--card));
+    border: 1px solid hsl(var(--border));
   }
 
-  /* Card that lifts and picks up a coral edge on hover */
+  /* Hover: a quiet border step, nothing moves */
   .card-hover {
-    transition: var(--transition-smooth);
+    transition: border-color 160ms var(--ease), background-color 160ms var(--ease);
   }
   .card-hover:hover {
-    transform: translateY(-4px);
-    border-color: hsl(var(--primary) / 0.45);
-    box-shadow: var(--shadow-glass), 0 18px 40px -20px hsl(var(--primary) / 0.45);
+    border-color: hsl(var(--foreground) / 0.16);
   }
 
   .btn-primary {
-    background: var(--gradient-primary);
+    background: hsl(var(--primary));
     color: hsl(var(--primary-foreground));
-    font-weight: 600;
+    font-weight: 500;
     border: none;
-    box-shadow: var(--shadow-glow);
-    transition: var(--transition-smooth);
+    box-shadow: inset 0 1px 0 hsl(0 0% 100% / 0.18);
+    transition: background-color 160ms var(--ease), transform 120ms var(--ease);
   }
   .btn-primary:hover {
-    filter: brightness(1.06);
-    transform: translateY(-1px);
-    box-shadow: 0 14px 34px -10px hsl(var(--primary) / 0.7);
+    background: hsl(var(--primary) / 0.9);
   }
   .btn-primary:active {
-    transform: translateY(0);
+    transform: scale(0.98);
   }
 
   .btn-secondary {
-    background: hsl(var(--secondary) / 0.12);
-    color: hsl(var(--secondary));
-    border: 1px solid hsl(var(--secondary) / 0.35);
-    font-weight: 600;
-    transition: var(--transition-smooth);
+    background: hsl(var(--raised));
+    color: hsl(var(--foreground));
+    border: 1px solid hsl(var(--border));
+    font-weight: 500;
+    transition: background-color 160ms var(--ease);
   }
   .btn-secondary:hover {
-    background: hsl(var(--secondary) / 0.2);
+    background: hsl(var(--foreground) / 0.08);
   }
 
-  /* Gradient text for headline highlights */
-  .text-gradient {
-    background: var(--gradient-cosmic);
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-  }
-
-  /* Kept for existing markup: a soft coral glow behind the logo word mark */
-  .text-glow {
-    text-shadow: 0 0 24px hsl(var(--primary) / 0.35);
-  }
-
-  /* Small pill used above section headings */
+  /* Small muted label above a section heading */
   .eyebrow {
-    @apply inline-flex items-center gap-2 rounded-full px-3 py-1 text-xs font-semibold uppercase tracking-wider;
-    color: hsl(var(--primary-glow));
-    background: hsl(var(--primary) / 0.1);
-    border: 1px solid hsl(var(--primary) / 0.25);
+    @apply inline-block text-sm text-muted-foreground;
   }
 
   .section {
     @apply py-20 md:py-28;
   }
 
-  /* Faint grid behind hero sections */
-  .bg-grid {
-    background-image:
-      linear-gradient(hsl(var(--foreground) / 0.035) 1px, transparent 1px),
-      linear-gradient(90deg, hsl(var(--foreground) / 0.035) 1px, transparent 1px);
-    background-size: 48px 48px;
-    mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
-    -webkit-mask-image: radial-gradient(ellipse at 50% 30%, black 30%, transparent 75%);
-  }
-
-  .border-glow {
-    box-shadow: 0 0 0 1px hsl(var(--secondary) / 0.3), 0 10px 30px -12px hsl(var(--secondary) / 0.4);
-  }
-
-  .skill-gauge {
-    filter: drop-shadow(0 0 24px hsl(var(--primary) / 0.35));
+  /* Counts and meta: the job-ad figures that run through the product */
+  .meta {
+    @apply font-mono text-xs tabular-nums;
+    color: hsl(var(--subtle-foreground));
   }
 }
 
@@ -206,51 +162,15 @@
     display: none;
   }
 
-  .border-glass-border {
-    border-color: hsl(var(--glass-border) / 0.6);
+  .text-subtle {
+    color: hsl(var(--subtle-foreground));
   }
-  .bg-glass {
-    background: hsl(var(--glass) / 0.5);
+  .bg-raised {
+    background-color: hsl(var(--raised));
   }
-
-  .shadow-glow {
-    box-shadow: var(--shadow-glow);
+  .bg-deep {
+    background-color: hsl(var(--deep));
   }
-
-  .animate-float,
-  .floating {
-    animation: float 7s ease-in-out infinite;
-  }
-  .animate-slide-up {
-    animation: slide-up 0.7s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-  }
-  .animate-pulse-glow {
-    animation: pulse-glow 2.4s ease-in-out infinite;
-  }
-  .animate-shimmer {
-    background-size: 200% 100%;
-    animation: shimmer 6s linear infinite;
-  }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-10px); }
-}
-
-@keyframes slide-up {
-  from { opacity: 0; transform: translateY(24px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-
-@keyframes pulse-glow {
-  0%, 100% { box-shadow: 0 0 0 0 hsl(var(--secondary) / 0.45); }
-  50% { box-shadow: 0 0 0 6px hsl(var(--secondary) / 0); }
-}
-
-@keyframes shimmer {
-  from { background-position: 200% 0; }
-  to { background-position: -200% 0; }
 }
 
 @media (max-width: 768px) {
@@ -274,29 +194,7 @@
   }
 }
 
-/* 3D globe on the sign-in pages */
-@keyframes globe-spin {
-  from { transform: rotateX(-16deg) rotateY(0deg); }
-  to { transform: rotateX(-16deg) rotateY(360deg); }
-}
-.globe-spin {
-  transform: rotateX(-16deg) rotateY(-30deg);
-  animation: globe-spin 28s linear infinite;
-}
-@media (prefers-reduced-motion: reduce) {
-  .globe-spin {
-    animation: none;
-  }
-}
-
-/* Light spot on cards tilted by useTiltCards */
-.glass-card.tilt-active {
-  background-image:
-    radial-gradient(420px circle at var(--mx, 50%) var(--my, 50%), hsl(0 0% 100% / 0.06), transparent 45%),
-    var(--gradient-glass);
-  border-color: hsl(var(--primary) / 0.35);
-}
-[data-tilt].tilt-active:not(.glass-card) {
-  background-image: radial-gradient(320px circle at var(--mx, 50%) var(--my, 50%), hsl(0 0% 100% / 0.06), transparent 50%);
-  border-color: hsl(var(--primary) / 0.35);
+/* Icons draw at a lighter stroke than the default 2 so they sit under the text. */
+@layer base {
+  .lucide { stroke-width: 1.5; }
 }

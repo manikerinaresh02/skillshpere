@@ -62,7 +62,7 @@ export const DeleteAccountCard = () => {
   };
 
   return (
-    <div className="space-y-3" data-no-tilt>
+    <div className="space-y-3">
       <h4 className="font-semibold text-destructive">Delete account</h4>
       <p className="text-sm text-muted-foreground">
         Permanently deletes your account, profile, scores, learning data, achievements, uploaded files, and any

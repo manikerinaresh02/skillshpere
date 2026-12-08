@@ -40,11 +40,9 @@ const ForgotPassword = () => {
         {/* Forgot Password Form */}
         <Card className="glass-card rounded-2xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-poppins font-bold">
-              Forgot Password?
-            </CardTitle>
+            <CardTitle className="text-2xl">Reset your password</CardTitle>
             <p className="text-muted-foreground">
-              Enter your email to receive a password reset link
+              We'll email you a link to choose a new one
             </p>
           </CardHeader>
           <CardContent>
@@ -83,7 +81,7 @@ const ForgotPassword = () => {
                       Sending...
                     </>
                   ) : (
-                    'Send Reset Link'
+                    'Send reset link'
                   )}
                 </Button>
               </form>

@@ -14,10 +14,10 @@ import {
 } from '@/services/achievements';
 
 const RARITY_STYLES: Record<Rarity, string> = {
-  legendary: 'text-amber-300 bg-amber-500/15 border-amber-500/30',
-  epic: 'text-primary-glow bg-primary/15 border-primary/30',
-  rare: 'text-secondary bg-secondary/15 border-secondary/30',
-  common: 'text-muted-foreground bg-muted border-border',
+  legendary: 'text-foreground border-foreground/30',
+  epic: 'text-foreground border-border',
+  rare: 'text-muted-foreground border-border',
+  common: 'text-subtle border-border',
 };
 
 const CATEGORIES: { value: 'all' | AchievementCategory; label: string; icon: JSX.Element }[] = [
@@ -90,7 +90,7 @@ export const Achievements = () => {
           return next;
         });
         if (fresh.length === 1) toast.success(`Achievement unlocked: ${fresh[0].icon} ${fresh[0].title}`);
-        else toast.success(`You unlocked ${fresh.length} achievements!`);
+        else toast.success(`You unlocked ${fresh.length} achievements`);
       })
       .catch(err => console.error(err))
       .finally(() => {
@@ -139,8 +139,8 @@ export const Achievements = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-foreground flex items-center gap-2">
-          <Trophy className="w-6 h-6 text-primary" />
+        <h2 className="text-2xl font-medium text-foreground flex items-center gap-2">
+          <Trophy className="h-[18px] w-[18px] text-subtle" />
           <span>Achievements</span>
         </h2>
         <p className="text-muted-foreground">Earned from your learning, assessments, groups and live sessions</p>
@@ -148,25 +148,25 @@ export const Achievements = () => {
 
       <Card className="glass-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><Star className="w-5 h-5" /><span>Your Progress</span></CardTitle>
+          <CardTitle className="flex items-center gap-2"><Star className="w-5 h-5" /><span>Your progress</span></CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="text-center">
-              <div className="text-2xl font-bold">{level}</div>
+              <div className="text-2xl font-medium">{level}</div>
               <div className="text-sm text-muted-foreground">Level</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold">{points.toLocaleString()}</div>
-              <div className="text-sm text-muted-foreground">Total Points</div>
+              <div className="text-2xl font-medium">{points.toLocaleString()}</div>
+              <div className="text-sm text-muted-foreground">Total points</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold">{reached.length}/{achievements.length}</div>
+              <div className="text-2xl font-medium">{reached.length}/{achievements.length}</div>
               <div className="text-sm text-muted-foreground">Achievements</div>
             </div>
             <div className="text-center">
-              <div className="text-2xl font-bold">{stats?.currentStreak ?? 0}</div>
-              <div className="text-sm text-muted-foreground">Day Streak</div>
+              <div className="text-2xl font-medium">{stats?.currentStreak ?? 0}</div>
+              <div className="text-sm text-muted-foreground">Day streak</div>
             </div>
           </div>
           <div className="mt-4">
@@ -198,22 +198,22 @@ export const Achievements = () => {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <Card className="glass-card">
           <CardContent className="p-6 text-center">
-            <CheckCircle className="w-8 h-8 text-secondary mx-auto mb-2" />
-            <div className="text-2xl font-bold">{reached.length}</div>
+            <CheckCircle className="h-5 w-5 text-subtle mx-auto mb-2" />
+            <div className="text-2xl font-medium">{reached.length}</div>
             <div className="text-sm text-muted-foreground">Unlocked</div>
           </CardContent>
         </Card>
         <Card className="glass-card">
           <CardContent className="p-6 text-center">
-            <Target className="w-8 h-8 text-primary mx-auto mb-2" />
-            <div className="text-2xl font-bold">{inProgress.length}</div>
-            <div className="text-sm text-muted-foreground">In Progress</div>
+            <Target className="h-5 w-5 text-subtle mx-auto mb-2" />
+            <div className="text-2xl font-medium">{inProgress.length}</div>
+            <div className="text-sm text-muted-foreground">In progress</div>
           </CardContent>
         </Card>
         <Card className="glass-card">
           <CardContent className="p-6 text-center">
-            <TrendingUp className="w-8 h-8 text-amber-400 mx-auto mb-2" />
-            <div className="text-2xl font-bold">{achievements.length ? Math.round((reached.length / achievements.length) * 100) : 0}%</div>
+            <TrendingUp className="h-5 w-5 text-subtle mx-auto mb-2" />
+            <div className="text-2xl font-medium">{achievements.length ? Math.round((reached.length / achievements.length) * 100) : 0}%</div>
             <div className="text-sm text-muted-foreground">Completion</div>
           </CardContent>
         </Card>
@@ -248,7 +248,7 @@ export const Achievements = () => {
                 aria-label={`${achievement.title} progress`}
               />
               {achievement.reached && (
-                <div className="flex items-center gap-2 text-sm text-emerald-400">
+                <div className="flex items-center gap-2 text-sm text-secondary">
                   <CheckCircle className="w-4 h-4" />
                   <span>
                     {achievement.unlockedAt ? `Unlocked ${new Date(achievement.unlockedAt).toLocaleDateString()}` : 'Unlocked'}
@@ -257,7 +257,7 @@ export const Achievements = () => {
               )}
               <div className="flex items-center justify-between text-sm">
                 <span className="text-muted-foreground">Points</span>
-                <span className="font-bold text-primary">{achievement.points}</span>
+                <span className="font-medium tabular-nums text-foreground">{achievement.points}</span>
               </div>
             </CardContent>
           </Card>

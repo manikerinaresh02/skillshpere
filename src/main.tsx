@@ -19,7 +19,7 @@ if (!rootElement) {
 const crashScreen = (
   <div className="min-h-screen flex items-center justify-center bg-background p-6 text-center">
     <div className="max-w-md space-y-4">
-      <h1 className="text-2xl font-bold text-foreground">Something went wrong</h1>
+      <h1 className="text-2xl font-medium text-foreground">Something went wrong</h1>
       <p className="text-muted-foreground">
         SkillSphere hit an unexpected error. Reloading the page usually fixes it.
       </p>

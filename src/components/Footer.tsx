@@ -1,10 +1,9 @@
-import { motion } from 'framer-motion';
 import { Link } from 'react-router-dom';
 import { Logo } from './brand/Logo';
 
 type FooterLink = { label: string; to: string };
 
-const footerLinks: Record<string, FooterLink[]> = {
+const FOOTER_LINKS: Record<string, FooterLink[]> = {
   Product: [
     { label: 'Features', to: '/features' },
     { label: 'Pricing', to: '/pricing' },
@@ -18,93 +17,43 @@ const footerLinks: Record<string, FooterLink[]> = {
     { label: 'Feedback', to: '/contact?subject=feedback' },
   ],
   Legal: [
-    { label: 'Privacy Policy', to: '/privacy' },
-    { label: 'Terms of Service', to: '/terms' },
+    { label: 'Privacy policy', to: '/privacy' },
+    { label: 'Terms of service', to: '/terms' },
     { label: 'Cookies', to: '/privacy#cookies' },
   ],
 };
 
-export const Footer = () => {
-
-  return (
-    <footer className="relative py-16 border-t border-border/60 bg-card/30">
-      
-      <div className="container mx-auto px-6 relative z-10">
-        <div className="grid lg:grid-cols-5 gap-12">
-          {/* Brand Section */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            viewport={{ once: true }}
-            className="lg:col-span-2"
-          >
-            <Logo size={36} className="mb-5" />
-
-            <p className="text-muted-foreground mb-6 leading-relaxed max-w-md">
-              Live job-market insights, skill assessments and learning paths, with study groups
-              to learn alongside others.
-            </p>
-          </motion.div>
-
-          {/* Links Sections */}
-          {Object.entries(footerLinks).map(([category, links], categoryIndex) => (
-            <motion.div
-              key={category}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.6, delay: 0.1 * categoryIndex }}
-              viewport={{ once: true }}
-            >
-              <h4 className="font-poppins text-sm font-semibold uppercase tracking-wider text-foreground/80 mb-4">{category}</h4>
-              <ul className="space-y-3">
-                {links.map((link, linkIndex) => (
-                  <motion.li
-                    key={link.label}
-                    initial={{ opacity: 0, x: -10 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    transition={{ duration: 0.4, delay: 0.05 * linkIndex }}
-                    viewport={{ once: true }}
-                  >
-                    <Link
-                      to={link.to}
-                      className="text-muted-foreground hover:text-primary transition-colors duration-200 text-sm"
-                    >
-                      {link.label}
-                    </Link>
-                  </motion.li>
-                ))}
-              </ul>
-            </motion.div>
-          ))}
+export const Footer = () => (
+  <footer className="border-t border-border bg-deep py-12">
+    <div className="container mx-auto px-6">
+      <div className="grid gap-10 lg:grid-cols-5">
+        <div className="lg:col-span-2">
+          <Logo className="mb-4" />
+          <p className="max-w-sm text-sm leading-relaxed text-muted-foreground">
+            Live job-market insights, skill assessments and learning paths, with study groups to learn alongside others.
+          </p>
         </div>
 
-        {/* Bottom Bar */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          transition={{ duration: 0.6, delay: 0.4 }}
-          viewport={{ once: true }}
-          className="border-t border-border/60 pt-8 mt-12"
-        >
-          <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
-            <p className="text-muted-foreground text-sm">
-              © {new Date().getFullYear()} SkillSphere. All rights reserved.
-            </p>
-            <div className="flex space-x-6 text-sm">
-              <Link to="/privacy" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                Privacy Policy
-              </Link>
-              <Link to="/terms" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                Terms of Service
-              </Link>
-              <Link to="/privacy#cookies" className="text-muted-foreground hover:text-primary transition-colors duration-300">
-                Cookies
-              </Link>
-            </div>
+        {Object.entries(FOOTER_LINKS).map(([category, links]) => (
+          <div key={category}>
+            <h4 className="mb-3 text-sm text-foreground">{category}</h4>
+            <ul className="space-y-2">
+              {links.map(link => (
+                <li key={link.label}>
+                  <Link to={link.to} className="text-sm text-muted-foreground transition-colors duration-150 hover:text-foreground">
+                    {link.label}
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </div>
-        </motion.div>
+        ))}
       </div>
-    </footer>
-  );
-};
+
+      <div className="mt-10 flex flex-col gap-2 border-t border-border pt-6 text-[13px] text-subtle sm:flex-row sm:justify-between">
+        <p>© {new Date().getFullYear()} SkillSphere</p>
+        <p>Job data from the Adzuna API</p>
+      </div>
+    </div>
+  </footer>
+);

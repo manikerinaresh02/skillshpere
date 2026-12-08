@@ -2,7 +2,6 @@ import { Navigation } from '@/components/Navigation';
 import { Footer } from '@/components/Footer';
 import { PageHero } from '@/components/marketing/PageHero';
 import { CtaBanner } from '@/components/marketing/CtaBanner';
-import { Reveal } from '@/components/motion/Reveal';
 import {
   BarChart3,
   BookOpen,
@@ -51,18 +50,18 @@ const FEATURES = [
   },
   {
     icon: Trophy,
-    title: 'Achievements & analytics',
+    title: 'Achievements and analytics',
     description: 'Streaks, milestones and charts that show how your learning adds up over time.',
     benefits: ['Learning streaks', 'Weekly activity charts', 'Badges as you progress'],
   },
 ];
 
 const PLATFORM = [
-  { icon: RefreshCw, title: 'Updates in real time', description: 'Chat, groups and sessions update without reloading.' },
-  { icon: KeyRound, title: 'Secure sign-in', description: 'Email confirmation and optional 2-step verification.' },
-  { icon: Globe, title: 'Several countries', description: 'Market data for the UK, US, India and more.' },
-  { icon: Smartphone, title: 'Works on your phone', description: 'Every page adapts to small screens.' },
-  { icon: BarChart3, title: 'Your data stays yours', description: 'Row-level security keeps each account private.' },
+  { icon: RefreshCw, title: 'Updates in real time', description: 'Chat, groups and sessions update without reloading' },
+  { icon: KeyRound, title: 'Secure sign-in', description: 'Email confirmation and optional 2-step verification' },
+  { icon: Globe, title: 'Several countries', description: 'Market data for the UK, US, India and more' },
+  { icon: Smartphone, title: 'Works on your phone', description: 'Every page adapts to small screens' },
+  { icon: BarChart3, title: 'Your data stays yours', description: 'Row-level security keeps each account private' },
 ];
 
 const Features = () => (
@@ -71,59 +70,44 @@ const Features = () => (
 
     <PageHero
       eyebrow="Features"
-      title={
-        <>
-          Everything you need to <span className="text-gradient">grow your skills</span>
-        </>
-      }
-      description="Market data, assessments, recommendations and people to learn with, in one place."
+      title="Six tools built around real job ads"
+      description="Market data, assessments, recommendations and people to learn with, sharing one profile so each tool knows what the others found."
     />
 
-    <section className="container mx-auto px-6 py-12">
-      <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((feature, index) => {
-          const teal = index % 2 === 1;
-          return (
-            <Reveal
-              key={feature.title}
-              delay={(index % 3) * 0.08}
-              className="glass-card card-hover flex h-full flex-col rounded-2xl p-7"
-            >
-              <span
-                className={`mb-5 flex h-12 w-12 items-center justify-center rounded-xl ${
-                  teal ? 'bg-secondary/10 text-secondary' : 'bg-primary/10 text-primary'
-                }`}
-              >
-                <feature.icon className="h-6 w-6" />
-              </span>
-              <h2 className="mb-2 text-xl font-semibold">{feature.title}</h2>
-              <p className="mb-5 leading-relaxed text-muted-foreground">{feature.description}</p>
-              <ul className="mt-auto space-y-2">
-                {feature.benefits.map(benefit => (
-                  <li key={benefit} className="flex items-center gap-2 text-sm text-foreground/90">
-                    <Check className={`h-4 w-4 shrink-0 ${teal ? 'text-secondary' : 'text-primary'}`} />
-                    {benefit}
-                  </li>
-                ))}
-              </ul>
-            </Reveal>
-          );
-        })}
-      </div>
+    <section className="container mx-auto max-w-6xl px-6 pb-16">
+      <ul>
+        {FEATURES.map(feature => (
+          <li key={feature.title} className="grid gap-6 border-t border-border py-8 md:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+            <div className="flex gap-4">
+              <feature.icon className="mt-1 h-[18px] w-[18px] shrink-0 text-subtle" strokeWidth={1.5} />
+              <div>
+                <h2 className="mb-2 text-xl">{feature.title}</h2>
+                <p className="max-w-xl leading-relaxed text-muted-foreground">{feature.description}</p>
+              </div>
+            </div>
+            <ul className="space-y-2 md:pt-1">
+              {feature.benefits.map(benefit => (
+                <li key={benefit} className="flex items-center gap-2.5 text-sm text-foreground/90">
+                  <Check className="h-4 w-4 shrink-0 text-subtle" strokeWidth={1.5} />
+                  {benefit}
+                </li>
+              ))}
+            </ul>
+          </li>
+        ))}
+      </ul>
     </section>
 
-    <section className="container mx-auto px-6 py-16">
-      <Reveal className="mx-auto mb-10 max-w-2xl text-center">
-        <h2 className="mb-3 text-3xl font-extrabold sm:text-4xl">Built to be dependable</h2>
-        <p className="text-lg text-muted-foreground">The details that make it pleasant to use every day.</p>
-      </Reveal>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-        {PLATFORM.map((item, index) => (
-          <Reveal key={item.title} delay={index * 0.06} className="rounded-2xl border border-border/60 bg-card/40 p-5">
-            <item.icon className="mb-3 h-5 w-5 text-secondary" />
-            <h3 className="mb-1 text-sm font-semibold">{item.title}</h3>
+    <section className="container mx-auto max-w-6xl px-6 pb-20">
+      <h2 className="mb-2 text-[28px]">Built to be dependable</h2>
+      <p className="mb-8 text-muted-foreground">The details that make it pleasant to use every day</p>
+      <div className="grid gap-px overflow-hidden rounded-2xl border border-border bg-border sm:grid-cols-2 lg:grid-cols-5">
+        {PLATFORM.map(item => (
+          <div key={item.title} className="bg-card p-5">
+            <item.icon className="mb-3 h-[18px] w-[18px] text-subtle" strokeWidth={1.5} />
+            <h3 className="mb-1 text-sm text-foreground">{item.title}</h3>
             <p className="text-sm text-muted-foreground">{item.description}</p>
-          </Reveal>
+          </div>
         ))}
       </div>
     </section>

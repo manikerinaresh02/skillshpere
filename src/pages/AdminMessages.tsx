@@ -124,7 +124,7 @@ const AdminMessages = () => {
       <Shell>
         <div className="mx-auto max-w-md py-20 text-center">
           <ShieldAlert className="mx-auto mb-4 h-10 w-10 text-muted-foreground" />
-          <h1 className="mb-2 text-2xl font-bold">Admins only</h1>
+          <h1 className="mb-2 text-2xl font-medium">Admins only</h1>
           <p className="mb-6 text-muted-foreground">This page shows messages sent through the Contact form. Your account doesn't have access.</p>
           <Button asChild variant="outline">
             <Link to="/dashboard">Back to dashboard</Link>
@@ -138,7 +138,7 @@ const AdminMessages = () => {
     <Shell>
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-bold sm:text-3xl">
+          <h1 className="flex items-center gap-2 text-2xl font-medium sm:text-3xl">
             <Inbox className="h-7 w-7 text-primary" />
             Contact messages
           </h1>

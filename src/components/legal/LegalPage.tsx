@@ -34,10 +34,10 @@ export const LegalPage = ({ title, lastUpdated, intro, sections }: LegalPageProp
       <Navigation />
       <main className="pt-28 pb-16">
         <div className="container mx-auto px-6 max-w-3xl">
-          <h1 className="text-4xl font-poppins font-black mb-2">{title}</h1>
+          <h1 className="mb-2 text-[36px] leading-tight tracking-[-0.02em]">{title}</h1>
           <p className="text-sm text-muted-foreground mb-8">Last updated: {lastUpdated}</p>
 
-          <Card className="glass-card">
+          <Card>
             <CardContent className="p-8 space-y-8 leading-relaxed">
               <div className="text-muted-foreground">{intro}</div>
 
@@ -55,7 +55,7 @@ export const LegalPage = ({ title, lastUpdated, intro, sections }: LegalPageProp
 
               {sections.map((section) => (
                 <section key={section.id} id={section.id} className="scroll-mt-28 space-y-3">
-                  <h2 className="text-xl font-poppins font-bold text-foreground">{section.title}</h2>
+                  <h2 className="text-xl font-medium text-foreground">{section.title}</h2>
                   <div className="text-muted-foreground space-y-3">{section.body}</div>
                 </section>
               ))}

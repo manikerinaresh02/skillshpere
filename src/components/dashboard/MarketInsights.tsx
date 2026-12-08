@@ -26,10 +26,10 @@ import { AXIS_STROKE, GRID_STROKE, MUTED_MARK, SEQUENTIAL_BLUE, SERIES_COLORS, t
 type ChartView = 'demand' | 'salaries' | 'salaryTrend' | 'jobTrend';
 
 const CHART_VIEWS: { id: ChartView; label: string }[] = [
-  { id: 'demand', label: 'Skill Demand' },
-  { id: 'salaries', label: 'Salary Ranges' },
-  { id: 'salaryTrend', label: 'Salary Trends' },
-  { id: 'jobTrend', label: 'Job Trends' },
+  { id: 'demand', label: 'Skill demand' },
+  { id: 'salaries', label: 'Salary ranges' },
+  { id: 'salaryTrend', label: 'Salary trends' },
+  { id: 'jobTrend', label: 'Job trends' },
 ];
 
 const relativeTime = (iso: string) => {
@@ -57,17 +57,15 @@ const ChangeLabel = ({ value, fallback }: { value: number | null; fallback: stri
 const StatCard = ({ label, value, icon, footer, delay }: {
   label: string; value: string; icon: React.ReactNode; footer: React.ReactNode; delay: number;
 }) => (
-  <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay }}>
+  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay: delay / 2 }}>
     <Card className="glass-card h-full">
-      <CardContent className="p-6">
-        <div className="flex items-center justify-between">
-          <div className="min-w-0">
-            <p className="text-sm text-muted-foreground">{label}</p>
-            <p className="text-2xl font-bold text-foreground truncate">{value}</p>
-          </div>
-          <div className="w-12 h-12 bg-primary/10 rounded-lg flex items-center justify-center shrink-0">{icon}</div>
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[13px] text-muted-foreground">{label}</p>
+          <span className="shrink-0">{icon}</span>
         </div>
-        <div className="mt-4 text-sm">{footer}</div>
+        <p className="mt-2 text-[28px] leading-none font-medium tabular-nums text-foreground truncate">{value}</p>
+        <div className="mt-3 text-[13px]">{footer}</div>
       </CardContent>
     </Card>
   </motion.div>
@@ -151,8 +149,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
     <Card className="glass-card">
       <CardHeader>
         <CardTitle className="flex items-center space-x-2">
-          <TrendingUp className="w-5 h-5 text-primary" />
-          <span>Market Trends</span>
+          <TrendingUp className="h-[18px] w-[18px] text-subtle" />
+          <span>Market trends</span>
         </CardTitle>
         <p className="text-sm text-muted-foreground">
           Live job ads in {MARKET_COUNTRIES[snapshot.country]?.name ?? snapshot.country.toUpperCase()}, salaries in {currency}.
@@ -188,13 +186,13 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead>
-                <tr className="text-left text-muted-foreground border-b border-glass-border/20">
+                <tr className="text-left text-muted-foreground border-b border-border">
                   {table.head.map(h => <th key={h} className="py-2 pr-4 font-medium">{h}</th>)}
                 </tr>
               </thead>
               <tbody>
                 {table.rows.map(row => (
-                  <tr key={row[0]} className="border-b border-glass-border/10">
+                  <tr key={row[0]} className="border-b border-border">
                     {row.map((cell, i) => <td key={i} className="py-2 pr-4">{cell}</td>)}
                   </tr>
                 ))}
@@ -208,8 +206,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={demand.slice(0, 15)} layout="vertical" margin={{ left: 16, right: 16 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} horizontal={false} />
-                  <XAxis type="number" stroke={AXIS_STROKE} tickFormatter={v => formatCount(v, true)} />
-                  <YAxis dataKey="label" type="category" stroke={AXIS_STROKE} width={110} />
+                  <XAxis type="number" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={v => formatCount(v, true)} />
+                  <YAxis dataKey="label" type="category" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} width={110} />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => [formatCount(value), 'Open jobs']} />
                   <Bar dataKey="jobCount" name="Open jobs" radius={[0, 4, 4, 0]} barSize={14}>
                     {demand.slice(0, 15).map(s => <Cell key={s.skill} fill={mine.has(s.skill) ? SERIES_COLORS[0] : MUTED_MARK} />)}
@@ -221,8 +219,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={salaries.map(s => ({ label: s.label, ...s.percentiles }))} barGap={2}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="label" stroke={AXIS_STROKE} interval={0} angle={-30} textAnchor="end" height={60} />
-                  <YAxis stroke={AXIS_STROKE} tickFormatter={salaryTick} width={70} />
+                  <XAxis dataKey="label" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} interval={0} angle={-30} textAnchor="end" height={60} />
+                  <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={salaryTick} width={70} />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => formatSalary(value, currency)} />
                   <Legend />
                   <Bar dataKey="p25" name="25th percentile" fill={SEQUENTIAL_BLUE[0]} radius={[4, 4, 0, 0]} />
@@ -235,8 +233,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={salaryTrendRows}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickFormatter={monthLabel} />
-                  <YAxis stroke={AXIS_STROKE} tickFormatter={salaryTick} width={70} domain={['auto', 'auto']} />
+                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={monthLabel} />
+                  <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={salaryTick} width={70} domain={['auto', 'auto']} />
                   <Tooltip {...tooltipStyle} labelFormatter={monthLabel} formatter={(value: number) => formatSalary(value, currency)} />
                   <Legend />
                   {snapshot.salaryTrends.map((trend, i) => (
@@ -251,8 +249,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={jobTrendRows}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickFormatter={dayLabel} />
-                  <YAxis stroke={AXIS_STROKE} tickFormatter={v => formatCount(v, true)} width={60} />
+                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={dayLabel} />
+                  <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={v => formatCount(v, true)} width={60} />
                   <Tooltip {...tooltipStyle} labelFormatter={dayLabel} formatter={(value: number) => formatCount(value)} />
                   <Legend />
                   {historySkills.map((s, i) => (
@@ -287,9 +285,9 @@ export const MarketInsights = () => {
   const header = (
     <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
       <div>
-        <h2 className="text-2xl font-bold text-foreground flex items-center space-x-2">
-          <TrendingUp className="w-6 h-6 text-primary" />
-          <span>Job Market Insights</span>
+        <h2 className="text-2xl font-medium text-foreground flex items-center space-x-2">
+          <TrendingUp className="h-[18px] w-[18px] text-subtle" />
+          <span>Job market insights</span>
         </h2>
         <p className="text-sm text-muted-foreground">
           <a href="https://www.adzuna.com" target="_blank" rel="noopener noreferrer" className="hover:underline">Jobs by Adzuna</a>
@@ -322,7 +320,7 @@ export const MarketInsights = () => {
           <CardContent className="p-8 text-center space-y-3">
             {error.code === 'not_configured' ? (
               <>
-                <Settings className="w-12 h-12 text-muted-foreground mx-auto" />
+                <Settings className="h-6 w-6 text-subtle mx-auto" />
                 <h3 className="text-lg font-semibold">Live market data isn't set up yet</h3>
                 <p className="text-muted-foreground max-w-xl mx-auto">
                   This dashboard reads live job ads from Adzuna. An administrator needs to deploy the
@@ -331,10 +329,10 @@ export const MarketInsights = () => {
               </>
             ) : (
               <>
-                <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+                <AlertCircle className="h-6 w-6 text-subtle mx-auto" />
                 <h3 className="text-lg font-semibold">Couldn't load market data</h3>
                 <p className="text-muted-foreground">{error.message}</p>
-                <Button onClick={refresh}>Try Again</Button>
+                <Button onClick={refresh}>Try again</Button>
               </>
             )}
           </CardContent>
@@ -381,32 +379,32 @@ export const MarketInsights = () => {
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatCard
-          label="IT Job Ads"
+          label="IT job ads"
           value={formatCount(snapshot.overview.jobCount, true)}
-          icon={<Users className="w-6 h-6 text-primary" />}
+          icon={<Users className="h-[18px] w-[18px] text-subtle" />}
           footer={<ChangeLabel value={snapshot.overview.change30d} fallback="Trend after 30 days of data" />}
           delay={0}
         />
         <StatCard
-          label="Avg. Advertised Salary"
+          label="Average advertised salary"
           value={formatSalary(snapshot.overview.meanSalary, currency, true)}
-          icon={<DollarSign className="w-6 h-6 text-primary" />}
+          icon={<DollarSign className="h-[18px] w-[18px] text-subtle" />}
           footer={<span className="text-muted-foreground">Across all IT job ads</span>}
           delay={0.1}
         />
         <StatCard
-          label="Jobs Matching Your Skills"
+          label="Jobs matching your skills"
           value={formatCount(snapshot.matchingJobCount, true)}
-          icon={<TrendingUp className="w-6 h-6 text-primary" />}
+          icon={<TrendingUp className="h-[18px] w-[18px] text-subtle" />}
           footer={snapshot.matchingJobCount === null
             ? <Link to="/dashboard" className="text-primary hover:underline">Add skills to see matches</Link>
             : <span className="text-muted-foreground">Mention at least one of your skills</span>}
           delay={0.2}
         />
         <StatCard
-          label="Top Hiring Company"
+          label="Top hiring company"
           value={snapshot.companies[0]?.name ?? '—'}
-          icon={<Building className="w-6 h-6 text-primary" />}
+          icon={<Building className="h-[18px] w-[18px] text-subtle" />}
           footer={<span className="text-muted-foreground">
             {snapshot.companies[0] ? `${formatCount(snapshot.companies[0].jobCount)} open IT jobs` : 'No data yet'}
           </span>}
@@ -420,7 +418,7 @@ export const MarketInsights = () => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Calendar className="w-5 h-5" />
-            <span>{userSkills.length ? 'Latest Jobs Matching Your Skills' : 'Latest IT Jobs'}</span>
+            <span>{userSkills.length ? 'Latest jobs matching your skills' : 'Latest IT Jobs'}</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -429,7 +427,7 @@ export const MarketInsights = () => {
           ) : (
             <ul className="space-y-3">
               {snapshot.jobs.map(job => (
-                <li key={job.id} data-tilt className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors">
+                <li key={job.id} className="p-4 rounded-lg border border-border hover:bg-raised transition-colors">
                   <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
                     <div className="min-w-0">
                       <h4 className="font-semibold text-foreground">{job.title}</h4>
@@ -482,7 +480,7 @@ export const MarketInsights = () => {
           <CardContent>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {topSkills.map(skill => (
-                <div key={skill.skill} data-tilt className="p-4 rounded-lg border border-glass-border/20" data-testid="skill-demand-card">
+                <div key={skill.skill} className="p-4 rounded-lg border border-border" data-testid="skill-demand-card">
                   <div className="flex items-center justify-between mb-2">
                     <h4 className="font-semibold text-foreground">{skill.label}</h4>
                     {userSkills.includes(skill.skill) && <Badge variant="secondary" className="text-xs">Your skill</Badge>}
@@ -512,7 +510,7 @@ export const MarketInsights = () => {
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <Building className="w-5 h-5" />
-              <span>Top Hiring Companies</span>
+              <span>Top hiring companies</span>
             </CardTitle>
           </CardHeader>
           <CardContent>

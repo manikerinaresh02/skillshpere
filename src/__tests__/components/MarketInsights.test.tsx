@@ -34,7 +34,7 @@ const card = (title: string) => {
 
 const renderLoaded = async () => {
   renderWithProviders(<MarketInsights />);
-  await screen.findByText('IT Job Ads');
+  await screen.findByText('IT job ads');
 };
 
 describe('MarketInsights', () => {
@@ -45,17 +45,17 @@ describe('MarketInsights', () => {
 
   it('shows live overview numbers', async () => {
     await renderLoaded();
-    expect(card('IT Job Ads').getByText('152.3K')).toBeInTheDocument();
-    expect(card('IT Job Ads').getByText('+4.2% in 30 days')).toBeInTheDocument();
-    expect(card('Avg. Advertised Salary').getByText('$118.5K')).toBeInTheDocument();
-    expect(card('Jobs Matching Your Skills').getByText('5.3K')).toBeInTheDocument();
-    expect(card('Top Hiring Company').getAllByText('Acme Corp').length).toBeGreaterThan(0);
+    expect(card('IT job ads').getByText('152.3K')).toBeInTheDocument();
+    expect(card('IT job ads').getByText('+4.2% in 30 days')).toBeInTheDocument();
+    expect(card('Average advertised salary').getByText('$118.5K')).toBeInTheDocument();
+    expect(card('Jobs matching your skills').getByText('5.3K')).toBeInTheDocument();
+    expect(card('Top hiring company').getAllByText('Acme Corp').length).toBeGreaterThan(0);
     expect(screen.getByRole('link', { name: 'Jobs by Adzuna' })).toHaveAttribute('href', 'https://www.adzuna.com');
   });
 
   it('lists the latest matching jobs with links to the ads', async () => {
     await renderLoaded();
-    const jobs = card('Latest Jobs Matching Your Skills');
+    const jobs = card('Latest jobs matching your skills');
     expect(jobs.getByText('Senior React Engineer')).toBeInTheDocument();
     expect(jobs.getByText('Austin, Texas')).toBeInTheDocument();
     expect(jobs.getByText('$130K – $160K')).toBeInTheDocument();
@@ -77,13 +77,13 @@ describe('MarketInsights', () => {
     expect(python.getByText('$125,000')).toBeInTheDocument();
     expect(within(cards[1]).getByText('Not enough history yet')).toBeInTheDocument();
     expect(within(cards[2]).getByText('-1.5% in 30 days')).toBeInTheDocument();
-    expect(card('Top Hiring Companies').getByText('410')).toBeInTheDocument();
+    expect(card('Top hiring companies').getByText('410')).toBeInTheDocument();
   });
 
   it('shows each chart as a table and filters skills', async () => {
     await renderLoaded();
     fireEvent.click(screen.getByRole('button', { name: 'Show table' }));
-    const trends = card('Market Trends');
+    const trends = card('Market trends');
     expect(trends.getByRole('cell', { name: 'Python' })).toBeInTheDocument();
     expect(trends.getByRole('cell', { name: '41,000' })).toBeInTheDocument();
 
@@ -91,20 +91,20 @@ describe('MarketInsights', () => {
     expect(trends.queryByRole('cell', { name: 'Python' })).not.toBeInTheDocument();
     expect(trends.getByRole('cell', { name: 'Docker' })).toBeInTheDocument();
 
-    fireEvent.click(trends.getByRole('button', { name: 'Salary Ranges' }));
+    fireEvent.click(trends.getByRole('button', { name: 'Salary ranges' }));
     expect(trends.getByRole('cell', { name: '$120,000' })).toBeInTheDocument();
 
-    fireEvent.click(trends.getByRole('button', { name: 'Salary Trends' }));
+    fireEvent.click(trends.getByRole('button', { name: 'Salary trends' }));
     expect(trends.getByRole('cell', { name: '$124,000' })).toBeInTheDocument();
 
-    fireEvent.click(trends.getByRole('button', { name: 'Job Trends' }));
+    fireEvent.click(trends.getByRole('button', { name: 'Job trends' }));
     expect(trends.getByRole('cell', { name: '40,500' })).toBeInTheDocument();
   });
 
   it('explains when the job-count history is too short to chart', async () => {
     invoke.mockResolvedValue({ data: sampleSnapshot({ skills: sampleSnapshot().skills.map(s => ({ ...s, history: [] })) }), error: null });
     await renderLoaded();
-    fireEvent.click(screen.getByRole('button', { name: 'Job Trends' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Job trends' }));
     expect(screen.getByText(/The trend appears once there are two days of data/)).toBeInTheDocument();
   });
 
@@ -125,8 +125,8 @@ describe('MarketInsights', () => {
     renderWithProviders(<MarketInsights />);
     expect(await screen.findByText("Couldn't load market data")).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Try Again' }));
-    expect(await screen.findByText('IT Job Ads')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Try again' }));
+    expect(await screen.findByText('IT job ads')).toBeInTheDocument();
     expect(invoke).toHaveBeenCalledTimes(2);
   });
 

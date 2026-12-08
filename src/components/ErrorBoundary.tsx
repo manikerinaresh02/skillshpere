@@ -54,7 +54,7 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="space-y-2">
               <Button onClick={this.handleRetry} className="btn-primary">
                 <RefreshCw className="w-4 h-4 mr-2" />
-                Try Again
+                Try again
               </Button>
             </div>
             {process.env.NODE_ENV === 'development' && this.state.error && (

@@ -26,9 +26,9 @@ const typeIcon = (type: string) => {
 };
 
 const levelClass: Record<string, string> = {
-  beginner: 'bg-green-500/15 text-green-400 border-green-500/30',
-  intermediate: 'bg-yellow-500/15 text-yellow-400 border-yellow-500/30',
-  advanced: 'bg-red-500/15 text-red-400 border-red-500/30',
+  beginner: 'text-muted-foreground border-border',
+  intermediate: 'text-foreground border-border',
+  advanced: 'text-foreground border-foreground/30',
 };
 
 export const LearningRecommendations = () => {
@@ -117,10 +117,10 @@ export const LearningRecommendations = () => {
   if (error) {
     return (
       <div className="space-y-6 text-center py-12">
-        <AlertCircle className="w-12 h-12 text-destructive mx-auto mb-4" />
-        <h3 className="text-lg font-semibold mb-2">Error Loading Recommendations</h3>
+        <AlertCircle className="h-6 w-6 text-subtle mx-auto mb-4" />
+        <h3 className="text-lg font-semibold mb-2">Error loading recommendations</h3>
         <p className="text-muted-foreground">{error}</p>
-        <Button onClick={reload} className="mt-4">Try Again</Button>
+        <Button onClick={reload} className="mt-4">Try again</Button>
       </div>
     );
   }
@@ -145,8 +145,8 @@ export const LearningRecommendations = () => {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold text-foreground flex items-center space-x-2">
-          <Brain className="w-6 h-6 text-primary" />
+        <h2 className="text-2xl font-medium text-foreground flex items-center space-x-2">
+          <Brain className="h-[18px] w-[18px] text-subtle" />
           <span>Recommendations</span>
         </h2>
         <p className="text-muted-foreground">
@@ -249,7 +249,7 @@ export const LearningRecommendations = () => {
                     <div className="flex gap-2">
                       <Button className="flex-1" size="sm" variant={rec.status ? 'outline' : 'default'} onClick={() => start(rec)} disabled={busy === resource.id}>
                         <BookOpen className="w-4 h-4 mr-2" />
-                        {rec.status ? 'Continue' : 'Start Learning'}
+                        {rec.status ? 'Continue' : 'Start learning'}
                       </Button>
                       <Button asChild size="sm" variant="ghost" aria-label={`Open ${resource.title}`}>
                         <a href={resource.url} target="_blank" rel="noopener noreferrer"><ExternalLink className="w-4 h-4" /></a>
@@ -266,8 +266,8 @@ export const LearningRecommendations = () => {
       {paths.length > 0 && (
         <div className="space-y-4">
           <h3 className="text-xl font-semibold flex items-center space-x-2">
-            <TrendingUp className="w-5 h-5 text-primary" />
-            <span>Recommended Learning Paths</span>
+            <TrendingUp className="h-[18px] w-[18px] text-subtle" />
+            <span>Recommended learning paths</span>
           </h3>
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             {paths.map(path => {
@@ -277,7 +277,7 @@ export const LearningRecommendations = () => {
                 <Card key={path.id} className="glass-card" data-testid="learning-path-card">
                   <CardHeader>
                     <CardTitle className="flex items-center space-x-2">
-                      <Brain className="w-5 h-5 text-primary" />
+                      <Brain className="h-[18px] w-[18px] text-subtle" />
                       <span>{path.title}</span>
                     </CardTitle>
                     <p className="text-sm text-muted-foreground">{path.description}</p>
@@ -302,7 +302,7 @@ export const LearningRecommendations = () => {
                     <Button className="w-full" size="sm" variant={added ? 'outline' : 'default'} disabled={busy === path.id}
                       onClick={() => (added ? navigate('/dashboard?tab=learning') : startPath(path))}>
                       <PlayCircle className="w-4 h-4 mr-2" />
-                      {added ? 'Continue Path' : 'Start Path'}
+                      {added ? 'Continue path' : 'Start path'}
                     </Button>
                   </CardContent>
                 </Card>

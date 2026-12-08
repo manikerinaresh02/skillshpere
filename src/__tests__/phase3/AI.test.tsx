@@ -94,7 +94,7 @@ describe('LearningRecommendations', () => {
 
   it('starts a resource: opens it and adds it to the learning path', async () => {
     await renderLoaded();
-    fireEvent.click(recCard('Learn React').getByRole('button', { name: 'Start Learning' }));
+    fireEvent.click(recCard('Learn React').getByRole('button', { name: 'Start learning' }));
     expect(window.open).toHaveBeenCalledWith('https://react.dev/learn', '_blank', 'noopener,noreferrer');
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'user_learning_items', method: 'upsert', payload: [{ user_id: 'user-1', resource_id: 'react-learn', status: 'in_progress' }],
@@ -117,7 +117,7 @@ describe('LearningRecommendations', () => {
     expect(react.getByText('React: from intermediate to advanced')).toBeInTheDocument();
     expect(react.getByText('0 of 2 done')).toBeInTheDocument();
 
-    fireEvent.click(react.getByRole('button', { name: 'Start Path' }));
+    fireEvent.click(react.getByRole('button', { name: 'Start path' }));
     await waitFor(() => expect(screen.getByTestId('location')).toHaveTextContent('/dashboard?tab=learning'));
     const saved = writes.find(w => w.table === 'user_learning_items');
     expect(saved?.payload).toEqual([
