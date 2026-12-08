@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
-import { AlertCircle, Award, BookOpen, Brain, CheckCircle, Clock, ExternalLink, PlayCircle, Plus, Target, XCircle } from 'lucide-react';
+import { AlertCircle, Award, Brain, CheckCircle, Clock, ExternalLink, PlayCircle, Plus, XCircle } from 'lucide-react';
 import { ASSESSMENTS, scoreAnswers, type Assessment } from '@/data/assessments';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLearningData } from '@/hooks/use-learning-data';
@@ -146,12 +146,12 @@ export const SkillAssessment = () => {
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
                 <Award className="h-[18px] w-[18px] text-subtle" />
-                <span>{assessment.title} Assessment Complete</span>
+                <span>{assessment.title} assessment complete</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="text-center">
-                <div className="text-6xl font-medium text-primary mb-2">{attempt.score}%</div>
+                <div className="text-6xl font-medium tabular-nums mb-2">{attempt.score}%</div>
                 <div className="text-lg text-muted-foreground mb-4">
                   {attempt.correct} out of {attempt.total} correct · {passed ? 'Passed' : `${assessment.passingScore}% needed to pass`}
                 </div>
@@ -181,7 +181,7 @@ export const SkillAssessment = () => {
 
               {missed.length > 0 && (
                 <div>
-                  <h3 className="text-lg font-semibold mb-3">Review what you missed</h3>
+                  <h3 className="text-base font-medium mb-3">Review what you missed</h3>
                   <ul className="space-y-3">
                     {missed.map(question => (
                       <li key={question.id} className="p-3 rounded-lg border border-border text-sm space-y-1">
@@ -196,7 +196,7 @@ export const SkillAssessment = () => {
 
               {nextResources.length > 0 && (
                 <div>
-                  <h3 className="text-lg font-semibold mb-3">Recommended next steps</h3>
+                  <h3 className="text-base font-medium mb-3">Recommended next steps</h3>
                   <ul className="space-y-2">
                     {nextResources.map(resource => (
                       <li key={resource.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border">
@@ -241,11 +241,11 @@ export const SkillAssessment = () => {
           <CardContent className="p-4">
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-4">
-                <span className="flex items-center gap-2 font-semibold" aria-label="Time remaining">
-                  <Clock className="w-4 h-4 text-secondary" />{formatTime(timeRemaining)}
+                <span className="flex items-center gap-2 font-medium tabular-nums" aria-label="Time remaining">
+                  <Clock className="w-4 h-4 text-subtle" />{formatTime(timeRemaining)}
                 </span>
                 <span className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <Target className="w-4 h-4 text-primary" />Question {questionIndex + 1} of {active.questions.length}
+                  Question {questionIndex + 1} of {active.questions.length}
                 </span>
               </div>
               <Progress value={((questionIndex + 1) / active.questions.length) * 100} className="w-32" />
@@ -257,13 +257,13 @@ export const SkillAssessment = () => {
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
-                <Brain className="w-5 h-5" />
-                <span>{active.title} Assessment</span>
+                <Brain className="h-[18px] w-[18px] text-subtle" />
+                <span>{active.title} assessment</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <fieldset>
-                <legend className="text-lg font-semibold mb-4">{question.question}</legend>
+                <legend className="text-lg font-medium mb-4">{question.question}</legend>
                 <div className="space-y-2">
                   {question.options.map((option, index) => {
                     const id = `${question.id}-option-${index}`;
@@ -294,7 +294,7 @@ export const SkillAssessment = () => {
                       void submit(active, answers);
                     }}
                   >
-                    Submit Assessment
+                    Submit assessment
                   </Button>
                 ) : (
                   <Button onClick={() => setQuestionIndex(i => i + 1)}>Next question</Button>
@@ -312,7 +312,7 @@ export const SkillAssessment = () => {
       <Card className="glass-card">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <Brain className="w-5 h-5" />
+            <Brain className="h-[18px] w-[18px] text-subtle" />
             <span>Skill assessments</span>
           </CardTitle>
           <p className="text-sm text-muted-foreground">
@@ -327,28 +327,30 @@ export const SkillAssessment = () => {
             {ordered.map(assessment => {
               const past = history.get(assessment.id);
               return (
-                <div key={assessment.id} className="p-4 rounded-lg border border-border hover:bg-raised transition-colors flex flex-col">
-                  <div className="flex items-center justify-between mb-3 gap-2">
-                    <h4 className="font-semibold text-foreground">{assessment.title}</h4>
-                    <div className="flex gap-1">
-                      {trackedSkills.has(assessment.skill) && <Badge variant="secondary" className="text-xs">Your skill</Badge>}
+                <div key={assessment.id} className="p-4 rounded-xl border border-border hover:border-foreground/20 transition-colors flex flex-col">
+                  <div className="flex items-start justify-between gap-2">
+                    <h4 className="font-medium text-foreground">{assessment.title}</h4>
+                    <div className="flex items-center gap-2 shrink-0">
+                      {trackedSkills.has(assessment.skill) && (
+                        <span className="flex items-center gap-1.5 text-xs text-muted-foreground"><span className="h-1.5 w-1.5 rounded-full bg-primary" aria-hidden />Your skill</span>
+                      )}
                       <Badge variant="outline" className="text-xs capitalize">{assessment.difficulty}</Badge>
                     </div>
                   </div>
-                  <div className="space-y-2 text-sm text-muted-foreground flex-1">
-                    <div className="flex items-center gap-2"><Clock className="w-4 h-4" />{assessment.timeLimitMinutes} minutes</div>
-                    <div className="flex items-center gap-2"><BookOpen className="w-4 h-4" />{assessment.questions.length} questions</div>
-                    <div className="flex items-center gap-2"><Target className="w-4 h-4" />{assessment.passingScore}% to pass</div>
+                  <p className="meta mt-1.5">
+                    {assessment.timeLimitMinutes} min · {assessment.questions.length} questions · pass {assessment.passingScore}%
+                  </p>
+                  <div className="mt-4 text-sm flex-1">
                     {isLoading ? null : past ? (
-                      <div className="flex items-center gap-2 text-foreground">
-                        <CheckCircle className="w-4 h-4 text-secondary" />
-                        Last score {past.latest.score}% ({relativeDay(past.latest.completedAt)}) · best {past.best}%
-                      </div>
+                      <p className="flex items-center gap-2 text-foreground">
+                        <CheckCircle className="w-4 h-4 text-secondary shrink-0" />
+                        <span className="tabular-nums">Last score {past.latest.score}% ({relativeDay(past.latest.completedAt)}) · best {past.best}%</span>
+                      </p>
                     ) : (
-                      <div className="flex items-center gap-2">Not taken yet</div>
+                      <p className="text-muted-foreground">Not taken yet</p>
                     )}
                   </div>
-                  <Button className="w-full mt-4" size="sm" onClick={() => start(assessment)}>
+                  <Button variant="outline" className="mt-4 self-start" size="sm" onClick={() => start(assessment)}>
                     <PlayCircle className="w-4 h-4 mr-2" />
                     {past ? 'Retake assessment' : 'Start assessment'}
                   </Button>

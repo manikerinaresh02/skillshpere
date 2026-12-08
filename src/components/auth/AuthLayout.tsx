@@ -15,7 +15,7 @@ export const AuthLayout = ({ children }: { children: ReactNode }) => (
       <Logo />
 
       <div className="max-w-md">
-        <h2 className="mb-5 text-[32px] leading-[1.15] tracking-[-0.01em]">Build the skills that get you hired</h2>
+        <h2 className="mb-5 [text-wrap:balance] text-[32px] leading-[1.15] tracking-[-0.01em]">Build the skills that get you hired</h2>
         <ul className="mb-10 space-y-2.5">
           {POINTS.map(point => (
             <li key={point} className="flex items-center gap-2.5 text-muted-foreground">

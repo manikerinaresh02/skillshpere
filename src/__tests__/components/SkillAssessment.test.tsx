@@ -92,7 +92,7 @@ describe('SkillAssessment', () => {
       answer(i, i < 4); // 4 of 6 right
       if (i < react.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit assessment' }));
 
     expect(await screen.findByText('67%', { selector: '.text-6xl' })).toBeInTheDocument();
     expect(screen.getByText(/4 out of 6 correct · 70% needed to pass/)).toBeInTheDocument();
@@ -127,7 +127,7 @@ describe('SkillAssessment', () => {
     const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
     await startReact();
     for (let i = 0; i < react.questions.length - 1; i++) fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit assessment' }));
     expect(confirm).toHaveBeenCalledWith('You have answered 0 of 6 questions. Submit anyway?');
     expect(screen.getByText('Question 6 of 6')).toBeInTheDocument();
     confirm.mockRestore();
@@ -153,7 +153,7 @@ describe('SkillAssessment', () => {
       fireEvent.click(screen.getByLabelText(docker.questions[i].options[docker.questions[i].answer]));
       if (i < docker.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
     }
-    fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Submit assessment' }));
     expect(await screen.findByText('100%', { selector: '.text-6xl' })).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: 'Track Docker' }));

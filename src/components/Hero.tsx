@@ -10,16 +10,18 @@ const enter = {
 };
 
 export const Hero = () => (
-  <section className="flex min-h-[100svh] items-center pb-16 pt-28 lg:pt-24">
+  <section className="pb-20 pt-28 sm:pt-32 lg:pb-28 lg:pt-40">
     <div className="container mx-auto px-6">
-      <div className="grid items-center gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] lg:gap-16">
+      <div className="grid items-center gap-12 lg:grid-cols-2 lg:gap-16 xl:gap-24">
         <motion.div {...enter}>
-          <h1 className="mb-6 [text-wrap:balance] text-[40px] leading-[1.06] tracking-[-0.02em] sm:text-[56px] xl:text-[64px] xl:tracking-[-0.03em]">
-            Learn the skills employers are hiring for
+          <h1 className="mb-6 text-[40px] leading-[1.05] tracking-[-0.025em] sm:text-[56px] xl:text-[60px]">
+            Learn the skills <br className="hidden sm:block" />
+            employers are <br className="hidden sm:block" />
+            hiring for
           </h1>
           <p className="mb-8 max-w-[36rem] text-lg leading-[1.6] text-muted-foreground">
-            SkillSphere reads live job ads to show which skills are in demand where you live, tests where you stand,
-            and turns the gap into a learning path, with study groups to keep you going
+            See which skills show up in real job ads where you live, test where you stand, and get a learning
+            path for the gaps that matter most.
           </p>
           <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
             <Button asChild size="lg" className="btn-primary h-12 rounded-[10px] px-6 text-[15px]">
@@ -29,6 +31,7 @@ export const Hero = () => (
               <a href="#skills">See how it works</a>
             </Button>
           </div>
+          <p className="meta mt-6">Free · no card needed · job data from Adzuna</p>
         </motion.div>
 
         <motion.div {...enter} transition={{ ...enter.transition, delay: 0.06 }}>

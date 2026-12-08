@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { Navigation } from '@/components/Navigation';
-import { Footer } from '@/components/Footer';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -177,25 +176,24 @@ const Profile = () => {
       <Navigation />
 
       <div className="pt-20">
-        <div className="container mx-auto px-6 py-8">
+        <div className="container mx-auto max-w-6xl px-6 py-8">
           {/* Profile Header */}
-          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-8">
+          <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3 }} className="mb-8">
             <Card className="glass-card relative overflow-hidden rounded-2xl">
-              <div className="h-24 bg-raised border-b border-border sm:h-28" aria-hidden />
-              <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-grid opacity-40" aria-hidden />
               <CardContent className="relative p-6 sm:p-8">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center space-y-6 lg:space-y-0 lg:space-x-8">
                   {/* Avatar Section */}
-                  <div className="-mt-20 flex flex-col items-center space-y-4 self-center sm:-mt-24 lg:self-start">
+                  <div className="flex flex-col items-center space-y-4 self-center lg:self-start">
                     <div className="relative">
-                      <Avatar className="w-28 h-28 sm:w-32 sm:h-32 border-4 border-card">
+                      <Avatar className="w-24 h-24 border border-border">
                         <AvatarImage src={user.avatar} alt={user.name} />
                         <AvatarFallback className="bg-raised text-muted-foreground font-medium text-3xl">{initials}</AvatarFallback>
                       </Avatar>
                       <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={handleAvatarChange} />
                       <Button
                         size="sm"
-                        className="absolute -bottom-2 -right-2 rounded-full w-10 h-10 p-0"
+                        variant="outline"
+                        className="absolute -bottom-1 -right-1 rounded-full w-8 h-8 p-0 bg-card"
                         onClick={() => fileInputRef.current?.click()}
                         disabled={isUploading}
                         aria-label="Change profile photo"
@@ -248,7 +246,7 @@ const Profile = () => {
                         setIsEditing(!isEditing);
                         setActiveTab('profile');
                       }}
-                      className="bg-card/60"
+                      className=""
                       disabled={isSaving}
                     >
                       {isEditing ? <X className="w-4 h-4 mr-2" /> : <Edit className="w-4 h-4 mr-2" />}
@@ -419,7 +417,6 @@ const Profile = () => {
         </div>
       </div>
 
-      <Footer />
     </div>
   );
 };

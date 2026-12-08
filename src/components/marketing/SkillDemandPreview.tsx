@@ -32,7 +32,7 @@ export const SkillDemandPreview = ({ compact = false, className }: { compact?: b
         <span className="meta">Example data</span>
       </div>
 
-      <div className={cn(compact ? 'p-5' : 'p-6')}>
+      <div className={cn(compact ? 'p-5' : 'p-5 sm:p-6')}>
         <div className="mb-5 flex items-start justify-between gap-4">
           <div>
             <p className="text-sm font-medium text-foreground">Skill demand · United States</p>
@@ -48,7 +48,7 @@ export const SkillDemandPreview = ({ compact = false, className }: { compact?: b
 
         <ul className={cn(compact ? 'space-y-3' : 'space-y-4')}>
           {rows.map(row => (
-            <li key={row.skill} className="grid grid-cols-[84px_1fr_auto] items-center gap-3">
+            <li key={row.skill} className="grid grid-cols-[76px_1fr_auto] items-center gap-3 sm:grid-cols-[84px_1fr_auto]">
               <span className={cn('text-sm', row.mine ? 'text-foreground' : 'text-muted-foreground')}>{row.skill}</span>
               <span className="h-2 overflow-hidden rounded-[4px] bg-raised">
                 <span
@@ -56,20 +56,20 @@ export const SkillDemandPreview = ({ compact = false, className }: { compact?: b
                   style={{ width: `${(row.share / MAX_SHARE) * 100}%` }}
                 />
               </span>
-              <span className="meta w-[136px] whitespace-nowrap text-right">
-                <span className="text-foreground/80">{row.share}%</span> · {row.ads.toLocaleString('en-US')} ads
+              <span className="meta whitespace-nowrap text-right sm:w-[136px]">
+                <span className="text-foreground/80">{row.share}%</span><span className="hidden sm:inline"> · {row.ads.toLocaleString('en-US')} ads</span>
               </span>
             </li>
           ))}
         </ul>
 
         {!compact && (
-          <div className="mt-6 flex items-center justify-between gap-4 rounded-xl bg-raised px-4 py-3">
+          <div className="mt-6 flex flex-col gap-3 rounded-xl bg-raised px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
             <div>
               <p className="text-sm text-foreground">Biggest gap for you: AWS</p>
               <p className="meta mt-0.5">Mentioned in 2,405 of these ads</p>
             </div>
-            <span className="shrink-0 rounded-lg border border-border px-3 py-1.5 text-[13px] text-foreground">Take the AWS test</span>
+            <span className="self-start shrink-0 rounded-lg border border-border px-3 py-1.5 text-[13px] text-foreground sm:self-auto">Take the AWS test</span>
           </div>
         )}
       </div>

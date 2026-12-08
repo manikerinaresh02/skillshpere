@@ -19,12 +19,14 @@ const hours = (minutes: number) => `${Math.round((minutes / 60) * 10) / 10}h`;
 const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 
 const StatTile = ({ icon, value, label, delay }: { icon: React.ReactNode; value: string; label: string; delay: number }) => (
-  <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay }}>
+  <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, delay }}>
     <Card className="glass-card h-full">
-      <CardContent className="p-6 text-center">
-        <div className="mx-auto mb-2 w-8 h-8 text-subtle flex items-center justify-center">{icon}</div>
-        <div className="text-2xl font-medium text-foreground">{value}</div>
-        <div className="text-sm text-muted-foreground">{label}</div>
+      <CardContent className="p-5">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[13px] text-muted-foreground">{label}</p>
+          <span className="text-subtle shrink-0">{icon}</span>
+        </div>
+        <p className="mt-2 text-[28px] leading-none font-medium tabular-nums text-foreground">{value}</p>
       </CardContent>
     </Card>
   </motion.div>
@@ -112,7 +114,7 @@ export const LearningAnalytics = () => {
         <Card className="glass-card">
           <CardContent className="p-8 text-center space-y-3">
             <BarChart3 className="h-6 w-6 text-subtle mx-auto" />
-            <h3 className="text-lg font-semibold">No learning activity yet</h3>
+            <h3 className="text-lg font-medium">No learning activity yet</h3>
             <p className="text-muted-foreground">
               Take a <Link to="/dashboard?tab=skills" className="text-primary hover:underline">skill assessment</Link> or start a
               {' '}<Link to="/dashboard?tab=ai" className="text-primary hover:underline">recommended resource</Link> and log your time. Your analytics will appear here.
@@ -122,13 +124,13 @@ export const LearningAnalytics = () => {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatTile icon={<Clock className="w-8 h-8" />} value={hours(summary.totalMinutes)} label="Time learning" delay={0} />
-        <StatTile icon={<TrendingUp className="w-8 h-8" />} value={`${summary.streak} day${summary.streak === 1 ? '' : 's'}`} label="Current streak" delay={0.05} />
-        <StatTile icon={<CheckCircle className="w-8 h-8" />} value={String(summary.completedItems)} label="Items completed" delay={0.1} />
+        <StatTile icon={<Clock className="h-4 w-4" />} value={hours(summary.totalMinutes)} label="Time learning" delay={0} />
+        <StatTile icon={<TrendingUp className="h-4 w-4" />} value={`${summary.streak} day${summary.streak === 1 ? '' : 's'}`} label="Current streak" delay={0.05} />
+        <StatTile icon={<CheckCircle className="h-4 w-4" />} value={String(summary.completedItems)} label="Items completed" delay={0.1} />
         <StatTile
-          icon={<Award className="w-8 h-8" />}
+          icon={<Award className="h-4 w-4" />}
           value={summary.averageScore === null ? '—' : `${summary.averageScore}%`}
-          label={`Avg. Score (${summary.assessmentsTaken} assessment${summary.assessmentsTaken === 1 ? '' : 's'})`}
+          label={`Average score (${summary.assessmentsTaken} assessment${summary.assessmentsTaken === 1 ? '' : 's'})`}
           delay={0.15}
         />
       </div>
@@ -137,7 +139,7 @@ export const LearningAnalytics = () => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Clock className="h-[18px] w-[18px] text-subtle" />
-            <span>Minutes Learned per {summary.bucket === 'day' ? 'Day' : 'Week'}</span>
+            <span>Minutes learned per {summary.bucket === 'day' ? 'day' : 'week'}</span>
           </CardTitle>
           <p className="text-sm text-muted-foreground">{summary.activeDays} active day{summary.activeDays === 1 ? '' : 's'} in this period.</p>
         </CardHeader>
@@ -154,13 +156,15 @@ export const LearningAnalytics = () => {
               </table>
               {summary.totalMinutes === 0 && <p className="text-muted-foreground py-4">No time logged in this period.</p>}
             </div>
+          ) : summary.totalMinutes === 0 ? (
+            <p className="text-sm text-muted-foreground">No time logged in this period. Log time on a course in your <Link to="/dashboard?tab=learning" className="text-primary hover:underline">learning path</Link> and it will show here.</p>
           ) : (
             <div className="h-64">
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={summary.timeline}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="label" stroke={AXIS_STROKE} minTickGap={16} />
-                  <YAxis stroke={AXIS_STROKE} allowDecimals={false} width={40} />
+                  <XAxis dataKey="label" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} minTickGap={16} />
+                  <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} allowDecimals={false} width={40} />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => [`${value} min`, 'Time learning']} />
                   <Bar dataKey="minutes" name="Minutes" fill={SERIES_COLORS[0]} radius={[4, 4, 0, 0]} maxBarSize={24} />
                 </BarChart>
@@ -190,8 +194,8 @@ export const LearningAnalytics = () => {
                     <ResponsiveContainer width="100%" height="100%">
                       <LineChart data={scoreRows}>
                         <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                        <XAxis dataKey="date" stroke={AXIS_STROKE} tickFormatter={shortDate} minTickGap={16} />
-                        <YAxis stroke={AXIS_STROKE} domain={[0, 100]} width={40} tickFormatter={v => `${v}%`} />
+                        <XAxis dataKey="date" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={shortDate} minTickGap={16} />
+                        <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} domain={[0, 100]} width={40} tickFormatter={v => `${v}%`} />
                         <Tooltip {...tooltipStyle} labelFormatter={shortDate} formatter={(value: number) => `${value}%`} />
                         <Legend />
                         {trendSkills.map((trend, i) => (
@@ -226,7 +230,7 @@ export const LearningAnalytics = () => {
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <PieChart className="h-[18px] w-[18px] text-subtle" />
-              <span>Time by Skill</span>
+              <span>Time by skill</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
@@ -266,7 +270,7 @@ export const LearningAnalytics = () => {
                   <div key={gap.skill} className="p-4 rounded-lg border border-border space-y-2" data-testid="skill-gap">
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{skillLabel(gap.skill)}</span>
-                      <Badge variant={gap.priority === 'high' ? 'destructive' : gap.priority === 'medium' ? 'default' : 'secondary'}>
+                      <Badge variant="outline" className={gap.priority === 'high' ? 'text-foreground border-foreground/30' : ''}>
                         {gap.priority} priority
                       </Badge>
                     </div>

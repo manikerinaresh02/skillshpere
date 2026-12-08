@@ -206,8 +206,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={demand.slice(0, 15)} layout="vertical" margin={{ left: 16, right: 16 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} horizontal={false} />
-                  <XAxis type="number" stroke={AXIS_STROKE} tickFormatter={v => formatCount(v, true)} />
-                  <YAxis dataKey="label" type="category" stroke={AXIS_STROKE} width={110} />
+                  <XAxis type="number" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={v => formatCount(v, true)} />
+                  <YAxis dataKey="label" type="category" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} width={110} />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => [formatCount(value), 'Open jobs']} />
                   <Bar dataKey="jobCount" name="Open jobs" radius={[0, 4, 4, 0]} barSize={14}>
                     {demand.slice(0, 15).map(s => <Cell key={s.skill} fill={mine.has(s.skill) ? SERIES_COLORS[0] : MUTED_MARK} />)}
@@ -219,8 +219,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <BarChart data={salaries.map(s => ({ label: s.label, ...s.percentiles }))} barGap={2}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="label" stroke={AXIS_STROKE} interval={0} angle={-30} textAnchor="end" height={60} />
-                  <YAxis stroke={AXIS_STROKE} tickFormatter={salaryTick} width={70} />
+                  <XAxis dataKey="label" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} interval={0} angle={-30} textAnchor="end" height={60} />
+                  <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={salaryTick} width={70} />
                   <Tooltip {...tooltipStyle} cursor={{ fill: 'rgba(255,255,255,0.05)' }} formatter={(value: number) => formatSalary(value, currency)} />
                   <Legend />
                   <Bar dataKey="p25" name="25th percentile" fill={SEQUENTIAL_BLUE[0]} radius={[4, 4, 0, 0]} />
@@ -233,8 +233,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={salaryTrendRows}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickFormatter={monthLabel} />
-                  <YAxis stroke={AXIS_STROKE} tickFormatter={salaryTick} width={70} domain={['auto', 'auto']} />
+                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={monthLabel} />
+                  <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={salaryTick} width={70} domain={['auto', 'auto']} />
                   <Tooltip {...tooltipStyle} labelFormatter={monthLabel} formatter={(value: number) => formatSalary(value, currency)} />
                   <Legend />
                   {snapshot.salaryTrends.map((trend, i) => (
@@ -249,8 +249,8 @@ const MarketCharts = ({ snapshot, userSkills }: { snapshot: MarketSnapshot; user
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={jobTrendRows}>
                   <CartesianGrid strokeDasharray="3 3" stroke={GRID_STROKE} vertical={false} />
-                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickFormatter={dayLabel} />
-                  <YAxis stroke={AXIS_STROKE} tickFormatter={v => formatCount(v, true)} width={60} />
+                  <XAxis dataKey="x" stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={dayLabel} />
+                  <YAxis stroke={AXIS_STROKE} tickLine={false} axisLine={false} fontSize={12} tickFormatter={v => formatCount(v, true)} width={60} />
                   <Tooltip {...tooltipStyle} labelFormatter={dayLabel} formatter={(value: number) => formatCount(value)} />
                   <Legend />
                   {historySkills.map((s, i) => (

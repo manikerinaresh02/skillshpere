@@ -20,7 +20,6 @@ const TabLoading = () => (
   </div>
 );
 
-import { Footer } from '../components/Footer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useAuth } from '../contexts/AuthContext';
 import {
@@ -172,7 +171,6 @@ const Dashboard = () => {
           </motion.div>
         </main>
       </div>
-      <Footer />
     </div>
   );
 };
