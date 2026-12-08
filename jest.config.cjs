@@ -3,6 +3,7 @@ module.exports = {
   setupFilesAfterEnv: ['<rootDir>/src/setupTests.ts'],
   moduleNameMapper: {
     '^@/integrations/supabase/client$': '<rootDir>/src/test/supabaseMock.ts',
+    '^@/lib/monitoring$': '<rootDir>/src/test/monitoringMock.ts',
     '^@/(.*)$': '<rootDir>/src/$1',
     // Edge Function code imports with explicit .ts extensions, as Deno requires.
     '^(\\.{1,2}/.*)\\.ts$': '$1',

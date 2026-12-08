@@ -60,7 +60,7 @@ const FAQ = [
   },
   {
     question: 'How do I delete my account?',
-    answer: 'Send us a message from the email address on your account with the subject "Help with my account" and we will delete it and your data.',
+    answer: 'Sign in, open your Profile, go to the Security tab and choose "Delete my account". If you can\'t sign in, message us from the email on your account and we will delete it.',
   },
   {
     question: 'Where does the job data come from?',

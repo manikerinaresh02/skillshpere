@@ -597,6 +597,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      delete_my_account: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       is_group_member: {
         Args: { _group_id: string; _user_id?: string }
         Returns: boolean

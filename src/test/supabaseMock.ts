@@ -35,6 +35,7 @@ export const resetMockData = () => {
   currentSession = null;
   channels.clear();
   presence.clear();
+  buckets.clear();
 };
 
 // Realtime: channels record their listeners; tests push events with
@@ -177,6 +178,20 @@ const query = (table: string) => {
   return builder;
 };
 
+// Storage buckets stay the same object per name, so tests can inspect calls.
+const buckets = new Map<string, ReturnType<typeof makeBucket>>();
+const makeBucket = () => ({
+  upload: jest.fn(async () => ({ data: {}, error: null })),
+  remove: jest.fn(async () => ({ data: [], error: null })),
+  list: jest.fn(async () => ({ data: [] as { name: string }[], error: null })),
+  getPublicUrl: jest.fn(() => ({ data: { publicUrl: '' } })),
+  createSignedUrl: jest.fn(async (path: string) => ({ data: { signedUrl: `https://files.example/${path}` }, error: null })),
+});
+export const storageBucket = (name: string) => {
+  if (!buckets.has(name)) buckets.set(name, makeBucket());
+  return buckets.get(name)!;
+};
+
 export const supabase = {
   auth: {
     onAuthStateChange: jest.fn((callback: AuthCallback) => {
@@ -205,13 +220,9 @@ export const supabase = {
     invoke: jest.fn(async () => ({ data: null, error: new Error('functions.invoke is not mocked in this test') })),
   },
   storage: {
-    from: jest.fn(() => ({
-      upload: jest.fn(async () => ({ data: {}, error: null })),
-      remove: jest.fn(async () => ({ data: [], error: null })),
-      getPublicUrl: jest.fn(() => ({ data: { publicUrl: '' } })),
-      createSignedUrl: jest.fn(async (path: string) => ({ data: { signedUrl: `https://files.example/${path}` }, error: null })),
-    })),
+    from: jest.fn((bucket: string) => storageBucket(bucket)),
   },
+  rpc: jest.fn(async () => ({ data: null, error: null })),
   channel: jest.fn((name: string) => makeChannel(name)),
   removeChannel: jest.fn(async (channel: MockChannel) => {
     channels.delete(channel.name);

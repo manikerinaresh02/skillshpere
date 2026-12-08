@@ -6,20 +6,31 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import { AuthProvider } from "./contexts/AuthContext";
 import { ProtectedRoute } from "./components/ProtectedRoute";
+import { Suspense } from "react";
+import { lazyPage } from "./lib/lazyPage";
 import Index from "./pages/Index";
-import Dashboard from "./pages/Dashboard";
-import Login from "./pages/Login";
-import Register from "./pages/Register";
-import ForgotPassword from "./pages/ForgotPassword";
-import ResetPassword from "./pages/ResetPassword";
-import Profile from "./pages/Profile";
-import Features from "./pages/Features";
-import Pricing from "./pages/Pricing";
-import Contact from "./pages/Contact";
-import NotFound from "./pages/NotFound";
-import Privacy from "./pages/Privacy";
-import Terms from "./pages/Terms";
-import AdminMessages from "./pages/AdminMessages";
+
+// Every page except the home page loads on first visit, so the first
+// download stays small.
+const Dashboard = lazyPage(() => import("./pages/Dashboard"));
+const Login = lazyPage(() => import("./pages/Login"));
+const Register = lazyPage(() => import("./pages/Register"));
+const ForgotPassword = lazyPage(() => import("./pages/ForgotPassword"));
+const ResetPassword = lazyPage(() => import("./pages/ResetPassword"));
+const Profile = lazyPage(() => import("./pages/Profile"));
+const Features = lazyPage(() => import("./pages/Features"));
+const Pricing = lazyPage(() => import("./pages/Pricing"));
+const Contact = lazyPage(() => import("./pages/Contact"));
+const NotFound = lazyPage(() => import("./pages/NotFound"));
+const Privacy = lazyPage(() => import("./pages/Privacy"));
+const Terms = lazyPage(() => import("./pages/Terms"));
+const AdminMessages = lazyPage(() => import("./pages/AdminMessages"));
+
+const PageLoading = () => (
+  <div className="flex min-h-screen items-center justify-center" role="status" aria-label="Loading">
+    <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+  </div>
+);
 
 const queryClient = new QueryClient();
 
@@ -31,6 +42,7 @@ const App = () => (
         <Toaster />
         <Sonner />
         <BrowserRouter>
+          <Suspense fallback={<PageLoading />}>
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/login" element={<Login />} />
@@ -73,6 +85,7 @@ const App = () => (
             {/* Catch-all route */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </Suspense>
         </BrowserRouter>
       </TooltipProvider>
       </MotionConfig>

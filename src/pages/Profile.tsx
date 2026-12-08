@@ -23,6 +23,7 @@ import { EXPERIENCE_OPTIONS, experienceLabel, parseList } from '@/components/pro
 import { PasswordCard } from '@/components/profile/PasswordCard';
 import { EmailCard } from '@/components/profile/EmailCard';
 import { TwoFactorCard } from '@/components/profile/TwoFactorCard';
+import { DeleteAccountCard } from '@/components/profile/DeleteAccountCard';
 
 const TABS = ['profile', 'settings', 'notifications', 'security'] as const;
 type Tab = typeof TABS[number];
@@ -407,6 +408,11 @@ const Profile = () => {
                     <PasswordCard />
                     <div className="pt-6 border-t border-glass-border/20"><EmailCard /></div>
                     <div className="pt-6 border-t border-glass-border/20"><TwoFactorCard /></div>
+                  </CardContent>
+                </Card>
+                <Card className="glass-card rounded-2xl border-destructive/30">
+                  <CardContent className="max-w-xl p-6">
+                    <DeleteAccountCard />
                   </CardContent>
                 </Card>
               </TabsContent>

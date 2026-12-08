@@ -1,17 +1,26 @@
-import { useRef } from 'react';
+import { Suspense, useRef } from 'react';
+import { lazyPage } from '@/lib/lazyPage';
 import { useSearchParams } from 'react-router-dom';
 import { useTiltCards } from '@/hooks/use-tilt-cards';
 import { motion } from 'framer-motion';
 import { Navigation } from '../components/Navigation';
 import { DashboardHeader } from '../components/dashboard/DashboardHeader';
 import { MarketInsights } from '../components/dashboard/MarketInsights';
-import { SkillAssessment } from '../components/dashboard/SkillAssessment';
-import { StudyGroup } from '../components/collaboration/StudyGroup';
-import { LiveSession } from '../components/collaboration/LiveSession';
-import { LearningRecommendations } from '../components/ai/LearningRecommendations';
-import { LearningAnalytics } from '../components/analytics/LearningAnalytics';
-import { Achievements } from '../components/gamification/Achievements';
-import { LearningPath } from '../components/dashboard/LearningPath';
+// Tabs other than the overview load when first opened.
+const SkillAssessment = lazyPage(() => import('../components/dashboard/SkillAssessment').then(m => ({ default: m.SkillAssessment })));
+const StudyGroup = lazyPage(() => import('../components/collaboration/StudyGroup').then(m => ({ default: m.StudyGroup })));
+const LiveSession = lazyPage(() => import('../components/collaboration/LiveSession').then(m => ({ default: m.LiveSession })));
+const LearningRecommendations = lazyPage(() => import('../components/ai/LearningRecommendations').then(m => ({ default: m.LearningRecommendations })));
+const LearningAnalytics = lazyPage(() => import('../components/analytics/LearningAnalytics').then(m => ({ default: m.LearningAnalytics })));
+const Achievements = lazyPage(() => import('../components/gamification/Achievements').then(m => ({ default: m.Achievements })));
+const LearningPath = lazyPage(() => import('../components/dashboard/LearningPath').then(m => ({ default: m.LearningPath })));
+
+const TabLoading = () => (
+  <div className="flex justify-center py-20" role="status" aria-label="Loading">
+    <div className="h-7 w-7 animate-spin rounded-full border-2 border-primary border-t-transparent" />
+  </div>
+);
+
 import { Footer } from '../components/Footer';
 import { ErrorBoundary } from '../components/ErrorBoundary';
 import { useAuth } from '../contexts/AuthContext';
@@ -147,7 +156,7 @@ const Dashboard = () => {
           transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
           style={{ transformOrigin: '50% 0%' }}
         >
-          {activeComponent}
+          <Suspense fallback={<TabLoading />}>{activeComponent}</Suspense>
         </motion.div>
         </div>
       </div>
