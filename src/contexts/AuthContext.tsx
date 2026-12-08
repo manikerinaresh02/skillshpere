@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, ReactNode } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { subscribeToChanges } from '@/hooks/use-realtime';
+import { setMonitoringUser } from '@/lib/monitoring';
 import type { Session, User as SupabaseUser } from '@supabase/supabase-js';
 import type { Database } from '@/integrations/supabase/types';
 import { User, LoginCredentials, RegisterData, ProfileUpdate, UserPreferences, DEFAULT_PREFERENCES } from '@/types';
@@ -110,6 +111,10 @@ export const AuthProvider: React.FC<AuthProviderProps> = ({ children }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setErrorState] = useState<string | null>(null);
   const [mfaRequired, setMfaRequired] = useState(false);
+
+  // Error reports carry the user's id (never their email) so issues can be traced.
+  const userId = session?.user?.id ?? null;
+  useEffect(() => setMonitoringUser(userId), [userId]);
   const loadId = useRef(0);
 
   const loadUser = useCallback(async (authUser: SupabaseUser) => {

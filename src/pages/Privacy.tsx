@@ -75,9 +75,9 @@ const Privacy = () => (
         body: (
           <p>
             You can view and update your profile at any time from your{' '}
-            <Link to="/profile" className="text-primary hover:underline">profile page</Link>. To have your
-            account and data deleted, <Link to="/contact?subject=support" className="text-primary hover:underline">contact us</Link>{' '}
-            and we will remove it.
+            <Link to="/profile" className="text-primary hover:underline">profile page</Link>. You can delete your
+            account and its data yourself under Profile, Security, Delete account. If you can't sign in,{' '}
+            <Link to="/contact?subject=support" className="text-primary hover:underline">contact us</Link> and we will remove it.
           </p>
         ),
       },

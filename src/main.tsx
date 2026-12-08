@@ -4,7 +4,11 @@ import './lib/authLanding'
 import { createRoot } from 'react-dom/client'
 import App from './App.tsx'
 import { ErrorBoundary } from './components/ErrorBoundary'
+import { initMonitoring } from './lib/monitoring'
 import './index.css'
+
+// Error tracking (only when VITE_SENTRY_DSN is set).
+initMonitoring();
 
 const rootElement = document.getElementById('root');
 if (!rootElement) {

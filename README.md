@@ -140,6 +140,20 @@ select id, 'admin' from auth.users where email = 'you@example.com'
 on conflict (user_id, role) do nothing;
 ```
 
+### Deleting an account
+
+Users delete their own account under **Profile → Security → Delete account**. The app removes their
+uploaded files through the Storage API, then calls the `delete_my_account()` database function
+(migration `20261208120000_delete_my_account.sql`), which deletes the auth user; everything linked to
+it is deleted with it. Messages they sent in other people's groups stay, without a name.
+
+### Error tracking (Sentry)
+
+Errors in the browser are reported to [Sentry](https://sentry.io) when `VITE_SENTRY_DSN` is set (in
+Vercel → Project → Settings → Environment Variables, then redeploy). Without it, error tracking is off
+and the Sentry code is never downloaded. Reports carry the user's id only: no email, IP address,
+cookies or sign-in tokens.
+
 ## Scripts
 
 ```sh
@@ -186,6 +200,7 @@ This project is built with:
 | Supabase → Authentication → Rate Limits | Emails per hour | 30 |
 | Supabase → Edge Functions → Secrets | `ADZUNA_APP_ID`, `ADZUNA_APP_KEY` | Adzuna API credentials (free tier: ~250 calls/day; data is cached) |
 | Vercel → Project | Git integration | Production branch `main` |
+| Vercel → Project → Environment Variables | `VITE_SENTRY_DSN` | Optional: Sentry project DSN for error tracking |
 
 ### If something stops working
 - **New users get no confirmation or reset email:** the Gmail App Password stops working if that Google account's
