@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { SkillAssessment } from '../../components/dashboard/SkillAssessment';
-import { ASSESSMENTS, proficiencyFor, scoreAnswers } from '@/data/assessments';
+import { ASSESSMENTS, QUESTIONS_PER_ATTEMPT, proficiencyFor, scoreAnswers, type Assessment } from '@/data/assessments';
 import { clearResourceCache } from '@/services/learning';
 import { clearMarketCache } from '@/services/marketData';
 import { renderWithProviders } from '../../test/renderWithProviders';
@@ -9,7 +9,20 @@ import { resourceRows } from '../../test/fixtures';
 
 jest.mock('sonner', () => ({ toast: { success: jest.fn(), error: jest.fn(), info: jest.fn() } }));
 
-const react = ASSESSMENTS.find(a => a.id === 'react')!;
+// Draw the first questions of each pool in their written order, so tests can predict them.
+jest.mock('@/data/assessments', () => {
+  const actual = jest.requireActual('@/data/assessments');
+  return {
+    ...actual,
+    drawQuestions: (assessment: Assessment) => ({ ...assessment, questions: assessment.questions.slice(0, actual.QUESTIONS_PER_ATTEMPT) }),
+  };
+});
+
+const firstAttempt = (id: string): Assessment => {
+  const pool = ASSESSMENTS.find(a => a.id === id)!;
+  return { ...pool, questions: pool.questions.slice(0, QUESTIONS_PER_ATTEMPT) };
+};
+const react = firstAttempt('react');
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -65,6 +78,29 @@ describe('scoring', () => {
         expect(question.answer).toBeGreaterThanOrEqual(0);
         expect(question.answer).toBeLessThan(question.options.length);
         expect(new Set(question.options).size).toBe(question.options.length);
+      }
+    }
+  });
+
+  it('gives every assessment a pool bigger than one attempt, with unique question ids', () => {
+    const ids = ASSESSMENTS.flatMap(a => a.questions.map(q => q.id));
+    expect(new Set(ids).size).toBe(ids.length);
+    for (const assessment of ASSESSMENTS) expect(assessment.questions.length).toBeGreaterThan(QUESTIONS_PER_ATTEMPT);
+  });
+
+  it('draws a random subset and keeps the right answer when options are shuffled', () => {
+    const { drawQuestions } = jest.requireActual('@/data/assessments') as typeof import('@/data/assessments');
+    const pool = ASSESSMENTS.find(a => a.id === 'sql')!;
+    let seed = 42;
+    const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+    for (let run = 0; run < 20; run++) {
+      const drawn = drawQuestions(pool, random);
+      expect(drawn.questions).toHaveLength(QUESTIONS_PER_ATTEMPT);
+      expect(new Set(drawn.questions.map(q => q.id)).size).toBe(QUESTIONS_PER_ATTEMPT);
+      for (const question of drawn.questions) {
+        const original = pool.questions.find(q => q.id === question.id)!;
+        expect([...question.options].sort()).toEqual([...original.options].sort());
+        expect(question.options[question.answer]).toBe(original.options[original.answer]);
       }
     }
   });
@@ -148,7 +184,7 @@ describe('SkillAssessment', () => {
   it('offers to track the skill when it is not tracked yet', async () => {
     await renderLoaded();
     fireEvent.click(assessmentCard('Docker').getByRole('button', { name: 'Start assessment' }));
-    const docker = ASSESSMENTS.find(a => a.id === 'docker')!;
+    const docker = firstAttempt('docker');
     for (let i = 0; i < docker.questions.length; i++) {
       fireEvent.click(screen.getByLabelText(docker.questions[i].options[docker.questions[i].answer]));
       if (i < docker.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next question' }));

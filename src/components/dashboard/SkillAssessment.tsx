@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { AlertCircle, Award, Brain, CheckCircle, Clock, ExternalLink, PlayCircle, Plus, XCircle } from 'lucide-react';
-import { ASSESSMENTS, scoreAnswers, type Assessment } from '@/data/assessments';
+import { ASSESSMENTS, QUESTIONS_PER_ATTEMPT, drawQuestions, scoreAnswers, type Assessment } from '@/data/assessments';
 import { useAuth } from '@/contexts/AuthContext';
 import { useLearningData } from '@/hooks/use-learning-data';
 import { normalizeSkills, skillLabel } from '@/lib/skills';
@@ -65,7 +65,9 @@ export const SkillAssessment = () => {
   );
 
   const start = (assessment: Assessment) => {
-    setActive(assessment);
+    // Always draw from the full pool, also when retaking from a results screen.
+    const pool = ASSESSMENTS.find(a => a.id === assessment.id) ?? assessment;
+    setActive(drawQuestions(pool));
     setQuestionIndex(0);
     setAnswers({});
     setAttempt(null);
@@ -338,7 +340,7 @@ export const SkillAssessment = () => {
                     </div>
                   </div>
                   <p className="meta mt-1.5">
-                    {assessment.timeLimitMinutes} min · {assessment.questions.length} questions · pass {assessment.passingScore}%
+                    {assessment.timeLimitMinutes} min · {Math.min(QUESTIONS_PER_ATTEMPT, assessment.questions.length)} questions · pass {assessment.passingScore}%
                   </p>
                   <div className="mt-4 text-sm flex-1">
                     {isLoading ? null : past ? (
