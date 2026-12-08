@@ -99,15 +99,15 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
   return (
     <div>
       <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-          <div className="flex items-center gap-3">
-            <Avatar className="h-10 w-10">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <Avatar className="h-10 w-10 shrink-0">
               <AvatarImage src={user?.avatar} alt={name} />
               <AvatarFallback className="bg-raised text-sm text-muted-foreground">{initials}</AvatarFallback>
             </Avatar>
-            <div>
+            <div className="min-w-0">
               <h1 className="text-xl text-foreground">Overview</h1>
-              <p className="text-sm text-muted-foreground">
+              <p className="truncate text-sm text-muted-foreground">
                 {[firstName !== 'there' ? name : null, subtitle].filter(Boolean).join(' · ') || (
                   <Link to="/profile" className="text-primary hover:underline">Complete your profile</Link>
                 )}
@@ -115,31 +115,32 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1">
-            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-              <Link to="/profile?tab=notifications">
-                <Bell className="mr-2 h-4 w-4" strokeWidth={1.5} />
-                Notifications
+          {/* On phones the two links shrink to icons so the row never wraps. */}
+          <div className="flex shrink-0 items-center gap-1">
+            <Button asChild variant="ghost" size="sm" className="w-8 px-0 text-muted-foreground hover:text-foreground lg:w-auto lg:px-3">
+              <Link to="/profile?tab=notifications" aria-label="Notifications" title="Notifications">
+                <Bell className="h-4 w-4 lg:mr-2" strokeWidth={1.5} />
+                <span className="hidden lg:inline">Notifications</span>
               </Link>
             </Button>
-            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-              <Link to="/profile?tab=settings">
-                <Settings className="mr-2 h-4 w-4" strokeWidth={1.5} />
-                Settings
+            <Button asChild variant="ghost" size="sm" className="w-8 px-0 text-muted-foreground hover:text-foreground lg:w-auto lg:px-3">
+              <Link to="/profile?tab=settings" aria-label="Settings" title="Settings">
+                <Settings className="h-4 w-4 lg:mr-2" strokeWidth={1.5} />
+                <span className="hidden lg:inline">Settings</span>
               </Link>
             </Button>
             <Button size="sm" className="btn-primary ml-1" onClick={() => setIsAddOpen(true)}>
-              <Plus className="mr-1.5 h-4 w-4" strokeWidth={1.5} />
-              Add skill
+              <Plus className="h-4 w-4 sm:mr-1.5" strokeWidth={1.5} />
+              <span className="sr-only sm:not-sr-only">Add skill</span>
             </Button>
           </div>
         </div>
 
-        <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <dl className="mt-5 grid grid-cols-2 gap-2 sm:mt-6 sm:gap-3 md:grid-cols-4">
           {stats.map(stat => (
-            <div key={stat.label} className="rounded-xl bg-raised p-4">
+            <div key={stat.label} className="rounded-xl bg-raised p-3.5 sm:p-4">
               <dt className="mb-2 text-[13px] text-muted-foreground">{stat.label}</dt>
-              <dd className="mb-1 text-[28px] leading-none tabular-nums text-foreground">
+              <dd className="mb-1 text-[24px] leading-none tabular-nums text-foreground sm:text-[28px]">
                 <AnimatedValue value={stat.value} />
               </dd>
               <dd className="meta">{stat.note}</dd>

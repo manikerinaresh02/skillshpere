@@ -23,7 +23,7 @@ beforeEach(() => {
   resetMockData();
   clearResourceCache();
   clearMarketCache();
-  signInTestUser({ interests: 'React,Python,AWS' });
+  signInTestUser({ interests: 'React,Python,Kubernetes' });
 });
 
 const card = (title: string) => {
@@ -81,7 +81,7 @@ describe('LearningAnalytics', () => {
 
       const gaps = screen.getAllByTestId('skill-gap').map(gap => gap.textContent);
       expect(gaps).toHaveLength(2);
-      expect(gaps[0]).toContain('AWS');
+      expect(gaps[0]).toContain('Kubernetes');
       expect(gaps[0]).toContain('No assessment for this skill yet.');
       expect(gaps[1]).toContain('Python');
       expect(gaps[1]).toContain('33%');
