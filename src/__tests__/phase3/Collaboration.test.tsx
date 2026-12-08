@@ -51,7 +51,7 @@ const chooseOption = async (trigger: HTMLElement, option: string) => {
 describe('StudyGroup', () => {
   const groups = [
     {
-      id: 'g1', name: 'React Club', description: 'Learning React together every week.', category: 'Frontend Development',
+      id: 'g1', name: 'React Club', description: 'Learning React together every week.', category: 'Frontend development',
       max_members: 3, tags: ['react'], meeting_schedule: 'Tuesdays at 7 PM', next_meeting: null, creator_id: 'user-2',
       created_at: '2026-12-01T00:00:00Z', updated_at: '2026-12-01T00:00:00Z',
     },
@@ -78,7 +78,7 @@ describe('StudyGroup', () => {
     const react = card('group-card', 'React Club');
     expect(react.getByText('1/3 members')).toBeInTheDocument();
     expect(react.getByText('Tuesdays at 7 PM')).toBeInTheDocument();
-    expect(react.getByRole('button', { name: 'Join Group' })).toBeEnabled();
+    expect(react.getByRole('button', { name: 'Join group' })).toBeEnabled();
 
     const data = card('group-card', 'Data Crew');
     expect(data.getByText('2/10 members')).toBeInTheDocument();
@@ -105,10 +105,10 @@ describe('StudyGroup', () => {
     const { toast } = jest.requireMock('sonner');
     renderWithProviders(<StudyGroup />);
     await screen.findByRole('heading', { name: 'React Club' });
-    fireEvent.click(screen.getByRole('button', { name: 'Create Group' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Create group' }));
 
     fireEvent.change(screen.getByLabelText('Group name *'), { target: { value: 'Go' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).slice(-1)[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create group' }).slice(-1)[0]);
     expect(screen.getByRole('alert')).toHaveTextContent('at least 3 characters');
     expect(writes).toHaveLength(0);
 
@@ -116,7 +116,7 @@ describe('StudyGroup', () => {
     fireEvent.change(screen.getByLabelText('Description *'), { target: { value: 'Learning Go from the tour onwards.' } });
     await chooseOption(screen.getByRole('combobox', { name: 'Category' }), 'Backend Development');
     fireEvent.change(screen.getByLabelText('Tags'), { target: { value: 'Go, backend, go' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Group' }).slice(-1)[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create group' }).slice(-1)[0]);
 
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'study_groups',
@@ -131,7 +131,7 @@ describe('StudyGroup', () => {
   it('joins a group', async () => {
     renderWithProviders(<StudyGroup />);
     await screen.findByRole('heading', { name: 'React Club' });
-    fireEvent.click(card('group-card', 'React Club').getByRole('button', { name: 'Join Group' }));
+    fireEvent.click(card('group-card', 'React Club').getByRole('button', { name: 'Join group' }));
     // The database now has the membership, so the reload after joining sees it.
     setTableRows('study_group_members', [...members, { group_id: 'g1', user_id: 'user-1', role: 'member', joined_at: '2026-12-06T00:00:00Z' }]);
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
@@ -166,7 +166,7 @@ describe('StudyGroup', () => {
   it('shows groups created by other people as they happen', async () => {
     renderWithProviders(<StudyGroup />);
     await screen.findByRole('heading', { name: 'React Club' });
-    const created = { ...groups[1], id: 'g3', name: 'Kotlin Corner', category: 'Mobile Development', created_at: '2026-12-06T00:00:00Z' };
+    const created = { ...groups[1], id: 'g3', name: 'Kotlin Corner', category: 'Mobile development', created_at: '2026-12-06T00:00:00Z' };
     setTableRows('study_groups', [created, ...groups]);
     act(() => emitChange('study_groups', 'INSERT', created));
     expect(await screen.findByRole('heading', { name: 'Kotlin Corner' })).toBeInTheDocument();
@@ -282,9 +282,9 @@ describe('LiveSession', () => {
     await screen.findByRole('heading', { name: 'Hooks Live' });
     expect(card('session-card', 'Hooks Live').getByText('Live now')).toBeInTheDocument();
     expect(card('session-card', 'Hooks Live').getByText('Grace Hopper')).toBeInTheDocument();
-    expect(card('session-card', 'Hooks Live').getByRole('button', { name: 'Join Live' })).toBeInTheDocument();
+    expect(card('session-card', 'Hooks Live').getByRole('button', { name: 'Join live' })).toBeInTheDocument();
     expect(card('session-card', 'My Workshop').getByText('You')).toBeInTheDocument();
-    expect(card('session-card', 'My Workshop').getByRole('button', { name: /Start Session/ })).toBeInTheDocument();
+    expect(card('session-card', 'My Workshop').getByRole('button', { name: /Start session/ })).toBeInTheDocument();
     expect(card('session-card', 'SQL Office Hours').getByRole('button', { name: 'Register' })).toBeInTheDocument();
 
     const recent = within(screen.getByRole('region', { name: 'Recent sessions' }));
@@ -304,7 +304,7 @@ describe('LiveSession', () => {
   it('lets the host start their session', async () => {
     renderWithProviders(<LiveSession />);
     await screen.findByRole('heading', { name: 'My Workshop' });
-    fireEvent.click(card('session-card', 'My Workshop').getByRole('button', { name: /Start Session/ }));
+    fireEvent.click(card('session-card', 'My Workshop').getByRole('button', { name: /Start session/ }));
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'live_sessions', method: 'update', payload: { status: 'live' }, filters: [['id', 's2']],
     })));
@@ -313,14 +313,14 @@ describe('LiveSession', () => {
   it('validates and creates a session', async () => {
     renderWithProviders(<LiveSession />);
     await screen.findByRole('heading', { name: 'Hooks Live' });
-    fireEvent.click(screen.getByRole('button', { name: /Create Session/ }));
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).slice(-1)[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Create session/ }));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create session' }).slice(-1)[0]);
     expect(screen.getByRole('alert')).toHaveTextContent('at least 3 characters');
 
     fireEvent.change(screen.getByLabelText('Session title'), { target: { value: 'Testing Library 101' } });
     fireEvent.change(screen.getByLabelText('Topic'), { target: { value: 'Queries, events and async utilities' } });
     fireEvent.change(screen.getByLabelText('Duration (minutes)'), { target: { value: '45' } });
-    fireEvent.click(screen.getAllByRole('button', { name: 'Create Session' }).slice(-1)[0]);
+    fireEvent.click(screen.getAllByRole('button', { name: 'Create session' }).slice(-1)[0]);
     await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({
       table: 'live_sessions', method: 'insert',
       payload: expect.objectContaining({ title: 'Testing Library 101', duration_minutes: 45, max_participants: 20, session_type: 'workshop', host_id: 'user-1' }),
@@ -339,7 +339,7 @@ describe('LiveSession', () => {
       await screen.findByRole('heading', { name: 'Hooks Live' });
       // The mock doesn't run triggers, so add the participant row ourselves.
       setTableRows('live_session_participants', [...participants, { session_id: 's1', user_id: 'user-1', role: 'participant', joined_at: minutes(0) }]);
-      fireEvent.click(card('session-card', 'Hooks Live').getByRole('button', { name: 'Join Live' }));
+      fireEvent.click(card('session-card', 'Hooks Live').getByRole('button', { name: 'Join live' }));
       await screen.findByText('All sessions');
       fireEvent.click(screen.getByRole('button', { name: /^Chat/ }));
       await screen.findByText('Welcome everyone!');

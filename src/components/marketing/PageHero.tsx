@@ -10,18 +10,16 @@ interface PageHeroProps {
 
 /** Heading block at the top of the marketing pages. */
 export const PageHero = ({ eyebrow, title, description, children }: PageHeroProps) => (
-  <section className="relative overflow-hidden pb-12 pt-32 text-center">
-    <div className="bg-grid pointer-events-none absolute inset-0" aria-hidden />
-    <div className="pointer-events-none absolute left-1/2 top-10 h-72 w-[36rem] -translate-x-1/2 rounded-full bg-primary/10 blur-3xl" aria-hidden />
+  <section className="pb-12 pt-32">
     <motion.div
-      initial={{ opacity: 0, y: 24 }}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-      className="container relative mx-auto max-w-3xl px-6"
+      transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+      className="container mx-auto max-w-6xl px-6"
     >
-      <span className="eyebrow mb-6">{eyebrow}</span>
-      <h1 className="mb-5 text-4xl font-extrabold leading-tight sm:text-5xl lg:text-6xl">{title}</h1>
-      <p className="mx-auto max-w-2xl text-lg leading-relaxed text-muted-foreground">{description}</p>
+      <p className="eyebrow mb-4">{eyebrow}</p>
+      <h1 className="mb-4 max-w-3xl [text-wrap:balance] text-[36px] leading-[1.1] tracking-[-0.02em] sm:text-[48px]">{title}</h1>
+      <p className="max-w-2xl text-lg leading-[1.6] text-muted-foreground">{description}</p>
       {children}
     </motion.div>
   </section>

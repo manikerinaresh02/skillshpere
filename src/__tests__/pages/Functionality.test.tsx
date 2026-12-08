@@ -44,8 +44,8 @@ describe('Footer', () => {
     for (const link of links) {
       expect(link.getAttribute('href')).not.toBe('#');
     }
-    expect(screen.getAllByRole('link', { name: 'Privacy Policy' })[0]).toHaveAttribute('href', '/privacy');
-    expect(screen.getAllByRole('link', { name: 'Terms of Service' })[0]).toHaveAttribute('href', '/terms');
+    expect(screen.getAllByRole('link', { name: 'Privacy policy' })[0]).toHaveAttribute('href', '/privacy');
+    expect(screen.getAllByRole('link', { name: 'Terms of service' })[0]).toHaveAttribute('href', '/terms');
   });
 });
 
@@ -59,8 +59,8 @@ describe('Privacy page', () => {
 
 describe('Contact page', () => {
   const fillForm = () => {
-    fireEvent.change(screen.getByLabelText('First Name'), { target: { value: 'Ada' } });
-    fireEvent.change(screen.getByLabelText('Last Name'), { target: { value: 'Lovelace' } });
+    fireEvent.change(screen.getByLabelText('First name'), { target: { value: 'Ada' } });
+    fireEvent.change(screen.getByLabelText('Last name'), { target: { value: 'Lovelace' } });
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
     fireEvent.change(screen.getByLabelText('Message'), { target: { value: 'Hello there' } });
   };
@@ -83,7 +83,7 @@ describe('Contact page', () => {
       message: 'Hello there',
     }));
     // The form is cleared after sending.
-    expect(screen.getByLabelText('First Name')).toHaveValue('');
+    expect(screen.getByLabelText('First name')).toHaveValue('');
   });
 
   it('keeps what was typed and shows no confirmation when sending fails', async () => {
@@ -97,7 +97,7 @@ describe('Contact page', () => {
 
     await waitFor(() => expect(toast.error).toHaveBeenCalled());
     expect(screen.queryByText("Message sent. We'll reply to the email address you gave.")).not.toBeInTheDocument();
-    expect(screen.getByLabelText('First Name')).toHaveValue('Ada');
+    expect(screen.getByLabelText('First name')).toHaveValue('Ada');
   });
 });
 
@@ -139,7 +139,7 @@ describe('Login page', () => {
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
     fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'wrong-password' } });
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Sign In' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Sign in' }));
     });
 
     expect(await screen.findByText('Incorrect email or password.')).toBeInTheDocument();
@@ -151,7 +151,7 @@ describe('Forgot password page', () => {
     renderWithProviders(<ForgotPassword />, { route: '/forgot-password' });
 
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'ada@example.com' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Send Reset Link' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Send reset link' }));
 
     expect(await screen.findByText('Check your email')).toBeInTheDocument();
     expect(mockedSupabase.auth.resetPasswordForEmail).toHaveBeenCalledWith(
@@ -162,14 +162,14 @@ describe('Forgot password page', () => {
 });
 
 describe('Skills section', () => {
-  it('"Analyze My Skills" opens the assessment tab of the dashboard', () => {
+  it('"Take an assessment" opens the assessment tab of the dashboard', () => {
     renderWithProviders(
       <Routes>
         <Route path="/" element={<SkillsSection />} />
         <Route path="*" element={<LocationProbe />} />
       </Routes>
     );
-    fireEvent.click(screen.getByRole('button', { name: 'Analyze My Skills' }));
+    fireEvent.click(screen.getByRole('link', { name: 'Take an assessment' }));
     expect(screen.getByTestId('location')).toHaveTextContent('/dashboard?tab=skills');
   });
 });

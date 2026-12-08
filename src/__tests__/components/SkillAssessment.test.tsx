@@ -39,7 +39,7 @@ const renderLoaded = async () => {
 const startReact = async () => {
   await renderLoaded();
   await waitFor(() => expect(assessmentCard('React').getByText('Not taken yet')).toBeInTheDocument());
-  fireEvent.click(assessmentCard('React').getByRole('button', { name: 'Start Assessment' }));
+  fireEvent.click(assessmentCard('React').getByRole('button', { name: 'Start assessment' }));
 };
 
 // Answers question i of the React assessment, correctly or not.
@@ -82,7 +82,7 @@ describe('SkillAssessment', () => {
     expect(headings[0]).toHaveTextContent('React');
     expect(assessmentCard('React').getByText('Your skill')).toBeInTheDocument();
     expect(await screen.findByText('Last score 83% (today) · best 83%')).toBeInTheDocument();
-    expect(assessmentCard('Python').getByRole('button', { name: 'Retake Assessment' })).toBeInTheDocument();
+    expect(assessmentCard('Python').getByRole('button', { name: 'Retake assessment' })).toBeInTheDocument();
   });
 
   it('scores the answers given, saves the result and logs the time', async () => {
@@ -90,7 +90,7 @@ describe('SkillAssessment', () => {
     expect(screen.getByText('Question 1 of 6')).toBeInTheDocument();
     for (let i = 0; i < react.questions.length; i++) {
       answer(i, i < 4); // 4 of 6 right
-      if (i < react.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+      if (i < react.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
     }
     fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
 
@@ -117,7 +117,7 @@ describe('SkillAssessment', () => {
   it('keeps answers when moving between questions', async () => {
     await startReact();
     answer(0, true);
-    fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
     expect(screen.getByText('Question 2 of 6')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Previous' }));
     expect(screen.getByLabelText(react.questions[0].options[react.questions[0].answer])).toBeChecked();
@@ -126,7 +126,7 @@ describe('SkillAssessment', () => {
   it('asks before submitting with unanswered questions', async () => {
     const confirm = jest.spyOn(window, 'confirm').mockReturnValue(false);
     await startReact();
-    for (let i = 0; i < react.questions.length - 1; i++) fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+    for (let i = 0; i < react.questions.length - 1; i++) fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
     fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
     expect(confirm).toHaveBeenCalledWith('You have answered 0 of 6 questions. Submit anyway?');
     expect(screen.getByText('Question 6 of 6')).toBeInTheDocument();
@@ -147,11 +147,11 @@ describe('SkillAssessment', () => {
 
   it('offers to track the skill when it is not tracked yet', async () => {
     await renderLoaded();
-    fireEvent.click(assessmentCard('Docker').getByRole('button', { name: 'Start Assessment' }));
+    fireEvent.click(assessmentCard('Docker').getByRole('button', { name: 'Start assessment' }));
     const docker = ASSESSMENTS.find(a => a.id === 'docker')!;
     for (let i = 0; i < docker.questions.length; i++) {
       fireEvent.click(screen.getByLabelText(docker.questions[i].options[docker.questions[i].answer]));
-      if (i < docker.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next Question' }));
+      if (i < docker.questions.length - 1) fireEvent.click(screen.getByRole('button', { name: 'Next question' }));
     }
     fireEvent.click(screen.getByRole('button', { name: 'Submit Assessment' }));
     expect(await screen.findByText('100%', { selector: '.text-6xl' })).toBeInTheDocument();
@@ -159,7 +159,7 @@ describe('SkillAssessment', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Track Docker' }));
     await waitFor(() => expect(writes.find(w => w.table === 'profiles')?.payload).toMatchObject({ interests: 'React,Docker' }));
 
-    fireEvent.click(screen.getByRole('button', { name: 'Take Another Assessment' }));
-    expect(screen.getByText('Skill Assessments')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Take another assessment' }));
+    expect(screen.getByText('Skill assessments')).toBeInTheDocument();
   });
 });

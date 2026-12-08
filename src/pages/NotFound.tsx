@@ -7,7 +7,7 @@ const NotFound = () => {
   return (
     <main className="min-h-screen flex items-center justify-center bg-background px-4">
       <div className="text-center space-y-4">
-        <h1 className="text-5xl font-bold text-primary">404</h1>
+        <h1 className="text-5xl font-medium text-primary">404</h1>
         <p className="text-xl text-foreground">Page not found</p>
         <p className="text-muted-foreground break-all">There's nothing at <code>{pathname}</code>.</p>
         <div className="flex gap-3 justify-center pt-2">

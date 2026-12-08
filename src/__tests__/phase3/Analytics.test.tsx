@@ -71,7 +71,7 @@ describe('LearningAnalytics', () => {
     it('shows score changes, time by skill and skill gaps', async () => {
       renderWithProviders(<LearningAnalytics />);
       await screen.findByText('1.6h');
-      const scores = card('Assessment Scores');
+      const scores = card('Assessment scores');
       expect(scores.getByText('83%')).toBeInTheDocument();
       expect(scores.getByText('+33 pts')).toBeInTheDocument();
 

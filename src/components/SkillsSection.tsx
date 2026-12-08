@@ -1,101 +1,82 @@
-import { useNavigate } from 'react-router-dom';
-import { ArrowRight, BookOpen, ClipboardCheck, LineChart, Trophy, Users, Video } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { BookOpen, ClipboardCheck, LineChart, Trophy, Users, Video } from 'lucide-react';
 import { Button } from './ui/button';
 import { Reveal } from './motion/Reveal';
 
 const STEPS = [
   {
-    step: '01',
+    step: '1',
     title: 'See what the market wants',
     text: 'Job counts, salaries and skill demand from live job ads in your country, refreshed daily.',
   },
   {
-    step: '02',
+    step: '2',
     title: 'Measure where you stand',
-    text: 'Short skill assessments score your level and show the gaps worth closing first.',
+    text: 'Short assessments score your level and show which gaps are worth closing first.',
   },
   {
-    step: '03',
+    step: '3',
     title: 'Follow your learning path',
     text: 'Free courses and projects picked for your skills and goals, with progress you can track.',
   },
 ];
 
 const FEATURES = [
-  { icon: LineChart, title: 'Market insights', text: 'Demand, salary ranges and trends for the skills you track.', tone: 'primary' },
-  { icon: ClipboardCheck, title: 'Skill assessments', text: 'Quick tests that save your scores and track improvement.', tone: 'secondary' },
-  { icon: BookOpen, title: 'Recommendations', text: 'A curated catalog of free courses ranked for you.', tone: 'primary' },
-  { icon: Users, title: 'Study groups', text: 'Chat in real time and share files with people learning the same thing.', tone: 'secondary' },
-  { icon: Video, title: 'Live sessions', text: 'Schedule a session, invite others and talk it through together.', tone: 'primary' },
-  { icon: Trophy, title: 'Achievements', text: 'Streaks and milestones that reward steady progress.', tone: 'secondary' },
-] as const;
+  { icon: LineChart, title: 'Market insights', text: 'Demand, salary ranges and trends for the skills you track' },
+  { icon: ClipboardCheck, title: 'Skill assessments', text: 'Quick tests that save your scores so you can see improvement' },
+  { icon: BookOpen, title: 'Recommendations', text: 'Free courses from a curated catalog, ranked for your gaps' },
+  { icon: Users, title: 'Study groups', text: 'Real-time chat and file sharing with people learning the same thing' },
+  { icon: Video, title: 'Live sessions', text: 'Schedule a session, invite others and talk it through together' },
+  { icon: Trophy, title: 'Achievements', text: 'Streaks and milestones for steady progress' },
+];
 
-export const SkillsSection = () => {
-  const navigate = useNavigate();
+export const SkillsSection = () => (
+  <section id="skills" className="scroll-mt-20 border-t border-border py-24">
+    <div className="container mx-auto px-6">
+      <Reveal className="mb-12 max-w-2xl">
+        <h2 className="mb-3 text-[32px] leading-tight tracking-[-0.01em] sm:text-[40px]">From job ads to a plan you can follow</h2>
+        <p className="text-lg text-muted-foreground">
+          SkillSphere connects what employers are hiring for with what you know today.
+        </p>
+      </Reveal>
 
-  return (
-    <section id="skills" className="section relative scroll-mt-20 overflow-hidden">
-      <div className="container relative z-10 mx-auto px-6">
-        <Reveal className="mx-auto mb-14 max-w-2xl text-center">
-          <span className="eyebrow mb-5">How it works</span>
-          <h2 className="mb-4 text-3xl font-extrabold sm:text-4xl lg:text-5xl">
-            From job ads to a <span className="text-gradient">plan you can follow</span>
-          </h2>
-          <p className="text-lg text-muted-foreground">
-            SkillSphere connects what employers are hiring for with what you know today.
-          </p>
+      <ol className="mb-24 grid gap-x-8 gap-y-10 md:grid-cols-3">
+        {STEPS.map((s, i) => (
+          <Reveal as="li" key={s.step} delay={i * 0.05} className="border-t border-border pt-6">
+            <span className="meta">Step {s.step}</span>
+            <h3 className="mb-2 mt-3 text-lg text-foreground">{s.title}</h3>
+            <p className="leading-relaxed text-muted-foreground">{s.text}</p>
+          </Reveal>
+        ))}
+      </ol>
+
+      <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <Reveal>
+          <h2 className="mb-3 text-[28px] leading-tight">Everything in one dashboard</h2>
+          <p className="text-muted-foreground">Six tools that share your skills, scores and progress, so each one knows what the others found.</p>
         </Reveal>
-
-        <div className="mb-20 grid gap-5 md:grid-cols-3">
-          {STEPS.map((s, i) => (
-            <Reveal key={s.step} delay={i * 0.1} className="glass-card card-hover rounded-2xl p-7">
-              <span className="font-poppins text-sm font-bold text-primary">{s.step}</span>
-              <h3 className="mb-2 mt-3 text-xl font-semibold">{s.title}</h3>
-              <p className="leading-relaxed text-muted-foreground">{s.text}</p>
-            </Reveal>
-          ))}
-        </div>
-
-        <Reveal className="mx-auto mb-10 max-w-2xl text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl">Everything in one dashboard</h2>
-        </Reveal>
-
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {FEATURES.map((f, i) => (
-            <Reveal key={f.title} delay={(i % 3) * 0.08} className="glass-card card-hover flex gap-4 rounded-2xl p-6">
-              <span
-                className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-xl ${
-                  f.tone === 'primary' ? 'bg-primary/10 text-primary' : 'bg-secondary/10 text-secondary'
-                }`}
-              >
-                <f.icon className="h-5 w-5" />
-              </span>
+        <ul className="grid gap-x-8 sm:grid-cols-2">
+          {FEATURES.map(f => (
+            <li key={f.title} className="flex gap-3 border-t border-border py-5">
+              <f.icon className="mt-0.5 h-[18px] w-[18px] shrink-0 text-subtle" strokeWidth={1.5} />
               <div>
-                <h3 className="mb-1 font-semibold">{f.title}</h3>
+                <h3 className="mb-1 text-[15px] text-foreground">{f.title}</h3>
                 <p className="text-sm leading-relaxed text-muted-foreground">{f.text}</p>
               </div>
-            </Reveal>
+            </li>
           ))}
-        </div>
-
-        <Reveal className="mt-20">
-          <div className="glass-card relative mx-auto max-w-3xl overflow-hidden rounded-3xl p-10 text-center">
-            <div className="pointer-events-none absolute -top-24 left-1/2 h-48 w-96 -translate-x-1/2 rounded-full bg-primary/20 blur-3xl" aria-hidden />
-            <h3 className="relative mb-3 text-2xl font-bold sm:text-3xl">Where do your skills stand?</h3>
-            <p className="relative mx-auto mb-7 max-w-lg text-muted-foreground">
-              Take a short assessment and get recommendations tailored to your career goals.
-            </p>
-            <Button
-              onClick={() => navigate('/dashboard?tab=skills')}
-              size="lg"
-              className="btn-primary group relative h-12 rounded-xl px-7 text-base"
-            >
-              Analyze My Skills
-              <ArrowRight className="ml-1 h-4 w-4 transition-transform group-hover:translate-x-1" />
-            </Button>
-          </div>
-        </Reveal>
+        </ul>
       </div>
-    </section>
-  );
-};
+
+      <Reveal className="mt-24 flex flex-col items-start justify-between gap-6 rounded-2xl border border-border bg-card p-8 sm:flex-row sm:items-center sm:p-10">
+        <div>
+          <h2 className="mb-2 text-2xl">Where do your skills stand?</h2>
+          <p className="max-w-lg text-muted-foreground">Take a ten-minute assessment and get courses picked for the gaps it finds.</p>
+        </div>
+        <Button asChild size="lg" className="btn-primary h-12 shrink-0 rounded-[10px] px-6 text-[15px]">
+          <Link to="/dashboard?tab=skills">Take an assessment</Link>
+        </Button>
+      </Reveal>
+    </div>
+  </section>
+);

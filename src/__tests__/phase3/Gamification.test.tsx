@@ -56,7 +56,7 @@ describe('achievement rules', () => {
 describe('Achievements', () => {
   it('starts with everything locked for a new user', async () => {
     renderWithProviders(<Achievements />);
-    expect(await screen.findByText('Your Progress')).toBeInTheDocument();
+    expect(await screen.findByText('Your progress')).toBeInTheDocument();
     expect(screen.getByText('0/20')).toBeInTheDocument();
     expect(achievement('Finisher').getByText('0/1 completed')).toBeInTheDocument();
     expect(screen.queryByText(/^Unlocked /)).not.toBeInTheDocument();
@@ -80,7 +80,7 @@ describe('Achievements', () => {
     it('works out progress from real data and saves new unlocks', async () => {
       const { toast } = jest.requireMock('sonner');
       renderWithProviders(<Achievements />);
-      await screen.findByText('Your Progress');
+      await screen.findByText('Your progress');
 
       // Already saved: keeps its original date.
       expect(achievement('First Steps').getByText(`Unlocked ${new Date('2026-11-01T12:00:00Z').toLocaleDateString()}`)).toBeInTheDocument();
@@ -92,18 +92,18 @@ describe('Achievements', () => {
       await waitFor(() => expect(writes).toContainEqual(expect.objectContaining({ table: 'user_achievements', method: 'upsert' })));
       const saved = (writes.find(w => w.table === 'user_achievements')!.payload as { achievement_id: string }[]).map(r => r.achievement_id);
       expect(saved.sort()).toEqual(['finisher', 'first-hour', 'founder', 'sharp', 'streak-3', 'team-player', 'tested']);
-      expect(toast.success).toHaveBeenCalledWith('You unlocked 7 achievements!');
+      expect(toast.success).toHaveBeenCalledWith('You unlocked 7 achievements');
 
       // 8 unlocked: 25+50+25+50+100+50+25+75 points.
       expect(await screen.findByText('8/20')).toBeInTheDocument();
-      expect(screen.getByText('Total Points').previousElementSibling).toHaveTextContent('400');
-      expect(screen.getByText('Day Streak').previousElementSibling).toHaveTextContent('3');
+      expect(screen.getByText('Total points').previousElementSibling).toHaveTextContent('400');
+      expect(screen.getByText('Day streak').previousElementSibling).toHaveTextContent('3');
       expect(screen.getByText('Level').previousElementSibling).toHaveTextContent('2');
     });
 
     it('filters by category', async () => {
       renderWithProviders(<Achievements />);
-      await screen.findByText('Your Progress');
+      await screen.findByText('Your progress');
       fireEvent.click(screen.getByRole('button', { name: 'Social' }));
       expect(screen.getByRole('button', { name: 'Social' })).toHaveAttribute('aria-pressed', 'true');
       const titles = screen.getAllByTestId('achievement-card').map(c => c.querySelector('h3')?.textContent);
@@ -112,7 +112,7 @@ describe('Achievements', () => {
 
     it('updates when the user joins a session elsewhere', async () => {
       renderWithProviders(<Achievements />);
-      await screen.findByText('Your Progress');
+      await screen.findByText('Your progress');
       expect(achievement('Live Learner').getByText('0/1 sessions')).toBeInTheDocument();
       setTableRows('live_session_participants', [{ session_id: 's1', role: 'participant' }]);
       act(() => emitChange('live_session_participants', 'INSERT', { session_id: 's1', user_id: 'user-1', role: 'participant' }));

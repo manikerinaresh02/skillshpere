@@ -20,9 +20,8 @@ export default {
 		},
 		extend: {
 			fontFamily: {
-				'poppins': ['Poppins', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-				'lato': ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
-				'sans': ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				'sans': ['Geist', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+				'mono': ['"Geist Mono"', 'ui-monospace', 'SFMono-Regular', 'monospace'],
 			},
 			colors: {
 				border: 'hsl(var(--border))',
@@ -32,13 +31,11 @@ export default {
 				foreground: 'hsl(var(--foreground))',
 				primary: {
 					DEFAULT: 'hsl(var(--primary))',
-					foreground: 'hsl(var(--primary-foreground))',
-					glow: 'hsl(var(--primary-glow))'
+					foreground: 'hsl(var(--primary-foreground))'
 				},
 				secondary: {
 					DEFAULT: 'hsl(var(--secondary))',
-					foreground: 'hsl(var(--secondary-foreground))',
-					glow: 'hsl(var(--secondary-glow))'
+					foreground: 'hsl(var(--secondary-foreground))'
 				},
 				destructive: {
 					DEFAULT: 'hsl(var(--destructive))',
@@ -60,10 +57,8 @@ export default {
 					DEFAULT: 'hsl(var(--card))',
 					foreground: 'hsl(var(--card-foreground))'
 				},
-				glass: {
-					DEFAULT: 'hsl(var(--glass))',
-					border: 'hsl(var(--glass-border))'
-				},
+				raised: 'hsl(var(--raised))',
+				subtle: 'hsl(var(--subtle-foreground))',
 				sidebar: {
 					DEFAULT: 'hsl(var(--sidebar-background))',
 					foreground: 'hsl(var(--sidebar-foreground))',
@@ -75,16 +70,8 @@ export default {
 					ring: 'hsl(var(--sidebar-ring))'
 				}
 			},
-			backgroundImage: {
-				'gradient-primary': 'var(--gradient-primary)',
-				'gradient-secondary': 'var(--gradient-secondary)',
-				'gradient-cosmic': 'var(--gradient-cosmic)',
-				'gradient-glass': 'var(--gradient-glass)',
-			},
-			boxShadow: {
-				'glow': 'var(--shadow-glow)',
-				'aqua': 'var(--shadow-aqua)',
-				'glass': 'var(--shadow-glass)',
+			transitionTimingFunction: {
+				DEFAULT: 'cubic-bezier(0.22, 1, 0.36, 1)',
 			},
 			borderRadius: {
 				lg: 'var(--radius)',

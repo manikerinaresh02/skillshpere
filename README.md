@@ -173,6 +173,8 @@ This project is built with:
 - shadcn-ui
 - Tailwind CSS
 
+The interface was reworked with [unslop](https://github.com/heydamir/unslop) by Damir Sokolovsky (@heydamir), licensed CC BY 4.0: graphite surfaces, one coral accent, Geist type, and no decorative effects.
+
 ## Hosting and maintenance
 
 ### How changes go live

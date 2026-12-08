@@ -22,8 +22,8 @@ const StatTile = ({ icon, value, label, delay }: { icon: React.ReactNode; value:
   <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay }}>
     <Card className="glass-card h-full">
       <CardContent className="p-6 text-center">
-        <div className="mx-auto mb-2 w-8 h-8 text-primary flex items-center justify-center">{icon}</div>
-        <div className="text-2xl font-bold text-foreground">{value}</div>
+        <div className="mx-auto mb-2 w-8 h-8 text-subtle flex items-center justify-center">{icon}</div>
+        <div className="text-2xl font-medium text-foreground">{value}</div>
         <div className="text-sm text-muted-foreground">{label}</div>
       </CardContent>
     </Card>
@@ -58,9 +58,9 @@ export const LearningAnalytics = () => {
     return (
       <Card className="glass-card">
         <CardContent className="p-8 text-center space-y-3">
-          <AlertCircle className="w-12 h-12 text-destructive mx-auto" />
+          <AlertCircle className="h-6 w-6 text-subtle mx-auto" />
           <p className="text-muted-foreground">{error}</p>
-          <Button onClick={reload}>Try Again</Button>
+          <Button onClick={reload}>Try again</Button>
         </CardContent>
       </Card>
     );
@@ -86,9 +86,9 @@ export const LearningAnalytics = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-foreground flex items-center space-x-2">
-            <BarChart3 className="w-6 h-6 text-primary" />
-            <span>Learning Analytics</span>
+          <h2 className="text-2xl font-medium text-foreground flex items-center space-x-2">
+            <BarChart3 className="h-[18px] w-[18px] text-subtle" />
+            <span>Learning analytics</span>
           </h2>
           <p className="text-muted-foreground">Your learning time, assessments and progress over the {rangeLabel}.</p>
         </div>
@@ -111,7 +111,7 @@ export const LearningAnalytics = () => {
       {!hasAnything && (
         <Card className="glass-card">
           <CardContent className="p-8 text-center space-y-3">
-            <BarChart3 className="w-12 h-12 text-muted-foreground mx-auto" />
+            <BarChart3 className="h-6 w-6 text-subtle mx-auto" />
             <h3 className="text-lg font-semibold">No learning activity yet</h3>
             <p className="text-muted-foreground">
               Take a <Link to="/dashboard?tab=skills" className="text-primary hover:underline">skill assessment</Link> or start a
@@ -122,9 +122,9 @@ export const LearningAnalytics = () => {
       )}
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-        <StatTile icon={<Clock className="w-8 h-8" />} value={hours(summary.totalMinutes)} label="Time Learning" delay={0} />
-        <StatTile icon={<TrendingUp className="w-8 h-8" />} value={`${summary.streak} day${summary.streak === 1 ? '' : 's'}`} label="Current Streak" delay={0.05} />
-        <StatTile icon={<CheckCircle className="w-8 h-8" />} value={String(summary.completedItems)} label="Items Completed" delay={0.1} />
+        <StatTile icon={<Clock className="w-8 h-8" />} value={hours(summary.totalMinutes)} label="Time learning" delay={0} />
+        <StatTile icon={<TrendingUp className="w-8 h-8" />} value={`${summary.streak} day${summary.streak === 1 ? '' : 's'}`} label="Current streak" delay={0.05} />
+        <StatTile icon={<CheckCircle className="w-8 h-8" />} value={String(summary.completedItems)} label="Items completed" delay={0.1} />
         <StatTile
           icon={<Award className="w-8 h-8" />}
           value={summary.averageScore === null ? '—' : `${summary.averageScore}%`}
@@ -136,7 +136,7 @@ export const LearningAnalytics = () => {
       <Card className="glass-card">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <Clock className="w-5 h-5 text-primary" />
+            <Clock className="h-[18px] w-[18px] text-subtle" />
             <span>Minutes Learned per {summary.bucket === 'day' ? 'Day' : 'Week'}</span>
           </CardTitle>
           <p className="text-sm text-muted-foreground">{summary.activeDays} active day{summary.activeDays === 1 ? '' : 's'} in this period.</p>
@@ -145,10 +145,10 @@ export const LearningAnalytics = () => {
           {showTables ? (
             <div className="max-h-80 overflow-y-auto">
               <table className="w-full text-sm">
-                <thead><tr className="text-left text-muted-foreground border-b border-glass-border/20"><th className="py-2">{summary.bucket === 'day' ? 'Day' : 'Week of'}</th><th className="py-2">Minutes</th></tr></thead>
+                <thead><tr className="text-left text-muted-foreground border-b border-border"><th className="py-2">{summary.bucket === 'day' ? 'Day' : 'Week of'}</th><th className="py-2">Minutes</th></tr></thead>
                 <tbody>
                   {summary.timeline.filter(t => t.minutes > 0).map(t => (
-                    <tr key={t.start} className="border-b border-glass-border/10"><td className="py-1">{t.label}</td><td className="py-1">{t.minutes}</td></tr>
+                    <tr key={t.start} className="border-b border-border"><td className="py-1">{t.label}</td><td className="py-1">{t.minutes}</td></tr>
                   ))}
                 </tbody>
               </table>
@@ -174,8 +174,8 @@ export const LearningAnalytics = () => {
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <TrendingUp className="w-5 h-5 text-primary" />
-              <span>Assessment Scores</span>
+              <TrendingUp className="h-[18px] w-[18px] text-subtle" />
+              <span>Assessment scores</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -203,7 +203,7 @@ export const LearningAnalytics = () => {
                 )}
                 <ul className="space-y-2">
                   {summary.scoreTrends.map(trend => (
-                    <li key={trend.skill} className="flex items-center justify-between p-3 rounded-lg border border-glass-border/20 text-sm">
+                    <li key={trend.skill} className="flex items-center justify-between p-3 rounded-lg border border-border text-sm">
                       <span className="font-medium">{skillLabel(trend.skill)}</span>
                       <span className="text-right">
                         <span className="font-semibold">{trend.latest}%</span>
@@ -225,7 +225,7 @@ export const LearningAnalytics = () => {
         <Card className="glass-card">
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
-              <PieChart className="w-5 h-5 text-primary" />
+              <PieChart className="h-[18px] w-[18px] text-subtle" />
               <span>Time by Skill</span>
             </CardTitle>
           </CardHeader>
@@ -248,8 +248,8 @@ export const LearningAnalytics = () => {
       <Card className="glass-card">
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
-            <Target className="w-5 h-5 text-primary" />
-            <span>Skill Gaps</span>
+            <Target className="h-[18px] w-[18px] text-subtle" />
+            <span>Skill gaps</span>
           </CardTitle>
           <p className="text-sm text-muted-foreground">Your tracked skills below the {TARGET_SCORE}% target, by latest assessment score.</p>
         </CardHeader>
@@ -257,13 +257,13 @@ export const LearningAnalytics = () => {
           {trackedSkills.length === 0 ? (
             <p className="text-muted-foreground"><Link to="/dashboard" className="text-primary hover:underline">Add the skills you track</Link> to see gaps.</p>
           ) : summary.skillGaps.length === 0 ? (
-            <p className="text-muted-foreground">Every tracked skill is at or above {TARGET_SCORE}%. Nice work!</p>
+            <p className="text-muted-foreground">Every tracked skill is at or above {TARGET_SCORE}%</p>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {summary.skillGaps.map(gap => {
                 const hasAssessment = ASSESSMENTS.some(a => a.skill === gap.skill);
                 return (
-                  <div key={gap.skill} className="p-4 rounded-lg border border-glass-border/20 space-y-2" data-testid="skill-gap">
+                  <div key={gap.skill} className="p-4 rounded-lg border border-border space-y-2" data-testid="skill-gap">
                     <div className="flex items-center justify-between">
                       <span className="font-medium">{skillLabel(gap.skill)}</span>
                       <Badge variant={gap.priority === 'high' ? 'destructive' : gap.priority === 'medium' ? 'default' : 'secondary'}>

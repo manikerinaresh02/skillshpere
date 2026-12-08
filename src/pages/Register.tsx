@@ -168,16 +168,16 @@ const Register = () => {
           <ol className="flex items-center" aria-label={`Step ${step} of 3`}>
             {[1, 2, 3].map((stepNumber) => (
               <li key={stepNumber} className={`flex items-center ${stepNumber < 3 ? 'flex-1' : ''}`}>
-                <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-sm font-semibold transition-colors duration-300 ${
+                <div className={`w-8 h-8 shrink-0 rounded-full flex items-center justify-center text-[13px] font-medium tabular-nums transition-colors duration-150 ${
                   step >= stepNumber
-                    ? 'bg-gradient-primary text-primary-foreground shadow-glow'
+                    ? 'bg-primary text-primary-foreground'
                     : 'bg-muted text-muted-foreground'
                 }`}>
                   {stepNumber}
                 </div>
                 {stepNumber < 3 && (
                   <div className="mx-2 h-1 flex-1 overflow-hidden rounded-full bg-muted">
-                    <div className={`h-full rounded-full bg-gradient-primary transition-all duration-500 ${step > stepNumber ? 'w-full' : 'w-0'}`} />
+                    <div className={`h-full rounded-full bg-primary transition-[width] duration-300 ${step > stepNumber ? 'w-full' : 'w-0'}`} />
                   </div>
                 )}
               </li>
@@ -188,15 +188,15 @@ const Register = () => {
         {/* Registration Form */}
         <Card className="glass-card rounded-2xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-poppins font-bold">
-              {step === 1 && 'Personal Information'}
-              {step === 2 && 'Account Details'}
-              {step === 3 && 'Professional Info'}
+            <CardTitle className="text-2xl">
+              {step === 1 && 'About you'}
+              {step === 2 && 'Account details'}
+              {step === 3 && 'Your work'}
             </CardTitle>
             <p className="text-muted-foreground">
               {step === 1 && 'Tell us about yourself'}
-              {step === 2 && 'Create your account credentials'}
-              {step === 3 && 'Help us personalize your experience'}
+              {step === 2 && 'The email and password you will sign in with'}
+              {step === 3 && 'Used to pick the skills and job data you see'}
             </p>
           </CardHeader>
           <CardContent>
@@ -237,7 +237,7 @@ const Register = () => {
                 >
                   <div className="grid grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="firstName">First Name</Label>
+                      <Label htmlFor="firstName">First name</Label>
                       <div className="relative">
                         <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -257,7 +257,7 @@ const Register = () => {
                       )}
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="lastName">Last Name</Label>
+                      <Label htmlFor="lastName">Last name</Label>
                       <div className="relative">
                         <User className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                         <Input
@@ -300,7 +300,7 @@ const Register = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="phone">Phone Number</Label>
+                    <Label htmlFor="phone">Phone number</Label>
                     <Input
                       id="phone"
                       name="phone"
@@ -370,7 +370,7 @@ const Register = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="confirmPassword">Confirm Password</Label>
+                    <Label htmlFor="confirmPassword">Confirm password</Label>
                     <div className="relative">
                       <Lock className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
                       <Input
@@ -409,7 +409,7 @@ const Register = () => {
                   className="space-y-4"
                 >
                   <div className="space-y-2">
-                    <Label htmlFor="jobTitle">Job Title</Label>
+                    <Label htmlFor="jobTitle">Job title</Label>
                     <Input
                       id="jobTitle"
                       name="jobTitle"
@@ -439,7 +439,7 @@ const Register = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="experience">Years of Experience</Label>
+                    <Label htmlFor="experience">Years of experience</Label>
                     <Select 
                       value={formData.experience || ''} 
                       onValueChange={(value) => handleInputChange('experience', value)}
@@ -459,7 +459,7 @@ const Register = () => {
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="interests">Primary Interests</Label>
+                    <Label htmlFor="interests">Primary interests</Label>
                     <Select 
                       value={formData.interests || ''} 
                       onValueChange={(value) => handleInputChange('interests', value)}
@@ -469,12 +469,12 @@ const Register = () => {
                         <SelectValue placeholder="Select your interests" />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="frontend">Frontend Development</SelectItem>
+                        <SelectItem value="frontend">Frontend development</SelectItem>
                         <SelectItem value="backend">Backend Development</SelectItem>
-                        <SelectItem value="fullstack">Full Stack Development</SelectItem>
+                        <SelectItem value="fullstack">Full stack development</SelectItem>
                         <SelectItem value="data">Data Science & AI</SelectItem>
                         <SelectItem value="devops">DevOps & Cloud</SelectItem>
-                        <SelectItem value="mobile">Mobile Development</SelectItem>
+                        <SelectItem value="mobile">Mobile development</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -542,7 +542,7 @@ const Register = () => {
                         Creating Account...
                       </>
                     ) : (
-                      'Create Account'
+                      'Create account'
                     )}
                   </Button>
                 )}

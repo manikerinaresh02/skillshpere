@@ -1,13 +1,10 @@
-import { motion } from 'framer-motion';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { AnimatedValue } from '@/components/motion/AnimatedValue';
-import { SkillGlobe } from '@/components/three-d/SkillGlobe';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Bell, Settings, Plus } from 'lucide-react';
@@ -50,19 +47,19 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
   const marketValue = (value: string) => (marketLoading ? '…' : marketError ? '—' : value);
 
   const stats = [
-    { label: 'Skills Tracked', value: String(skills.length), note: skills.length ? 'from your profile' : 'add one above' },
+    { label: 'Skills tracked', value: String(skills.length), note: skills.length ? 'from your profile' : 'add one to start' },
     {
-      label: 'Matching Jobs',
+      label: 'Matching job ads',
       value: marketValue(formatCount(snapshot?.matchingJobCount, true)),
-      note: marketError ? 'market data unavailable' : skills.length ? 'live job ads with your skills' : 'add skills to see matches',
+      note: marketError ? 'market data unavailable' : skills.length ? 'live ads mentioning your skills' : 'add skills to see matches',
     },
     {
-      label: 'Avg. Salary for Your Skills',
+      label: 'Average advertised salary',
       value: marketValue(formatSalary(avgSalary, snapshot?.currency ?? 'USD', true)),
-      note: marketError ? 'market data unavailable' : avgSalary === null ? 'add skills to see salaries' : 'advertised, from job ads',
+      note: marketError ? 'market data unavailable' : avgSalary === null ? 'add skills to see salaries' : 'across your skills',
     },
     {
-      label: 'Learning Hours',
+      label: 'Learning hours',
       value: learningLoading ? '…' : hours(totalMinutes),
       note: totalMinutes ? `${hours(weekMinutes)} this week` : 'log time in Learning Path',
     },
@@ -97,99 +94,77 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
     }
   };
 
-  return (
-    <motion.div
-      initial={{ opacity: 0, y: 12 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
-    >
-      <div className="glass-card relative overflow-hidden rounded-2xl p-4 sm:p-6">
-        <div className="pointer-events-none absolute -right-20 -top-24 h-56 w-56 rounded-full bg-primary/15 blur-3xl" aria-hidden />
-        <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between space-y-4 lg:space-y-0">
-          {/* User Info */}
-          <div className="flex items-center space-x-4">
-            <Avatar className="w-16 h-16 ring-2 ring-primary/40 ring-offset-2 ring-offset-card">
-              <AvatarImage src={user?.avatar} alt={name} />
-              <AvatarFallback className="bg-primary/10 text-primary font-bold text-xl">
-                {name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'U'}
-              </AvatarFallback>
-            </Avatar>
+  const initials = name.split(' ').map((n: string) => n[0]).join('').slice(0, 2).toUpperCase() || 'U';
 
+  return (
+    <div>
+      <div className="rounded-2xl border border-border bg-card p-5 sm:p-6">
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-center gap-3">
+            <Avatar className="h-10 w-10">
+              <AvatarImage src={user?.avatar} alt={name} />
+              <AvatarFallback className="bg-raised text-sm text-muted-foreground">{initials}</AvatarFallback>
+            </Avatar>
             <div>
-              <h1 className="text-xl sm:text-2xl font-poppins font-bold text-foreground">
-                Welcome back, <span className="text-gradient">{firstName}</span>
-              </h1>
-              <p className="text-muted-foreground">
-                {subtitle || (
+              <h1 className="text-xl text-foreground">Overview</h1>
+              <p className="text-sm text-muted-foreground">
+                {[firstName !== 'there' ? name : null, subtitle].filter(Boolean).join(' · ') || (
                   <Link to="/profile" className="text-primary hover:underline">Complete your profile</Link>
                 )}
               </p>
             </div>
           </div>
 
-          {/* Quick Actions */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
-            <Button asChild variant="outline" size="sm" className="bg-card/50">
+          <div className="flex flex-wrap items-center gap-1">
+            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
               <Link to="/profile?tab=notifications">
-                <Bell className="w-4 h-4 mr-2" />
+                <Bell className="mr-2 h-4 w-4" strokeWidth={1.5} />
                 Notifications
               </Link>
             </Button>
-            <Button asChild variant="outline" size="sm" className="bg-card/50">
+            <Button asChild variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
               <Link to="/profile?tab=settings">
-                <Settings className="w-4 h-4 mr-2" />
+                <Settings className="mr-2 h-4 w-4" strokeWidth={1.5} />
                 Settings
               </Link>
             </Button>
-            <Button className="btn-primary" onClick={() => setIsAddOpen(true)}>
-              <Plus className="w-4 h-4 mr-2" />
-              Add Skill
+            <Button size="sm" className="btn-primary ml-1" onClick={() => setIsAddOpen(true)}>
+              <Plus className="mr-1.5 h-4 w-4" strokeWidth={1.5} />
+              Add skill
             </Button>
-            <SkillGlobe size={64} showTags={false} className="ml-3 hidden xl:block" />
           </div>
         </div>
 
-        {/* Quick Stats */}
-        <div className="relative grid grid-cols-2 md:grid-cols-4 gap-3 mt-6">
-          {stats.map((stat, index) => (
-            <motion.div
-              key={stat.label}
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.1 + index * 0.06 }}
-              data-tilt
-              className="rounded-xl border border-border/60 bg-background/40 p-3 sm:p-4"
-            >
-              <div className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-1">
-                {stat.label}
-              </div>
-              <div className="text-xl sm:text-2xl font-poppins font-bold text-foreground mb-1">
+        <dl className="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+          {stats.map(stat => (
+            <div key={stat.label} className="rounded-xl bg-raised p-4">
+              <dt className="mb-2 text-[13px] text-muted-foreground">{stat.label}</dt>
+              <dd className="mb-1 text-[28px] leading-none tabular-nums text-foreground">
                 <AnimatedValue value={stat.value} />
-              </div>
-              <div className="text-xs text-muted-foreground">
-                {stat.note}
-              </div>
-            </motion.div>
+              </dd>
+              <dd className="meta">{stat.note}</dd>
+            </div>
           ))}
-        </div>
+        </dl>
+
         {skills.length > 0 && (
-          <div className="relative mt-6 pt-6 border-t border-border/60">
-            <p className="text-sm text-muted-foreground mb-2">Skills you're tracking</p>
-            <div className="flex flex-wrap gap-2">
+          <div className="mt-6 border-t border-border pt-5">
+            <p className="mb-2 text-[13px] text-muted-foreground">Skills you track</p>
+            <ul className="flex flex-wrap gap-1.5">
               {skills.map(skill => (
-                <Badge key={skill} variant="outline" className="text-xs flex items-center gap-1">
+                <li key={skill} className="flex items-center gap-1 rounded-md border border-border py-0.5 pl-2 pr-1 text-[13px] text-foreground">
                   {skill}
                   <button
                     type="button"
                     onClick={() => removeSkill(skill)}
-                    className="ml-1 text-muted-foreground hover:text-destructive"
+                    className="rounded px-1 text-subtle hover:text-destructive"
                     aria-label={`Stop tracking ${skill}`}
                   >
                     ×
                   </button>
-                </Badge>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
         )}
       </div>
@@ -213,14 +188,14 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
                 onChange={(e) => setNewSkills(e.target.value)}
                 disabled={isSaving}
               />
-              <p className="text-xs text-muted-foreground">Separate several skills with commas.</p>
+              <p className="text-xs text-muted-foreground">Separate several skills with commas</p>
               <div className="flex flex-wrap gap-2">
                 {SUGGESTED_SKILLS.filter(s => !skills.includes(s)).slice(0, 8).map(skill => (
                   <button
                     key={skill}
                     type="button"
                     onClick={() => setNewSkills(prev => (prev.trim() ? `${prev.replace(/,\s*$/, '')}, ${skill}` : skill))}
-                    className="text-xs rounded-full border border-border px-3 py-1 hover:border-primary/40 hover:bg-primary/10"
+                    className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition-colors hover:text-foreground hover:bg-raised"
                   >
                     + {skill}
                   </button>
@@ -229,11 +204,11 @@ export const DashboardHeader = ({ user }: DashboardHeaderProps) => {
             </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setIsAddOpen(false)} disabled={isSaving}>Cancel</Button>
-              <Button type="submit" className="btn-primary" disabled={isSaving}>{isSaving ? 'Saving...' : 'Add'}</Button>
+              <Button type="submit" className="btn-primary" disabled={isSaving}>{isSaving ? 'Saving…' : 'Add'}</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
-    </motion.div>
+    </div>
   );
 }; 

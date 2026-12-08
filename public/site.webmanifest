@@ -4,8 +4,8 @@
   "description": "AI-powered career intelligence: live job-market insights, skill assessments and study groups.",
   "start_url": "/dashboard",
   "display": "standalone",
-  "background_color": "#0D1017",
-  "theme_color": "#E36464",
+  "background_color": "#141415",
+  "theme_color": "#141415",
   "icons": [
     { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png" },
     { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png" },

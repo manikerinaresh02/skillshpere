@@ -1,25 +1,26 @@
-// Chart colours for the app's dark surface (#13161f), checked with the dataviz
-// palette validator: lightness band, chroma, colour-blind separation and 3:1 contrast.
+// Chart colours for the app's graphite surface (#19191b), checked with the dataviz
+// palette validator: lightness band, chroma, colour-blind separation and contrast.
 
-// Categorical: assigned to series in this order, never cycled.
-export const SERIES_COLORS = ['#338ced', '#e76624', '#00a888', '#d28e05'];
+// Categorical: assigned to series in this order, never cycled. Coral leads so the
+// series that matters most wears the product's single accent.
+export const SERIES_COLORS = ['#e5736a', '#3d8fe0', '#2fa889', '#c08a1c'];
 
-// Sequential blue (low -> high) for ordered values such as salary percentiles.
-export const SEQUENTIAL_BLUE = ['#1b64be', '#338ced', '#84b9f3'];
+// Sequential coral (low -> high) for ordered values such as salary percentiles.
+export const SEQUENTIAL_BLUE = ['#9b4a45', '#d8655d', '#f0a49c'];
 
 // For marks that are not the focus.
-export const MUTED_MARK = '#5b6272';
+export const MUTED_MARK = '#55555c';
 
-export const GRID_STROKE = '#2a2f3d';
-export const AXIS_STROKE = '#9c9c9c';
+export const GRID_STROKE = '#26262a';
+export const AXIS_STROKE = '#8e8e95';
 
 export const tooltipStyle = {
   contentStyle: {
-    backgroundColor: '#1b1f2a',
-    border: '1px solid #2a2f3d',
+    backgroundColor: '#19191b',
+    border: '1px solid #2a2a2e',
     borderRadius: 8,
-    color: '#efefef',
+    color: '#ededed',
   },
-  labelStyle: { color: '#efefef' },
-  itemStyle: { color: '#efefef' },
+  labelStyle: { color: '#ededed' },
+  itemStyle: { color: '#ededed' },
 };

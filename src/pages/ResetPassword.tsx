@@ -173,7 +173,7 @@ const ResetPassword = () => {
       >
         <Card className="glass-card rounded-2xl">
           <CardHeader className="text-center">
-            <CardTitle className="text-2xl font-poppins font-bold">Set a new password</CardTitle>
+            <CardTitle className="text-2xl">Set a new password</CardTitle>
           </CardHeader>
           <CardContent>{renderBody()}</CardContent>
         </Card>

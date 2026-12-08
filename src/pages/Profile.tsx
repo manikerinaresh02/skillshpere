@@ -11,7 +11,6 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Badge } from '@/components/ui/badge';
-import { SkillGlobe } from '@/components/three-d/SkillGlobe';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
@@ -45,10 +44,10 @@ const emptyForm = {
 type ToggleKey = Exclude<keyof UserPreferences, 'marketCountry'>;
 
 const NOTIFICATION_TOPICS: { key: ToggleKey; title: string; description: string }[] = [
-  { key: 'jobMatches', title: 'Job Matches', description: 'Get notified about new job opportunities' },
-  { key: 'skillUpdates', title: 'Skill Updates', description: 'Receive updates about skill demand changes' },
-  { key: 'learningReminders', title: 'Learning Reminders', description: 'Get reminded about your learning goals' },
-  { key: 'marketInsights', title: 'Market Insights', description: 'Receive weekly market trend reports' },
+  { key: 'jobMatches', title: 'Job matches', description: 'Get notified about new job opportunities' },
+  { key: 'skillUpdates', title: 'Skill updates', description: 'Receive updates about skill demand changes' },
+  { key: 'learningReminders', title: 'Learning reminders', description: 'Get reminded about your learning goals' },
+  { key: 'marketInsights', title: 'Market insights', description: 'Receive weekly market trend reports' },
 ];
 
 const Profile = () => {
@@ -182,17 +181,16 @@ const Profile = () => {
           {/* Profile Header */}
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mb-8">
             <Card className="glass-card relative overflow-hidden rounded-2xl">
-              <div className="h-24 bg-gradient-primary opacity-70 sm:h-28" aria-hidden />
+              <div className="h-24 bg-raised border-b border-border sm:h-28" aria-hidden />
               <div className="pointer-events-none absolute inset-x-0 top-0 h-28 bg-grid opacity-40" aria-hidden />
-              <SkillGlobe size={78} showTags={false} className="pointer-events-none absolute right-10 top-3 hidden sm:block" />
               <CardContent className="relative p-6 sm:p-8">
                 <div className="flex flex-col lg:flex-row items-start lg:items-center space-y-6 lg:space-y-0 lg:space-x-8">
                   {/* Avatar Section */}
                   <div className="-mt-20 flex flex-col items-center space-y-4 self-center sm:-mt-24 lg:self-start">
                     <div className="relative">
-                      <Avatar className="w-28 h-28 sm:w-32 sm:h-32 border-4 border-card shadow-glow">
+                      <Avatar className="w-28 h-28 sm:w-32 sm:h-32 border-4 border-card">
                         <AvatarImage src={user.avatar} alt={user.name} />
-                        <AvatarFallback className="bg-card bg-gradient-to-br from-primary/20 to-card text-primary font-bold text-3xl">{initials}</AvatarFallback>
+                        <AvatarFallback className="bg-raised text-muted-foreground font-medium text-3xl">{initials}</AvatarFallback>
                       </Avatar>
                       <input ref={fileInputRef} type="file" accept="image/png,image/jpeg,image/webp,image/gif" className="hidden" onChange={handleAvatarChange} />
                       <Button
@@ -206,7 +204,7 @@ const Profile = () => {
                       </Button>
                     </div>
                     <div className="text-center">
-                      <h1 className="text-2xl font-poppins font-bold text-foreground">{user.name}</h1>
+                      <h1 className="text-2xl font-medium text-foreground">{user.name}</h1>
                       {user.username && <p className="text-sm text-muted-foreground">@{user.username}</p>}
                       {subtitle && <p className="text-muted-foreground">{subtitle}</p>}
                     </div>
@@ -254,12 +252,12 @@ const Profile = () => {
                       disabled={isSaving}
                     >
                       {isEditing ? <X className="w-4 h-4 mr-2" /> : <Edit className="w-4 h-4 mr-2" />}
-                      {isEditing ? 'Cancel' : 'Edit Profile'}
+                      {isEditing ? 'Cancel' : 'Edit profile'}
                     </Button>
                     {isEditing && (
                       <Button className="btn-primary" onClick={handleSave} disabled={isSaving}>
                         <Save className="w-4 h-4 mr-2" />
-                        {isSaving ? 'Saving...' : 'Save Changes'}
+                        {isSaving ? 'Saving...' : 'Save changes'}
                       </Button>
                     )}
                   </div>
@@ -283,16 +281,16 @@ const Profile = () => {
                   {/* Personal Information */}
                   <Card className="glass-card rounded-2xl">
                     <CardHeader>
-                      <CardTitle className="flex items-center space-x-2"><User className="w-5 h-5" /><span>Personal Information</span></CardTitle>
+                      <CardTitle className="flex items-center space-x-2"><User className="w-5 h-5" /><span>Personal information</span></CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
                         <div className="space-y-2">
-                          <Label htmlFor="firstName">First Name</Label>
+                          <Label htmlFor="firstName">First name</Label>
                           <Input id="firstName" value={form.firstName} onChange={field('firstName')} disabled={!isEditing} maxLength={100} />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="lastName">Last Name</Label>
+                          <Label htmlFor="lastName">Last name</Label>
                           <Input id="lastName" value={form.lastName} onChange={field('lastName')} disabled={!isEditing} maxLength={100} />
                         </div>
                       </div>
@@ -314,11 +312,11 @@ const Profile = () => {
                   {/* Professional Information */}
                   <Card className="glass-card rounded-2xl">
                     <CardHeader>
-                      <CardTitle className="flex items-center space-x-2"><Building className="w-5 h-5" /><span>Professional Information</span></CardTitle>
+                      <CardTitle className="flex items-center space-x-2"><Building className="w-5 h-5" /><span>Professional information</span></CardTitle>
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="jobTitle">Job Title</Label>
+                        <Label htmlFor="jobTitle">Job title</Label>
                         <Input id="jobTitle" value={form.jobTitle} onChange={field('jobTitle')} disabled={!isEditing} maxLength={100} />
                       </div>
                       <div className="space-y-2">
@@ -326,7 +324,7 @@ const Profile = () => {
                         <Input id="company" value={form.company} onChange={field('company')} disabled={!isEditing} maxLength={200} />
                       </div>
                       <div className="space-y-2">
-                        <Label htmlFor="experience">Years of Experience</Label>
+                        <Label htmlFor="experience">Years of experience</Label>
                         <Select value={form.experience} onValueChange={(value) => setForm(prev => ({ ...prev, experience: value }))} disabled={!isEditing}>
                           <SelectTrigger id="experience"><SelectValue placeholder="Select experience level" /></SelectTrigger>
                           <SelectContent>
@@ -359,19 +357,19 @@ const Profile = () => {
               <TabsContent value="settings" className="space-y-6">
                 <Card className="glass-card rounded-2xl">
                   <CardHeader>
-                    <CardTitle className="flex items-center space-x-2"><Settings className="w-5 h-5" /><span>Account Settings</span></CardTitle>
+                    <CardTitle className="flex items-center space-x-2"><Settings className="w-5 h-5" /><span>Account settings</span></CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <Label htmlFor="pref-email" className="font-semibold text-foreground">Email Notifications</Label>
+                        <Label htmlFor="pref-email" className="font-semibold text-foreground">Email notifications</Label>
                         <p className="text-sm text-muted-foreground">Receive email updates about your account</p>
                       </div>
                       <Switch id="pref-email" checked={preferences.emailNotifications} onCheckedChange={(v) => savePreference('emailNotifications', v)} />
                     </div>
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <Label htmlFor="pref-push" className="font-semibold text-foreground">Push Notifications</Label>
+                        <Label htmlFor="pref-push" className="font-semibold text-foreground">Push notifications</Label>
                         <p className="text-sm text-muted-foreground">Receive notifications in this browser</p>
                       </div>
                       <Switch id="pref-push" checked={preferences.pushNotifications} onCheckedChange={(v) => savePreference('pushNotifications', v)} />
@@ -383,7 +381,7 @@ const Profile = () => {
               <TabsContent value="notifications" className="space-y-6">
                 <Card className="glass-card rounded-2xl">
                   <CardHeader>
-                    <CardTitle className="flex items-center space-x-2"><Bell className="w-5 h-5" /><span>Notification Preferences</span></CardTitle>
+                    <CardTitle className="flex items-center space-x-2"><Bell className="w-5 h-5" /><span>Notification preferences</span></CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-6">
                     {NOTIFICATION_TOPICS.map(topic => (
@@ -402,12 +400,12 @@ const Profile = () => {
               <TabsContent value="security" className="space-y-6">
                 <Card className="glass-card rounded-2xl">
                   <CardHeader>
-                    <CardTitle className="flex items-center space-x-2"><Shield className="w-5 h-5" /><span>Security Settings</span></CardTitle>
+                    <CardTitle className="flex items-center space-x-2"><Shield className="w-5 h-5" /><span>Security settings</span></CardTitle>
                   </CardHeader>
                   <CardContent className="space-y-8 max-w-xl">
                     <PasswordCard />
-                    <div className="pt-6 border-t border-glass-border/20"><EmailCard /></div>
-                    <div className="pt-6 border-t border-glass-border/20"><TwoFactorCard /></div>
+                    <div className="pt-6 border-t border-border"><EmailCard /></div>
+                    <div className="pt-6 border-t border-border"><TwoFactorCard /></div>
                   </CardContent>
                 </Card>
                 <Card className="glass-card rounded-2xl border-destructive/30">

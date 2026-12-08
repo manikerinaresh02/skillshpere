@@ -4,11 +4,11 @@ import { supabase } from '@/integrations/supabase/client';
 // people through Realtime (see hooks/use-realtime.ts).
 
 export const GROUP_CATEGORIES = [
-  'Frontend Development',
+  'Frontend development',
   'Backend Development',
   'Data Science',
   'Cloud Computing',
-  'Mobile Development',
+  'Mobile development',
   'Other',
 ] as const;
 export type GroupCategory = (typeof GROUP_CATEGORIES)[number];

@@ -145,13 +145,13 @@ export const SkillAssessment = () => {
           <Card className="glass-card">
             <CardHeader>
               <CardTitle className="flex items-center space-x-2">
-                <Award className="w-5 h-5 text-primary" />
+                <Award className="h-[18px] w-[18px] text-subtle" />
                 <span>{assessment.title} Assessment Complete</span>
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="text-center">
-                <div className="text-6xl font-bold text-primary mb-2">{attempt.score}%</div>
+                <div className="text-6xl font-medium text-primary mb-2">{attempt.score}%</div>
                 <div className="text-lg text-muted-foreground mb-4">
                   {attempt.correct} out of {attempt.total} correct · {passed ? 'Passed' : `${assessment.passingScore}% needed to pass`}
                 </div>
@@ -161,17 +161,17 @@ export const SkillAssessment = () => {
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-center">
-                <div className="p-4 rounded-lg bg-glass/20">
-                  <div className="text-2xl font-bold">{attempt.score}%</div>
+                <div className="p-4 rounded-lg bg-raised">
+                  <div className="text-2xl font-medium">{attempt.score}%</div>
                   <div className="text-sm text-muted-foreground">Score</div>
                 </div>
-                <div className="p-4 rounded-lg bg-glass/20">
-                  <div className="text-2xl font-bold">{Math.floor(attempt.timeTakenSeconds / 60)}m {attempt.timeTakenSeconds % 60}s</div>
-                  <div className="text-sm text-muted-foreground">Time Taken</div>
+                <div className="p-4 rounded-lg bg-raised">
+                  <div className="text-2xl font-medium">{Math.floor(attempt.timeTakenSeconds / 60)}m {attempt.timeTakenSeconds % 60}s</div>
+                  <div className="text-sm text-muted-foreground">Time taken</div>
                 </div>
-                <div className="p-4 rounded-lg bg-glass/20">
-                  <div className="text-2xl font-bold">{history.get(assessment.id)?.best ?? attempt.score}%</div>
-                  <div className="text-sm text-muted-foreground">Best Score</div>
+                <div className="p-4 rounded-lg bg-raised">
+                  <div className="text-2xl font-medium">{history.get(assessment.id)?.best ?? attempt.score}%</div>
+                  <div className="text-sm text-muted-foreground">Best score</div>
                 </div>
               </div>
 
@@ -184,7 +184,7 @@ export const SkillAssessment = () => {
                   <h3 className="text-lg font-semibold mb-3">Review what you missed</h3>
                   <ul className="space-y-3">
                     {missed.map(question => (
-                      <li key={question.id} className="p-3 rounded-lg border border-glass-border/20 text-sm space-y-1">
+                      <li key={question.id} className="p-3 rounded-lg border border-border text-sm space-y-1">
                         <p className="font-medium flex items-start gap-2"><XCircle className="w-4 h-4 text-destructive mt-0.5 shrink-0" />{question.question}</p>
                         <p className="text-muted-foreground">Correct answer: <span className="text-foreground">{question.options[question.answer]}</span></p>
                         <p className="text-muted-foreground">{question.explanation}</p>
@@ -199,7 +199,7 @@ export const SkillAssessment = () => {
                   <h3 className="text-lg font-semibold mb-3">Recommended next steps</h3>
                   <ul className="space-y-2">
                     {nextResources.map(resource => (
-                      <li key={resource.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-glass-border/20">
+                      <li key={resource.id} className="flex items-center justify-between gap-3 p-3 rounded-lg border border-border">
                         <div className="min-w-0">
                           <p className="font-medium truncate">{resource.title}</p>
                           <p className="text-xs text-muted-foreground capitalize">{resource.provider} · {resource.level} · {resource.hours}h</p>
@@ -222,7 +222,7 @@ export const SkillAssessment = () => {
                   </Button>
                 )}
                 <Button variant="outline" className="flex-1" onClick={() => start(assessment)}>Retake</Button>
-                <Button className="flex-1" onClick={() => setAttempt(null)}>Take Another Assessment</Button>
+                <Button className="flex-1" onClick={() => setAttempt(null)}>Take another assessment</Button>
               </div>
             </CardContent>
           </Card>
@@ -268,7 +268,7 @@ export const SkillAssessment = () => {
                   {question.options.map((option, index) => {
                     const id = `${question.id}-option-${index}`;
                     return (
-                      <label key={id} htmlFor={id} className="flex items-center gap-3 p-3 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors cursor-pointer">
+                      <label key={id} htmlFor={id} className="flex items-center gap-3 p-3 rounded-lg border border-border hover:bg-raised transition-colors cursor-pointer">
                         <input
                           type="radio"
                           id={id}
@@ -297,7 +297,7 @@ export const SkillAssessment = () => {
                     Submit Assessment
                   </Button>
                 ) : (
-                  <Button onClick={() => setQuestionIndex(i => i + 1)}>Next Question</Button>
+                  <Button onClick={() => setQuestionIndex(i => i + 1)}>Next question</Button>
                 )}
               </div>
             </CardContent>
@@ -313,7 +313,7 @@ export const SkillAssessment = () => {
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Brain className="w-5 h-5" />
-            <span>Skill Assessments</span>
+            <span>Skill assessments</span>
           </CardTitle>
           <p className="text-sm text-muted-foreground">
             Short quizzes that measure where you stand. Results feed your recommendations and learning analytics.
@@ -327,7 +327,7 @@ export const SkillAssessment = () => {
             {ordered.map(assessment => {
               const past = history.get(assessment.id);
               return (
-                <div key={assessment.id} data-tilt className="p-4 rounded-lg border border-glass-border/20 hover:bg-glass/20 transition-colors flex flex-col">
+                <div key={assessment.id} className="p-4 rounded-lg border border-border hover:bg-raised transition-colors flex flex-col">
                   <div className="flex items-center justify-between mb-3 gap-2">
                     <h4 className="font-semibold text-foreground">{assessment.title}</h4>
                     <div className="flex gap-1">
@@ -350,7 +350,7 @@ export const SkillAssessment = () => {
                   </div>
                   <Button className="w-full mt-4" size="sm" onClick={() => start(assessment)}>
                     <PlayCircle className="w-4 h-4 mr-2" />
-                    {past ? 'Retake Assessment' : 'Start Assessment'}
+                    {past ? 'Retake assessment' : 'Start assessment'}
                   </Button>
                 </div>
               );

@@ -205,12 +205,12 @@ export const StudyGroup = () => {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <div>
-          <h2 className="text-2xl font-bold text-foreground">Study Groups</h2>
+          <h2 className="text-2xl font-medium text-foreground">Study groups</h2>
           <p className="text-muted-foreground">Join groups to collaborate and learn together. Messages arrive live.</p>
         </div>
         <Button onClick={() => setShowCreateForm(open => !open)} className="btn-primary">
           <Plus className="w-4 h-4 mr-2" />
-          Create Group
+          Create group
         </Button>
       </div>
 
@@ -227,7 +227,7 @@ export const StudyGroup = () => {
       {showCreateForm && (
         <Card className="glass-card">
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg">Create New Study Group</CardTitle>
+            <CardTitle className="text-lg">Create new study group</CardTitle>
             <Button variant="ghost" size="sm" onClick={() => setShowCreateForm(false)} aria-label="Close form">
               <X className="w-4 h-4" />
             </Button>
@@ -283,7 +283,7 @@ export const StudyGroup = () => {
               {formError && <p role="alert" className="text-sm text-destructive">{formError}</p>}
               <div className="flex gap-2">
                 <Button type="submit" disabled={busy === 'create'}>
-                  {busy === 'create' ? 'Creating…' : 'Create Group'}
+                  {busy === 'create' ? 'Creating…' : 'Create group'}
                 </Button>
                 <Button type="button" variant="outline" onClick={() => setShowCreateForm(false)}>Cancel</Button>
               </div>
@@ -303,7 +303,7 @@ export const StudyGroup = () => {
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">All Categories</SelectItem>
+            <SelectItem value="all">All categories</SelectItem>
             {GROUP_CATEGORIES.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
           </SelectContent>
         </Select>
@@ -315,7 +315,7 @@ export const StudyGroup = () => {
 
       {filtered.length === 0 ? (
         <div className="text-center py-12">
-          <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+          <Users className="h-6 w-6 text-subtle mx-auto mb-4" />
           <h3 className="text-lg font-semibold mb-2">
             {groups.length === 0 ? 'No study groups yet' : 'No groups match your filters'}
           </h3>
@@ -386,7 +386,7 @@ export const StudyGroup = () => {
                       </>
                     ) : (
                       <Button size="sm" disabled={full || busy === `join-${group.id}`} onClick={() => handleJoin(group)}>
-                        {full ? 'Group is full' : busy === `join-${group.id}` ? 'Joining…' : 'Join Group'}
+                        {full ? 'Group is full' : busy === `join-${group.id}` ? 'Joining…' : 'Join group'}
                       </Button>
                     )}
                   </div>
@@ -504,7 +504,7 @@ const GroupRoom = ({ group, userId }: { group: StudyGroupType; userId: string })
         <TabsContent value="messages" className="flex flex-col gap-3">
           <div className="h-[45vh] overflow-y-auto space-y-2 p-3 bg-muted/20 rounded-lg" aria-live="polite" aria-label="Messages">
             {isLoading && <p className="text-sm text-muted-foreground">Loading messages…</p>}
-            {!isLoading && messages.length === 0 && <p className="text-sm text-muted-foreground">No messages yet. Say hello!</p>}
+            {!isLoading && messages.length === 0 && <p className="text-sm text-muted-foreground">No messages yet</p>}
             {messages.map(message => {
               if (message.kind === 'system') {
                 return (
@@ -570,7 +570,7 @@ const GroupRoom = ({ group, userId }: { group: StudyGroupType; userId: string })
               <div className="relative">
                 <MemberAvatar profile={member.profile} className="w-10 h-10" />
                 {online.includes(member.userId) && (
-                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-green-500 ring-2 ring-background" aria-label="Online" />
+                  <span className="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-secondary ring-2 ring-background" aria-label="Online" />
                 )}
               </div>
               <div className="flex-1 min-w-0">

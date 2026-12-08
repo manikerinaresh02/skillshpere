@@ -130,7 +130,7 @@ export const SessionMedia = ({ messages, onSend, chatDisabledReason }: SessionMe
             />
             {!visible && (
               <div className="text-center px-4">
-                <Video className="w-16 h-16 text-muted-foreground mx-auto mb-4" />
+                <Video className="h-8 w-8 text-subtle mx-auto mb-4" />
                 <p className="text-muted-foreground">Turn on your camera or share your screen to preview it here.</p>
               </div>
             )}
@@ -150,7 +150,7 @@ export const SessionMedia = ({ messages, onSend, chatDisabledReason }: SessionMe
         <CardHeader>
           <CardTitle className="flex items-center space-x-2">
             <Settings className="w-5 h-5" />
-            <span>Session Controls</span>
+            <span>Session controls</span>
           </CardTitle>
         </CardHeader>
         <CardContent>
@@ -161,11 +161,11 @@ export const SessionMedia = ({ messages, onSend, chatDisabledReason }: SessionMe
             </Button>
             <Button variant={camera ? 'default' : 'outline'} size="sm" onClick={toggleCamera} disabled={!canUseMedia} aria-pressed={!!camera}>
               {camera ? <Camera className="w-4 h-4 mr-2" /> : <CameraOff className="w-4 h-4 mr-2" />}
-              {camera ? 'Stop Video' : 'Start Video'}
+              {camera ? 'Stop video' : 'Start video'}
             </Button>
             <Button variant={screen ? 'default' : 'outline'} size="sm" onClick={toggleScreen} disabled={!canUseMedia} aria-pressed={!!screen}>
               <Share className="w-4 h-4 mr-2" />
-              {screen ? 'Stop Sharing' : 'Share Screen'}
+              {screen ? 'Stop sharing' : 'Share screen'}
             </Button>
             <Button variant={isChatOpen ? 'default' : 'outline'} size="sm" onClick={() => setIsChatOpen(open => !open)} aria-pressed={isChatOpen}>
               <MessageSquare className="w-4 h-4 mr-2" />
@@ -180,13 +180,13 @@ export const SessionMedia = ({ messages, onSend, chatDisabledReason }: SessionMe
           <CardHeader>
             <CardTitle className="flex items-center space-x-2">
               <MessageSquare className="w-5 h-5" />
-              <span>Session Chat</span>
+              <span>Session chat</span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
             <div className="max-h-60 overflow-y-auto space-y-2" aria-live="polite">
               {messages.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No messages yet. Say hello!</p>
+                <p className="text-sm text-muted-foreground">No messages yet</p>
               ) : (
                 messages.map(message => (
                   <div key={message.id} className="text-sm">
