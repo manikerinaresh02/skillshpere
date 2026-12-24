@@ -96,6 +96,19 @@ How the data is used:
   and the function stops at 230 calls a day. After that it serves cached data. If some skills
   are still loading, the dashboard says so; refreshing a minute later fills them in.
 
+### Check skill matches locally
+
+To see which skills appear only in the description, run the dashboard matcher
+on the free US sample from The [Jobs API](https://thejobsapi.com/) with Deno.
+
+```sh
+deno run --allow-net=api.thejobsapi.com scripts/preview-skills.ts Python SQL React
+```
+
+Omit the arguments for the default skills. The 500 postings refresh daily
+at midnight UTC. Skill names stay local. No keys or Supabase setup are needed.
+The counts describe this sample only and never enter the Adzuna history.
+
 ### Recommendations, learning path and analytics
 
 These use only your own Supabase data, so they need no extra setup:
